@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>職能治療戶外活動總覽｜行前暖身與任務單入口網</title>
+  <style>
+    :root {
+      --tiffany: #68B0B8;
+      --tiffany-deep: #0F766E;
+      --tiffany-bright: #0D9488;
+      --tiffany-light: #E4F2F3;
+      --morandi-sage: #8DA89E;
+      --morandi-sand: #C9A86A;
+      --ink-dark: #132529;
+      --ink-body: #25383C;
+      --glass-bg: rgba(255, 255, 255, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.92);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 18px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      font-size: 18px;
+      line-height: 1.7;
+      color: var(--ink-dark);
+      background: linear-gradient(145deg, #DDF0F2 0%, #EDF3F1 48%, #F4EFE6 100%);
+      overflow-x: hidden;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(74px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .orb-1 {
+      width: 380px;
+      height: 380px;
+      background: #81C7CE;
+      top: -90px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 420px;
+      height: 420px;
+      background: #DFC89E;
+      bottom: 4%;
+      right: -110px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 2px solid var(--glass-border);
+      box-shadow: 0 12px 36px rgba(32, 68, 74, 0.09);
+      border-radius: 28px;
+    }
+
+    .hero-panel {
+      padding: 34px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+      align-items: center;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: #DDF1F3;
+      color: #14535B;
+      border: 1.5px solid #96CDD3;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 4.8vw, 46px);
+      font-weight: 900;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--ink-dark);
+    }
+
+    .hero-desc {
+      font-size: 19px;
+      color: var(--ink-body);
+      max-width: 740px;
+      margin: 0;
+    }
+
+    /* 搜尋與統計工具列 */
+    .toolbar-card {
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 240px;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 600;
+      padding: 12px 18px;
+      border-radius: 16px;
+      border: 2px solid #88C2C8;
+      background: #FFFFFF;
+      color: var(--ink-dark);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--tiffany-bright);
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.16);
+    }
+
+    .count-pill {
+      font-size: 18px;
+      font-weight: 800;
+      color: #14535B;
+      background: #E4F2F3;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1.5px solid #A4D2D6;
+    }
+
+    /* 活動卡片格線 */
+    .events-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    @media (min-width: 780px) {
+      .events-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .event-card {
+      text-decoration: none;
+      color: inherit;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .event-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--tiffany-bright);
+      box-shadow: 0 18px 40px rgba(13, 148, 136, 0.16);
+    }
+
+    .event-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .event-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #68B0B8 0%, #0F766E 100%);
+      color: #FFFFFF;
+      font-size: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22);
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1.5px solid #F59E0B;
+    }
+
+    .event-title {
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.35;
+      margin: 0;
+      color: var(--ink-dark);
+    }
+
+    .event-subtitle {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--tiffany-deep);
+      margin: 0;
+    }
+
+    .event-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #365258;
+    }
+
+    .event-summary {
+      font-size: 18px;
+      color: var(--ink-body);
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-chip {
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: #EEF7F8;
+      border: 1px solid #B7DCE0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #14535B;
+    }
+
+    .enter-btn {
+      margin-top: auto;
+      padding: 14px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
+      color: #FFFFFF;
+      font-size: 19px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.25);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 40px 24px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #466166;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 16px;
+      color: #466166;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <main class="container">
+    <header class="glass-card hero-panel">
+      <span class="badge-pill">🌿 職能治療活動資料庫｜行前暖身與現場任務系統</span>
+      <h1 class="hero-title">團體外出活動總覽入口網</h1>
+      <p class="hero-desc">
+        歡迎來到活動總覽！點擊下方任一張活動卡片，即可開啟大字體暖身網頁、互動遊戲與可列印的 A4 現場尋寶任務單。
+      </p>
+    </header>
+
+    <section class="glass-card toolbar-card" aria-label="篩選活動">
+      <input
+        id="search-input"
+        type="search"
+        class="search-input"
+        placeholder="🔍 搜尋活動名稱、地點或關鍵字（例如：奇美、法老）"
+        aria-label="搜尋活動" />
+      <div class="count-pill">
+        共 <span id="event-count">0</span> 個活動方案
+      </div>
+    </section>
+
+    <section id="events-grid" class="events-grid" aria-live="polite">
+      <div class="glass-card empty-state">正在讀取活動清單 registry.json …</div>
+    </section>
+
+    <footer class="footer-note" id="registry-status">
+      資料來源：registry.json（支援未來自動化擴充新活動）
+    </footer>
+  </main>
+
+  <script>
+    // 本機 file:// 離線開啟時若瀏覽器阻擋 fetch('registry.json')，自動啟用內建備援資料
+    const OFFLINE_FALLBACK_REGISTRY = {
+      events: [
+        {
+          id: "2026-12-chimei-pharaoh",
+          title: "奇美博物館《埃及之王：法老》行前暖身",
+          subtitle: "大英博物館鉅獻・280 件國寶・五天後出發日專用任務單",
+          path: "events/2026-12-chimei-pharaoh/index.html",
+          date: "2026-12",
+          location: "奇美博物館 1F 特展廳",
+          category: "戶外團體參訪",
+          status: "即將出發",
+          icon: "🏺",
+          summary: "包含 60 秒團體導覽亮點暖身、文物實體照片＋生活比例尺猜謎、古埃及王名框（Cartouche）即時生成器，以及 3×3 團體導覽尋寶賓果卡（支援 A4 列印）。",
+          tags: ["專業導覽帶路", "吹冷氣輕鬆逛", "王名框 DIY", "A4 賓果卡"]
+        }
+      ]
+    };
+
+    let allEvents = [];
+
+    function renderEvents(keyword = "") {
+      const grid = document.getElementById("events-grid");
+      const q = keyword.trim().toLowerCase();
+      const filtered = allEvents.filter((ev) => {
+        if (!q) return true;
+        const hay = [
+          ev.title,
+          ev.subtitle,
+          ev.location,
+          ev.category,
+          ev.summary,
+          ...(ev.tags || [])
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("event-count").textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="glass-card empty-state">找不到符合「${keyword}」的活動，請試試其他關鍵字！</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((ev) => {
+          const tagsHtml = (ev.tags || [])
+            .map((t) => `<span class="tag-chip">${t}</span>`)
+            .join("");
+          return `
+            <a class="glass-card event-card" href="${ev.path}">
+              <div class="event-card-top">
+                <div class="event-icon" aria-hidden="true">${ev.icon || "🎯"}</div>
+                <span class="status-badge">${ev.status || "開放體驗"}</span>
+              </div>
+              <h2 class="event-title">${ev.title}</h2>
+              ${ev.subtitle ? `<p class="event-subtitle">${ev.subtitle}</p>` : ""}
+              <div class="event-meta">
+                ${ev.date ? `<span>📅 ${ev.date}</span>` : ""}
+                ${ev.location ? `<span>📍 ${ev.location}</span>` : ""}
+                ${ev.category ? `<span>🏷️ ${ev.category}</span>` : ""}
+              </div>
+              ${ev.summary ? `<p class="event-summary">${ev.summary}</p>` : ""}
+              ${tagsHtml ? `<div class="tag-row">${tagsHtml}</div>` : ""}
+              <div class="enter-btn">進入活動網頁 ➔</div>
+            </a>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadRegistry() {
+      const statusEl = document.getElementById("registry-status");
+      try {
+        const res = await fetch("registry.json", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        allEvents = Array.isArray(data) ? data : (data.events || []);
+        statusEl.textContent = "已即時同步 registry.json 活動資料庫";
+      } catch (err) {
+        allEvents = OFFLINE_FALLBACK_REGISTRY.events;
+        statusEl.textContent = "已使用本機離線備援清單顯示活動（部署至網站或本機伺服器時將自動讀取 registry.json）";
+      }
+      renderEvents();
+    }
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      renderEvents(e.target.value);
+    });
+
+    loadRegistry();
+  </script>
+</body>
+</html>

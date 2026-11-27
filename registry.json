@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-11-27",
+  "events": [
+    {
+      "id": "2026-12-chimei-pharaoh",
+      "title": "奇美博物館《埃及之王：法老》行前暖身",
+      "subtitle": "大英博物館鉅獻・280 件國寶・五天後出發日專用任務單",
+      "path": "events/2026-12-chimei-pharaoh/index.html",
+      "date": "2026-12",
+      "location": "奇美博物館 1F 特展廳",
+      "category": "戶外團體參訪",
+      "status": "即將出發",
+      "icon": "🏺",
+      "summary": "包含 60 秒團體導覽亮點暖身、文物實體照片＋生活比例尺猜謎、古埃及王名框（Cartouche）即時生成器，以及 3×3 團體導覽尋寶賓果卡（支援 A4 列印）。",
+      "tags": ["專業導覽帶路", "吹冷氣輕鬆逛", "王名框 DIY", "A4 賓果卡"]
+    }
+  ]
+}

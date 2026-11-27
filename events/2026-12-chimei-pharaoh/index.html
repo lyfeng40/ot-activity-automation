@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>奇美博物館《埃及之王：法老》行前暖身｜職能治療外出任務單</title>
+  <style>
+    :root {
+      --tiffany: #68B0B8;
+      --tiffany-deep: #0F766E;
+      --tiffany-bright: #0D9488;
+      --tiffany-light: #E4F2F3;
+      --morandi-sage: #8DA89E;
+      --morandi-sand: #C9A86A;
+      --morandi-gold: #D97706;
+      --morandi-coral: #D97B66;
+      --ink-dark: #132529;
+      --ink-body: #25383C;
+      --ink-muted: #476268;
+      --glass-bg: rgba(255, 255, 255, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.92);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 18px;
+    }
+
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      font-size: 18px;
+      line-height: 1.7;
+      color: var(--ink-dark);
+      background: linear-gradient(145deg, #DDF0F2 0%, #EDF3F1 46%, #F5EFE4 100%);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 背景柔和光暈 */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(72px);
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .orb-1 {
+      width: 360px;
+      height: 360px;
+      background: #81C7CE;
+      top: -80px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 420px;
+      height: 420px;
+      background: #DFC89E;
+      bottom: 8%;
+      right: -120px;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      background: #A9C7BE;
+      top: 46%;
+      left: -100px;
+    }
+
+    /* Glassmorphism 容器 */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 2px solid var(--glass-border);
+      box-shadow: 0 12px 36px rgba(32, 68, 74, 0.09);
+      border-radius: 28px;
+    }
+
+    .glass-subcard {
+      background: rgba(255, 255, 255, 0.74);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 20px;
+    }
+
+    /* 排版與字級規範 */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .main-stack {
+      padding: 28px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 4.8vw, 46px);
+      line-height: 1.25;
+      font-weight: 900;
+      color: var(--ink-dark);
+      margin: 0;
+    }
+
+    .section-title {
+      font-size: clamp(30px, 3.6vw, 38px);
+      line-height: 1.3;
+      font-weight: 900;
+      color: var(--ink-dark);
+      margin: 0;
+    }
+
+    .body-lg {
+      font-size: 19px;
+      line-height: 1.75;
+      color: var(--ink-body);
+      margin: 0;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 18px;
+      background: #DDF1F3;
+      color: #14535B;
+      border: 1.5px solid #96CDD3;
+    }
+
+    .badge-amber {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #FCD34D;
+    }
+
+    .badge-sky {
+      background: #E0F2FE;
+      color: #075985;
+      border-color: #7DD3FC;
+    }
+
+    .badge-teal {
+      background: #CCFBF1;
+      color: #115E59;
+      border-color: #5EEAD4;
+    }
+
+    /* 頂部導覽列 */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 12px 16px 0;
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 15px;
+      font-weight: 600;
+      color: #2E575E;
+      margin: 2px 0 0;
+    }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link {
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #C6E1E4;
+      font-weight: 700;
+      font-size: 17px;
+      text-decoration: none;
+      color: var(--ink-dark);
+      transition: background 0.18s ease, transform 0.18s ease;
+    }
+
+    .nav-link:hover {
+      background: #DDF0F2;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--tiffany-bright);
+      color: #FFFFFF;
+      border-color: var(--tiffany-deep);
+    }
+
+    .nav-link-accent:hover {
+      background: var(--tiffany-deep);
+    }
+
+    .sound-btn {
+      padding: 7px 14px;
+      border-radius: 14px;
+      background: #FEF3C7;
+      border: 1.5px solid #F59E0B;
+      color: #78350F;
+      font-weight: 700;
+      font-size: 17px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .sound-btn:hover {
+      background: #FDE68A;
+    }
+
+    /* 按鈕樣式 */
+    .btn-primary, .btn-amber, .btn-outline, .btn-official {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 19px;
+      min-height: 54px;
+      padding: 12px 24px;
+      border-radius: 18px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.28);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(13, 148, 136, 0.36);
+      filter: brightness(1.04);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #E68A00 0%, #C25E00 100%);
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.28);
+    }
+
+    .btn-amber:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.36);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.94);
+      color: #14535B;
+      border: 2px solid #59A5AE;
+    }
+
+    .btn-outline:hover {
+      background: #E4F2F3;
+      border-color: #0F766E;
+    }
+
+    .btn-official {
+      background: linear-gradient(135deg, #1E4E68 0%, #15384B 100%);
+      color: #FEF3C7;
+      border: 2px solid #C9A86A;
+      box-shadow: 0 6px 18px rgba(21, 56, 75, 0.24);
+    }
+
+    .btn-official:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    /* 區段共用排版 */
+    .section-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .section-card {
+        padding: 36px;
+      }
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Hero */
+    .hero-card {
+      text-align: center;
+      align-items: center;
+      padding: 34px 24px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      padding-top: 6px;
+    }
+
+    /* 模組 A：影片與離線輪播 */
+    .video-frame-box {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 10px 28px rgba(20, 42, 46, 0.16);
+      background: #16282B;
+    }
+
+    .video-frame-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 0 4px;
+    }
+
+    .carousel-box {
+      padding: 24px;
+      border: 2px solid #7AB8BF;
+    }
+
+    .carousel-slide {
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .carousel-slide {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .carousel-badge-icon {
+      width: 136px;
+      height: 136px;
+      flex-shrink: 0;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #68B0B8 0%, #2A6F77 100%);
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 8px 20px rgba(34, 80, 86, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+    }
+
+    .carousel-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1.5px solid #CBE2E4;
+    }
+
+    .dots-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot-btn {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: none;
+      background: #B5D6DA;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .dot-btn.active {
+      background: var(--tiffany-bright);
+      transform: scale(1.25);
+    }
+
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .highlights-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .highlight-item {
+      padding: 20px;
+      border-left: 8px solid var(--tiffany-bright);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .highlight-item.amber { border-left-color: #D97706; }
+    .highlight-item.blue { border-left-color: #3B82A6; }
+
+    .highlight-title {
+      font-size: 21px;
+      font-weight: 900;
+      margin: 0;
+      color: #0F524C;
+    }
+
+    .highlight-item.amber .highlight-title { color: #854D0E; }
+    .highlight-item.blue .highlight-title { color: #1E4E68; }
+
+    /* 模組 B：文物照片 + 生活比例尺猜謎 */
+    .score-pill {
+      padding: 10px 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #C9A86A;
+      font-weight: 900;
+      font-size: 20px;
+      color: #78350F;
+    }
+
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .quiz-card {
+      padding: 24px;
+      border: 2px solid #BEDCE0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .quiz-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quiz-visual-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .quiz-visual-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .visual-panel {
+      background: #FFFFFF;
+      border: 2px solid #D3E7E9;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .visual-label {
+      font-size: 16px;
+      font-weight: 900;
+      color: #14535B;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .artifact-media-box {
+      width: 100%;
+      height: 230px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #213034 0%, #152124 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .artifact-media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .artifact-svg-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #2D4046 0%, #172326 100%);
+      padding: 8px;
+    }
+
+    .scale-svg-box {
+      width: 100%;
+      height: 230px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #F6FAFB 0%, #EAF3F4 100%);
+      border: 1.5px dashed #8BBEC4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .visual-caption {
+      font-size: 15px;
+      color: #415D63;
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .quiz-clue {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      margin: 0;
+      line-height: 1.65;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .quiz-options {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .quiz-opt-btn {
+      text-align: left;
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 2px solid #94C9CE;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--ink-dark);
+      cursor: pointer;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      box-shadow: 0 3px 10px rgba(24, 58, 64, 0.06);
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .quiz-opt-btn:hover {
+      background: #E7F5F6;
+      border-color: var(--tiffany-bright);
+      transform: translateY(-1px);
+    }
+
+    .quiz-opt-btn.correct {
+      background: var(--tiffany-bright);
+      color: #FFFFFF;
+      border-color: var(--tiffany-deep);
+      font-weight: 900;
+    }
+
+    .quiz-opt-btn.wrong {
+      background: #FEE2E2;
+      color: #991B1B;
+      border-color: #F87171;
+    }
+
+    .quiz-feedback {
+      padding: 16px 18px;
+      border-radius: 16px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .quiz-feedback.ok {
+      background: #DDF4F1;
+      color: #0F524C;
+      border: 2px solid #0D9488;
+    }
+
+    .quiz-feedback.hint {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 2px solid #F59E0B;
+    }
+
+    /* 模組 C：古埃及王名尋字家（即時 Cartouche 生成器） */
+    .cartouche-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .cartouche-layout {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .cartouche-controls {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      border: 2px solid #C5DFE2;
+    }
+
+    .name-input-label {
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--ink-dark);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .name-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 2.5px solid #68B0B8;
+      background: #FFFFFF;
+      color: var(--ink-dark);
+      letter-spacing: 1px;
+      outline: none;
+    }
+
+    .name-input:focus {
+      border-color: #0D9488;
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.16);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #E4F2F3;
+      border: 1.5px solid #88C2C8;
+      color: #14535B;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #CBE7EA;
+    }
+
+    .style-toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .theme-pill {
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2px solid #CBE0E3;
+      background: #FFFFFF;
+      color: var(--ink-body);
+      cursor: pointer;
+    }
+
+    .theme-pill.active {
+      border-color: #C9A86A;
+      background: #FEF6E4;
+      color: #78350F;
+    }
+
+    .cartouche-stage {
+      padding: 20px;
+      border: 2px solid #DFC48D;
+      background: linear-gradient(155deg, #FFFDF7 0%, #F7EFE0 100%);
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 10px 28px rgba(145, 110, 42, 0.14);
+    }
+
+    #cartouche-canvas {
+      width: 100%;
+      max-width: 540px;
+      height: auto;
+      border-radius: 18px;
+      box-shadow: 0 10px 26px rgba(45, 34, 12, 0.22);
+      display: block;
+    }
+
+    .glyph-breakdown {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .glyph-chip {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #D9C396;
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #5C4012;
+    }
+
+    .official-cta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #E8F4F5 0%, #F7EFE2 100%);
+      border: 2px solid #C9A86A;
+    }
+
+    /* 模組 D：3x3 賓果卡 */
+    .bingo-status-bar {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .bingo-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .bingo-cell {
+      position: relative;
+      min-height: 158px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #96C7CC;
+      border-radius: 22px;
+      padding: 18px 14px;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      user-select: none;
+      font-family: inherit;
+    }
+
+    .bingo-cell:hover {
+      transform: translateY(-3px);
+      border-color: var(--tiffany-bright);
+      box-shadow: 0 8px 20px rgba(13, 148, 136, 0.14);
+    }
+
+    .bingo-cell.stamped {
+      background: linear-gradient(145deg, #DDF4F1 0%, #CBECE8 100%);
+      border-color: var(--tiffany-bright);
+      box-shadow: 0 6px 16px rgba(13, 148, 136, 0.18);
+    }
+
+    .bingo-cell.bingo-line-win {
+      background: linear-gradient(145deg, #FEF3C7 0%, #FDE68A 100%);
+      border-color: #D97706;
+      box-shadow: 0 8px 24px rgba(217, 119, 6, 0.28);
+    }
+
+    .stamp-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--tiffany-bright);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      transform: rotate(6deg);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .bingo-cell.bingo-line-win .stamp-badge {
+      background: #D97706;
+    }
+
+    .cell-emoji {
+      font-size: 38px;
+      margin-bottom: 6px;
+      line-height: 1.1;
+    }
+
+    .cell-title {
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--ink-dark);
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .cell-desc {
+      font-size: 17px;
+      color: #2B4348;
+      line-height: 1.45;
+    }
+
+    /* 動畫 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes glowPulse {
+      0%, 100% {
+        box-shadow: 0 0 24px rgba(245, 158, 11, 0.45), 0 0 48px rgba(13, 148, 136, 0.3);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 40px rgba(245, 158, 11, 0.8), 0 0 72px rgba(13, 148, 136, 0.5);
+        transform: scale(1.04);
+      }
+    }
+
+    .animate-shake { animation: shake 0.4s ease; }
+    .animate-pop { animation: popIn 0.32s ease forwards; }
+    .medal-glow { animation: glowPulse 2s infinite ease-in-out; }
+
+    /* 過關彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 28, 30, 0.58);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-box {
+      max-width: 520px;
+      width: 100%;
+      padding: 32px 26px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.97);
+      border: 4px solid #FBBF24;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .medal-circle {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FCD34D 0%, #F59E0B 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 58px;
+      border: 4px solid #FFFFFF;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .footer-card {
+      text-align: center;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .print-only { display: none; }
+    .print-check-circle { display: none; }
+
+    /* ========================
+       @media print A4 黑白省墨設定
+       ======================== */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 16pt !important;
+        line-height: 1.4 !important;
+      }
+
+      .no-print,
+      .ambient-orb,
+      #confetti-canvas,
+      #bingo-modal {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .main-stack {
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+      }
+
+      .glass-card,
+      .glass-subcard {
+        background: #FFFFFF !important;
+        backdrop-filter: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      #module-d {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .print-header-box {
+        border: 2px solid #000000;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+      }
+
+      #bingo-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 10px !important;
+        width: 100% !important;
+      }
+
+      .bingo-cell {
+        background: #FFFFFF !important;
+        border: 2.5px solid #000000 !important;
+        border-radius: 10px !important;
+        min-height: 158px !important;
+        padding: 10px !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        page-break-inside: avoid;
+      }
+
+      .bingo-cell .cell-emoji {
+        font-size: 28px !important;
+        filter: grayscale(100%);
+      }
+
+      .bingo-cell .cell-title {
+        font-size: 16pt !important;
+        font-weight: 900 !important;
+        color: #000000 !important;
+      }
+
+      .bingo-cell .cell-desc {
+        font-size: 12pt !important;
+        color: #111111 !important;
+      }
+
+      .stamp-badge {
+        display: none !important;
+      }
+
+      .print-check-circle {
+        display: inline-block !important;
+        width: 24px;
+        height: 24px;
+        border: 2px solid #000000;
+        border-radius: 50%;
+        margin-top: 6px;
+      }
+
+      .print-footer-box {
+        margin-top: 14px;
+        border: 2px dashed #000000;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 13pt !important;
+        color: #000000 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 莫蘭迪柔和背景光暈 -->
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+  <div class="ambient-orb orb-3"></div>
+
+  <!-- 頂部導覽列 -->
+  <header class="no-print site-header">
+    <div class="glass-card header-inner">
+      <div class="brand-wrap">
+        <span class="brand-icon" aria-hidden="true">🏺</span>
+        <div>
+          <p class="brand-title">法老奇幻尋寶團</p>
+          <p class="brand-sub">奇美博物館 × 大英博物館《埃及之王：法老》行前暖身</p>
+        </div>
+      </div>
+
+      <nav class="nav-bar" aria-label="快速跳轉">
+        <a href="../../index.html" class="nav-link">← 活動總覽</a>
+        <a href="#module-a" class="nav-link">亮點暖身</a>
+        <a href="#module-b" class="nav-link">比例尺猜謎</a>
+        <a href="#module-c" class="nav-link">王名尋字家</a>
+        <a href="#module-d" class="nav-link nav-link-accent">出發日任務單</a>
+        <button id="sound-toggle-btn" type="button" class="sound-btn" title="切換遊戲音效">🔊 音效開</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <!-- Hero 歡迎區 -->
+    <section class="no-print glass-card hero-card" style="display:flex; flex-direction:column; gap:18px;">
+      <div class="badge-pill">
+        <span>❄️</span>
+        <span>職能治療外出暖身｜有專業導覽老師帶路講故事・吹冷氣輕鬆逛</span>
+      </div>
+      <h1 class="hero-title">
+        奇美博物館《埃及之王：法老》<br />
+        行前暖身 ＆ 五天後出發日任務單
+      </h1>
+      <p class="body-lg" style="max-width: 780px;">
+        五天後我們就要一起坐車去奇美博物館看 280 件大英博物館國寶囉！全程有專業導覽老師帶路講故事，1 樓特展廳冷氣涼爽、隨時有椅子可坐。今天先花 15 分鐘暖身、做一個專屬「古埃及王名框」，到現場就可以更輕鬆享受啦！
+      </p>
+      <div class="hero-actions">
+        <a href="#module-a" class="btn-primary">🎬 60 秒團體導覽暖身</a>
+        <a href="#module-c" class="btn-amber">🖋️ 馬上做我的王名框</a>
+        <a href="#module-d" class="btn-outline">📅 看五天後出發任務單</a>
+      </div>
+    </section>
+
+    <!-- =====================================
+         模組 A：60 秒團體導覽亮點暖身
+         ===================================== -->
+    <section id="module-a" class="no-print glass-card section-card">
+      <div class="section-header">
+        <div>
+          <span class="badge-pill" style="margin-bottom: 10px;">模組 A｜60 秒團體導覽亮點暖身</span>
+          <h2 class="section-title">先偷看這次有導覽老師帶路看什麼！</h2>
+        </div>
+        <button id="toggle-media-btn" type="button" class="btn-outline">
+          🖼️ 切換成離線亮點故事卡
+        </button>
+      </div>
+
+      <p class="body-lg">
+        這次我們不是自己瞎逛喔！<strong>有專業導覽老師帶路講故事、吹冷氣輕鬆逛</strong>，不用自己看密密麻麻的小字，跟著老師的節奏就能看懂三千年前法老王的秘密！
+      </p>
+
+      <!-- 官方開展宣傳片區塊 -->
+      <div id="youtube-wrapper">
+        <div class="video-frame-box">
+          <iframe
+            id="yt-iframe"
+            src="https://www.youtube.com/embed/rFurOGzypzM?rel=0"
+            title="奇美博物館×大英博物館《埃及之王：法老》官方開展宣傳片"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+          </iframe>
+        </div>
+        <div class="video-meta-row">
+          <span style="font-size: 17px; color: #2B494E; font-weight: 600;">
+            💡 若病房內無網路無法播放影片，請點右上方「切換成離線亮點故事卡」一樣精彩！
+          </span>
+          <a href="https://www.youtube.com/watch?v=rFurOGzypzM" target="_blank" rel="noopener noreferrer" style="font-size: 18px; font-weight: 800; color: #0F766E;">
+            ↗ 在 YouTube 開啟官方開展宣傳片
+          </a>
+        </div>
+      </div>
+
+      <!-- 離線備援故事輪播卡 -->
+      <div id="carousel-wrapper" class="hidden">
+        <div class="glass-subcard carousel-box">
+          <div id="carousel-content" class="carousel-slide animate-pop"></div>
+          <div class="carousel-controls">
+            <button id="prev-slide-btn" type="button" class="btn-outline">⬅️ 上一張</button>
+            <div id="carousel-dots" class="dots-row"></div>
+            <button id="next-slide-btn" type="button" class="btn-primary">下一張 ➡️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 句超白話團體導覽亮點 -->
+      <div>
+        <h3 style="font-size: 23px; font-weight: 900; margin: 0 0 14px;">✨ 跟著導覽老師輕鬆逛的 3 大亮點：</h3>
+        <div class="highlights-grid">
+          <div class="glass-subcard highlight-item">
+            <p class="highlight-title">1. 280 件大英真寶來台灣</p>
+            <p class="body-lg">臺灣史上最大規模法老特展！從 1.5 噸巨像石拳到 2 公分黃金戒指，吹冷氣一次看個夠。</p>
+          </div>
+          <div class="glass-subcard highlight-item amber">
+            <p class="highlight-title">2. 專業導覽老師帶路講故事</p>
+            <p class="body-lg">導覽老師會把 56 位法老的故事講得像連續劇一樣有趣，跟好老師不用自己費力找重點！</p>
+          </div>
+          <div class="glass-subcard highlight-item blue">
+            <p class="highlight-title">3. 7 大主題慢慢走、隨時坐</p>
+            <p class="body-lg">展廳動線平坦好走、燈光柔和且有休息座椅，累了就能坐下喝水，照自己步調玩最舒服。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         模組 B：文物實體照片＋生活比例尺猜謎
+         ===================================== -->
+    <section id="module-b" class="no-print glass-card section-card">
+      <div class="section-header">
+        <div>
+          <span class="badge-pill badge-amber" style="margin-bottom: 10px;">模組 B｜文物實體照片＋生活比例尺猜謎</span>
+          <h2 class="section-title">🕵️‍♂️ 實物到底有多大？神眼比例尺猜謎</h2>
+        </div>
+        <div class="score-pill">
+          已破解秘密：<span id="quiz-score">0</span> / 3
+        </div>
+      </div>
+
+      <p class="body-lg">
+        去現場前，我們先用「生活常見物品」來比比看！每題都有<strong>官方真實文物照片</strong>和<strong>生活比例尺對照圖</strong>，猜猜看這些國寶的小秘密吧！
+      </p>
+
+      <div id="quiz-container" class="quiz-list"></div>
+    </section>
+
+    <!-- =====================================
+         模組 C：病房現場就能玩：古埃及王名尋字家
+         ===================================== -->
+    <section id="module-c" class="no-print glass-card section-card">
+      <div>
+        <span class="badge-pill badge-sky" style="margin-bottom: 10px;">模組 C｜病房現場就能玩：古埃及王名尋字家</span>
+        <h2 class="section-title">🖋️ 專屬「法老王名框（Cartouche）」即時生成器</h2>
+      </div>
+
+      <p class="body-lg">
+        古埃及國王簽名的時候，會用一個橢圓形的神聖繩圈把名字框起來，叫做<strong>「王名框（Cartouche）」</strong>！現在在病房輸入你的英文名字、拼音或暱稱，立刻變身古埃及法老，還能一鍵下載金色圖卡收藏喔！
+      </p>
+
+      <div class="cartouche-layout">
+        <!-- 左側控制面板 -->
+        <div class="glass-subcard cartouche-controls">
+          <div>
+            <label for="cartouche-name-input" class="name-input-label">✏️ 輸入英文名字／拼音／暱稱（建議 2～10 字）：</label>
+            <input
+              id="cartouche-name-input"
+              type="text"
+              maxlength="12"
+              value="A-MING"
+              placeholder="例如：MING、AMY、LUNA"
+              class="name-input"
+              autocomplete="off" />
+            <p style="font-size: 15px; color: #3D5B61; margin: 6px 0 0; font-weight: 600;">
+              小提示：會自動轉換 A–Z 象形文字圖騰（空格或橫線會顯示為神聖蓮花／安卡符號）。
+            </p>
+          </div>
+
+          <div>
+            <p style="font-size: 16px; font-weight: 800; color: #14535B; margin: 0 0 8px;">⚡ 快速試玩範例：</p>
+            <div class="quick-chips">
+              <button type="button" class="chip-btn" data-sample="A-MING">A-MING</button>
+              <button type="button" class="chip-btn" data-sample="MEI">MEI</button>
+              <button type="button" class="chip-btn" data-sample="CHIMEI">CHIMEI</button>
+              <button type="button" class="chip-btn" data-sample="SUNNY">SUNNY</button>
+              <button type="button" class="chip-btn" data-sample="PEACE">PEACE</button>
+            </div>
+          </div>
+
+          <div>
+            <p style="font-size: 16px; font-weight: 800; color: #14535B; margin: 0 0 8px;">🎨 選擇圖卡底色：</p>
+            <div class="style-toggle-row">
+              <button type="button" class="theme-pill active" data-theme="lapis">🔵 皇家青金石藍</button>
+              <button type="button" class="theme-pill" data-theme="papyrus">📜 尼羅河莎草紙</button>
+              <button type="button" class="theme-pill" data-theme="obsidian">🖤 神殿黑曜金</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; padding-top:4px;">
+            <button id="download-cartouche-btn" type="button" class="btn-amber" style="width:100%;">
+              📥 一鍵下載我的金色王名框圖卡
+            </button>
+            <span id="download-feedback" style="font-size:16px; font-weight:700; color:#0F766E; text-align:center;"></span>
+          </div>
+        </div>
+
+        <!-- 右側即時圖卡預覽 -->
+        <div class="cartouche-stage">
+          <canvas id="cartouche-canvas" width="900" height="560" aria-label="古埃及王名框即時生成圖卡"></canvas>
+          <div id="glyph-breakdown" class="glyph-breakdown" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- 奇美官方線上王名框連結 -->
+      <div class="official-cta-bar">
+        <div style="max-width: 600px;">
+          <p style="font-size: 20px; font-weight: 900; color: #132529; margin: 0 0 4px;">
+            🏛️ 想看看奇美博物館官方版的王名框體驗嗎？
+          </p>
+          <p style="font-size: 17px; color: #2B494E; margin: 0;">
+            連上網路時，也可以點右側按鈕進入奇美博物館《埃及之王：法老》官方互動網站玩看看！
+          </p>
+        </div>
+        <a href="https://spwww.chimeimuseum.org/" target="_blank" rel="noopener noreferrer" class="btn-official">
+          🌐 前往奇美官方線上王名框活動 ↗
+        </a>
+      </div>
+    </section>
+
+    <!-- =====================================
+         模組 D：五天後出發日專用任務單 — 3x3 團體導覽尋寶賓果卡
+         ===================================== -->
+    <section id="module-d" class="glass-card section-card">
+      <!-- 列印專用頁首（螢幕隱藏） -->
+      <div class="print-only print-header-box">
+        <div style="font-size: 21pt; font-weight: 900;">📅 五天後出發日專用任務單｜奇美博物館《埃及之王：法老》</div>
+        <div style="font-size: 13pt; margin-top: 4px;">團體導覽尋寶賓果卡：跟著導覽老師走，完成任務就打勾 ✓，連成「任意 1 條線」就過關！</div>
+        <div style="display: flex; gap: 24px; margin-top: 10px; font-size: 14pt; font-weight: 700;">
+          <span>姓名：＿＿＿＿＿＿＿＿</span>
+          <span>組別：＿＿＿＿＿</span>
+          <span>日期：＿＿月＿＿日</span>
+        </div>
+      </div>
+
+      <!-- 螢幕顯示標題與按鈕 -->
+      <div class="no-print section-header">
+        <div>
+          <span class="badge-pill badge-teal" style="margin-bottom: 10px;">模組 D｜3×3 團體導覽尋寶賓果卡</span>
+          <h2 class="section-title">📅 五天後出發日專用任務單</h2>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:12px;">
+          <button id="print-bingo-btn" type="button" class="btn-primary">
+            🖨️ 列印 A4 紙本賓果卡
+          </button>
+          <button id="reset-bingo-btn" type="button" class="btn-outline">
+            🔄 重置蓋章
+          </button>
+        </div>
+      </div>
+
+      <!-- 進度狀態條（螢幕顯示） -->
+      <div class="no-print glass-subcard bingo-status-bar">
+        <div style="display:flex; flex-wrap:wrap; gap:18px; align-items:center;">
+          <span style="font-size:20px; font-weight:900;">
+            已蓋章：<span id="stamped-count" style="color:#0D9488;">0</span> / 9 格
+          </span>
+          <span style="font-size:20px; font-weight:900;">
+            完成連線：<span id="bingo-lines-count" style="color:#D97706;">0</span> 條線
+          </span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;">
+          <span style="font-size:17px; font-weight:600; color:#2E575E;">👆 點擊格子即可蓋章（進度自動記憶）</span>
+          <button id="show-medal-btn" type="button" class="hidden btn-amber" style="min-height:44px; padding:8px 16px; font-size:17px;">
+            🏆 查看過關獎章
+          </button>
+        </div>
+      </div>
+
+      <!-- 3x3 賓果格子區 -->
+      <div id="bingo-grid" class="bingo-grid"></div>
+
+      <!-- 列印專用頁尾（螢幕隱藏） -->
+      <div class="print-only print-footer-box">
+        <strong>🎁 過關兌換區：</strong> 連成任意 1 條線後，請拿這張任務單找職能治療師蓋章兌換小獎勵！
+        <span style="margin-left: 12px;">溫馨提醒：跟好導覽老師、冷氣很涼、走累了隨時可坐下休息喝水，拍照請關閉閃光燈喔！</span>
+      </div>
+    </section>
+
+    <!-- 行前安心小叮嚀 Footer -->
+    <footer class="no-print glass-card footer-card">
+      <p style="font-size: 24px; font-weight: 900; margin: 0;">💛 五天後出發日安心小叮嚀</p>
+      <p class="body-lg" style="max-width: 780px;">
+        奇美博物館 1 樓特展廳冷氣涼爽、動線寬敞平緩，全程有專業導覽老師帶路講故事，走累了隨時都有座椅可以坐下喝水休息。不用趕、也不用硬記歷史年代，帶著輕鬆好奇的心出發就好！
+      </p>
+    </footer>
+  </main>
+
+  <!-- 過關炫光獎章彈窗 -->
+  <div id="bingo-modal" class="no-print modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box animate-pop">
+      <div class="medal-circle medal-glow">🏅</div>
+      <div class="badge-pill badge-teal">
+        ✨ 尋寶大成功！達成 <span id="modal-line-count">1</span> 條賓果連線 ✨
+      </div>
+      <h2 id="modal-title" style="font-size:32px; font-weight:900; line-height:1.3; margin:0;">
+        恭喜完成出發日任務！<br />請找職能治療師兌換獎勵
+      </h2>
+      <p class="body-lg">
+        你跟著團隊一起探索了奇美博物館《埃及之王：法老》，也照顧好了自己的體力與節奏，太棒了！
+      </p>
+      <button id="close-modal-btn" type="button" class="btn-primary" style="width:100%;">
+        🎉 太棒了！繼續看其他格子
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 音效系統（純 Web Audio API，完全離線可用）
+    // ==========================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freqs, duration = 0.14, type = "sine", volume = 0.16) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, now + idx * 0.085);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.085);
+        gain.gain.exponentialRampToValueAtTime(volume, now + idx * 0.085 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.085);
+        osc.stop(now + idx * 0.085 + duration + 0.02);
+      });
+    }
+
+    function playSuccessSound() {
+      playTone([523.25, 659.25, 783.99, 1046.5], 0.22, "triangle", 0.18);
+    }
+
+    function playWrongSound() {
+      playTone([310, 260], 0.16, "sine", 0.12);
+    }
+
+    function playStampSound() {
+      playTone([587.33, 880], 0.14, "triangle", 0.15);
+    }
+
+    document.getElementById("sound-toggle-btn").addEventListener("click", function () {
+      soundEnabled = !soundEnabled;
+      this.textContent = soundEnabled ? "🔊 音效開" : "🔇 音效關";
+    });
+
+    // ==========================================
+    // 2. 純 JS Canvas 彩帶噴發特效（無外部依賴）
+    // ==========================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confettiParticles = [];
+    let confettiAnimating = false;
+
+    function resizeConfettiCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeConfettiCanvas);
+    resizeConfettiCanvas();
+
+    function launchConfetti(count = 90) {
+      const colors = ["#0D9488", "#F59E0B", "#68B0B8", "#E07A5F", "#3B82A6", "#FBBF24"];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: window.innerWidth * (0.2 + Math.random() * 0.6),
+          y: window.innerHeight * 0.38,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 1.15) * 14,
+          size: 7 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 110 + Math.random() * 45
+        });
+      }
+      if (!confettiAnimating) {
+        confettiAnimating = true;
+        requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    function animateConfetti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter((p) => p.life > 0);
+
+      for (const p of confettiParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.36;
+        p.vx *= 0.99;
+        p.rotation += p.vRot;
+        p.life -= 1;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rotation);
+        confettiCtx.globalAlpha = Math.min(1, p.life / 30);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        confettiCtx.restore();
+      }
+
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimating = false;
+      }
+    }
+
+    // ==========================================
+    // 3. 模組 A：影片與離線故事輪播切換
+    // ==========================================
+    const slides = [
+      {
+        emoji: "🎧",
+        tag: "團體導覽最輕鬆",
+        title: "專業導覽老師帶路講故事、吹冷氣慢慢逛",
+        desc: "不用自己辛苦找路或看密密麻麻的字牌！我們會有專業導覽老師帶著大家邊走邊聽故事，1 樓特展廳冷氣很舒服，累了隨時有椅子可以坐。"
+      },
+      {
+        emoji: "🗿",
+        tag: "大英博物館 280 件真寶",
+        title: "從 1.5 噸巨型石拳到 2 公分黃金戒指",
+        desc: "本次匯聚大英博物館 280 件跨越三千年的珍貴文物，包含超巨大的拉美西斯二世石像拳頭，以及閃閃發亮的女法老黃金戒指！"
+      },
+      {
+        emoji: "🧱",
+        tag: "七大主題展區",
+        title: "走進比雙開大門還大的古埃及墓室浮雕",
+        desc: "展覽分為七大主題，能親眼看到高近 2.5 公尺、寬逾 3 公尺的古王國時期墓室祭堂牆面，上面還刻著古埃及人的豐盛宴席！"
+      },
+      {
+        emoji: "🖋️",
+        tag: "把名字變成法老印章",
+        desc: "古埃及國王會把名字放進橢圓形的「王名框」裡！今天在病房先做一張屬於自己的王名框圖卡，五天後現場找找看哪裡也有它！",
+        title: "現場找尋神秘的「法老王名框」"
+      }
+    ];
+
+    let currentSlide = 0;
+    let showingCarousel = false;
+
+    function renderSlide() {
+      const s = slides[currentSlide];
+      const container = document.getElementById("carousel-content");
+      container.classList.remove("animate-pop");
+      void container.offsetWidth;
+      container.classList.add("animate-pop");
+
+      container.innerHTML = `
+        <div class="carousel-badge-icon">${s.emoji}</div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <span class="badge-pill" style="align-self:flex-start;">${s.tag}（${currentSlide + 1} / ${slides.length}）</span>
+          <h3 style="font-size:28px; font-weight:900; margin:0; line-height:1.3;">${s.title}</h3>
+          <p class="body-lg">${s.desc}</p>
+        </div>
+      `;
+
+      const dotsEl = document.getElementById("carousel-dots");
+      dotsEl.innerHTML = slides
+        .map(
+          (_, i) =>
+            `<button type="button" onclick="goToSlide(${i})" aria-label="第 ${i + 1} 張亮點" class="dot-btn ${i === currentSlide ? "active" : ""}"></button>`
+        )
+        .join("");
+    }
+
+    window.goToSlide = function (idx) {
+      currentSlide = idx;
+      renderSlide();
+    };
+
+    document.getElementById("prev-slide-btn").addEventListener("click", () => {
+      currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+      renderSlide();
+    });
+
+    document.getElementById("next-slide-btn").addEventListener("click", () => {
+      currentSlide = (currentSlide + 1) % slides.length;
+      renderSlide();
+    });
+
+    document.getElementById("toggle-media-btn").addEventListener("click", function () {
+      showingCarousel = !showingCarousel;
+      const ytWrap = document.getElementById("youtube-wrapper");
+      const carWrap = document.getElementById("carousel-wrapper");
+      if (showingCarousel) {
+        ytWrap.classList.add("hidden");
+        carWrap.classList.remove("hidden");
+        this.textContent = "🎬 切換回官方開展宣傳片";
+        renderSlide();
+      } else {
+        carWrap.classList.add("hidden");
+        ytWrap.classList.remove("hidden");
+        this.textContent = "🖼️ 切換成離線亮點故事卡";
+      }
+    });
+
+    // ==========================================
+    // 4. 模組 B：文物實體照片 ＋ 生活比例尺猜謎
+    // ==========================================
+    const artifactFallbackSVGs = {
+      fist: `
+        <svg viewBox="0 0 360 220" width="100%" height="100%" role="img" aria-label="拉美西斯二世花崗岩巨像拳頭 SVG 插畫">
+          <defs>
+            <linearGradient id="graniteGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#C88A74"/>
+              <stop offset="55%" stop-color="#9E5E4B"/>
+              <stop offset="100%" stop-color="#6B3A2E"/>
+            </linearGradient>
+          </defs>
+          <rect width="360" height="220" fill="none"/>
+          <ellipse cx="180" cy="192" rx="108" ry="14" fill="rgba(0,0,0,0.45)"/>
+          <rect x="85" y="168" width="190" height="26" rx="8" fill="#465256" stroke="#7A8D93" stroke-width="2"/>
+          <!-- 巨型石拳主體 -->
+          <path d="M115 168 L112 95 Q110 62 142 54 L224 50 Q255 52 258 84 L256 142 Q254 166 226 168 Z" fill="url(#graniteGrad)" stroke="#E3B19D" stroke-width="2.5"/>
+          <!-- 握緊的四指紋路 -->
+          <rect x="128" y="64" width="28" height="72" rx="12" fill="#B5725D" stroke="#6E3B2D" stroke-width="2"/>
+          <rect x="157" y="60" width="29" height="76" rx="12" fill="#BE7B65" stroke="#6E3B2D" stroke-width="2"/>
+          <rect x="187" y="61" width="29" height="75" rx="12" fill="#B5725D" stroke="#6E3B2D" stroke-width="2"/>
+          <rect x="217" y="67" width="26" height="66" rx="11" fill="#A56450" stroke="#6E3B2D" stroke-width="2"/>
+          <!-- 大拇指橫壓 -->
+          <rect x="122" y="114" width="102" height="34" rx="16" fill="#C98872" stroke="#6E3B2D" stroke-width="2.5"/>
+          <!-- 石材結晶質感點點 -->
+          <circle cx="145" cy="82" r="2" fill="#F2D2C4" opacity="0.6"/>
+          <circle cx="198" cy="95" r="2.5" fill="#4E251B" opacity="0.5"/>
+          <circle cx="226" cy="136" r="2" fill="#F2D2C4" opacity="0.6"/>
+          <text x="180" y="30" text-anchor="middle" fill="#FDE68A" font-size="15" font-weight="bold">拉美西斯二世巨像拳頭（花崗岩・EA9）</text>
+        </svg>`,
+      ring: `
+        <svg viewBox="0 0 360 220" width="100%" height="100%" role="img" aria-label="女法老哈特謝普蘇特黃金戒指 SVG 插畫">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FEF08A"/>
+              <stop offset="45%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#B45309"/>
+            </linearGradient>
+            <linearGradient id="scarabGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#5EEAD4"/>
+              <stop offset="100%" stop-color="#0F766E"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="180" cy="186" rx="88" ry="13" fill="rgba(0,0,0,0.45)"/>
+          <!-- 黃金戒環 -->
+          <circle cx="180" cy="126" r="54" fill="none" stroke="url(#goldGrad)" stroke-width="14"/>
+          <circle cx="180" cy="126" r="54" fill="none" stroke="#FEF9C3" stroke-width="2" opacity="0.7"/>
+          <!-- 可翻轉黃金鑲座 -->
+          <ellipse cx="180" cy="70" rx="44" ry="26" fill="url(#goldGrad)" stroke="#FFFBEB" stroke-width="2.5"/>
+          <!-- 土耳其藍綠釉彩聖甲蟲戒面 -->
+          <ellipse cx="180" cy="70" rx="34" ry="20" fill="url(#scarabGrad)" stroke="#FDE68A" stroke-width="2"/>
+          <line x1="154" y1="70" x2="206" y2="70" stroke="#99F6E4" stroke-width="1.5"/>
+          <path d="M180 50 L180 90" stroke="#99F6E4" stroke-width="1.5"/>
+          <circle cx="140" cy="70" r="5" fill="#FDE047"/>
+          <circle cx="220" cy="70" r="5" fill="#FDE047"/>
+          <text x="180" y="28" text-anchor="middle" fill="#FDE68A" font-size="15" font-weight="bold">哈特謝普蘇特黃金聖甲蟲戒指（EA49717）</text>
+        </svg>`,
+      relief: `
+        <svg viewBox="0 0 360 220" width="100%" height="100%" role="img" aria-label="烏里倫普塔墓室浮雕牆面 SVG 插畫">
+          <defs>
+            <linearGradient id="stoneGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E7D6B5"/>
+              <stop offset="100%" stop-color="#C8AF82"/>
+            </linearGradient>
+          </defs>
+          <!-- 石灰岩牆面區塊 -->
+          <rect x="34" y="38" width="292" height="154" rx="6" fill="url(#stoneGrad)" stroke="#9A7D4E" stroke-width="3"/>
+          <!-- 石塊接縫 -->
+          <line x1="34" y1="88" x2="326" y2="88" stroke="#A68A5B" stroke-width="1.5"/>
+          <line x1="34" y1="138" x2="326" y2="138" stroke="#A68A5B" stroke-width="1.5"/>
+          <line x1="130" y1="38" x2="130" y2="192" stroke="#A68A5B" stroke-width="1.5"/>
+          <line x1="230" y1="38" x2="230" y2="192" stroke="#A68A5B" stroke-width="1.5"/>
+          <!-- 中央假門（False Door） -->
+          <rect x="150" y="54" width="60" height="136" fill="#B6996A" stroke="#7A5F36" stroke-width="2.5"/>
+          <rect x="164" y="84" width="32" height="106" fill="#8C6F43" stroke="#5E492A" stroke-width="2"/>
+          <!-- 浮雕人物與供品桌 -->
+          <circle cx="82" cy="112" r="9" fill="#8A5A3C"/>
+          <path d="M72 122 L92 122 L88 164 L76 164 Z" fill="#A64B38"/>
+          <circle cx="278" cy="112" r="9" fill="#8A5A3C"/>
+          <path d="M268 122 L288 122 L284 164 L272 164 Z" fill="#2E6F73"/>
+          <rect x="64" y="64" width="46" height="14" rx="4" fill="#A64B38" opacity="0.65"/>
+          <rect x="250" y="64" width="46" height="14" rx="4" fill="#2E6F73" opacity="0.65"/>
+          <text x="180" y="24" text-anchor="middle" fill="#FDE68A" font-size="15" font-weight="bold">烏里倫普塔墓室祭堂牆面浮雕（EA718）</text>
+        </svg>`
+    };
+
+    const scaleComparisonSVGs = {
+      fist: `
+        <svg viewBox="0 0 360 210" width="100%" height="100%" role="img" aria-label="生活比例尺對照圖：1.5噸巨拳對比170公分成人身高">
+          <!-- 地面基準線 -->
+          <line x1="20" y1="176" x2="340" y2="176" stroke="#648B91" stroke-width="2.5"/>
+          <!-- 左側：170cm 成人 -->
+          <g transform="translate(88, 28)">
+            <circle cx="22" cy="14" r="12" fill="#0F766E"/>
+            <rect x="8" y="29" width="28" height="58" rx="10" fill="#0D9488"/>
+            <rect x="10" y="86" width="10" height="60" rx="5" fill="#115E59"/>
+            <rect x="24" y="86" width="10" height="60" rx="5" fill="#115E59"/>
+            <!-- 身高標尺 -->
+            <line x1="-18" y1="2" x2="-18" y2="148" stroke="#0F766E" stroke-width="2" stroke-dasharray="4 3"/>
+            <line x1="-24" y1="2" x2="-12" y2="2" stroke="#0F766E" stroke-width="2"/>
+            <line x1="-24" y1="148" x2="-12" y2="148" stroke="#0F766E" stroke-width="2"/>
+          </g>
+          <text x="110" y="198" text-anchor="middle" fill="#132529" font-size="15" font-weight="bold">170 cm 成人</text>
+
+          <!-- VS 標記 -->
+          <circle cx="176" cy="106" r="17" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <text x="176" y="111" text-anchor="middle" fill="#92400E" font-size="13" font-weight="900">VS</text>
+
+          <!-- 右側：1.5 噸巨像拳頭（約 120cm 高寬比） -->
+          <g transform="translate(216, 68)">
+            <path d="M8 106 L6 36 Q6 8 36 6 L92 6 Q116 8 116 38 L114 90 Q112 106 90 106 Z" fill="#B56D57" stroke="#6E3B2D" stroke-width="2.5"/>
+            <line x1="34" y1="10" x2="34" y2="70" stroke="#6E3B2D" stroke-width="2"/>
+            <line x1="60" y1="8" x2="60" y2="70" stroke="#6E3B2D" stroke-width="2"/>
+            <line x1="86" y1="10" x2="86" y2="70" stroke="#6E3B2D" stroke-width="2"/>
+            <rect x="14" y="64" width="84" height="24" rx="11" fill="#CA836C" stroke="#6E3B2D" stroke-width="2"/>
+            <text x="61" y="-10" text-anchor="middle" fill="#991B1B" font-size="14" font-weight="900">重達 1.5 噸！</text>
+          </g>
+          <text x="274" y="198" text-anchor="middle" fill="#78350F" font-size="15" font-weight="bold">拉美西斯二世巨拳</text>
+        </svg>`,
+      ring: `
+        <svg viewBox="0 0 360 210" width="100%" height="100%" role="img" aria-label="生活比例尺對照圖：2公分黃金戒指對比10元硬幣">
+          <!-- 左側：新台幣 10 元硬幣（2.6 cm） -->
+          <g transform="translate(95, 102)">
+            <circle cx="0" cy="0" r="46" fill="#E5E7EB" stroke="#6B7280" stroke-width="3"/>
+            <circle cx="0" cy="0" r="38" fill="none" stroke="#9CA3AF" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="0" y="-4" text-anchor="middle" fill="#374151" font-size="22" font-weight="900">10元</text>
+            <text x="0" y="18" text-anchor="middle" fill="#4B5563" font-size="13" font-weight="bold">直徑 2.6 cm</text>
+          </g>
+          <text x="95" y="184" text-anchor="middle" fill="#132529" font-size="15" font-weight="bold">新台幣 10 元硬幣</text>
+
+          <!-- VS 標記 -->
+          <circle cx="180" cy="102" r="17" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <text x="180" y="107" text-anchor="middle" fill="#92400E" font-size="13" font-weight="900">VS</text>
+
+          <!-- 右側：2 公分黃金戒指 -->
+          <g transform="translate(264, 102)">
+            <circle cx="0" cy="6" r="34" fill="none" stroke="#D97706" stroke-width="9"/>
+            <circle cx="0" cy="6" r="34" fill="none" stroke="#FEF08A" stroke-width="2"/>
+            <ellipse cx="0" cy="-28" rx="22" ry="13" fill="#0D9488" stroke="#F59E0B" stroke-width="3"/>
+            <text x="0" y="-50" text-anchor="middle" fill="#92400E" font-size="14" font-weight="900">僅約 2 公分！</text>
+          </g>
+          <text x="264" y="184" text-anchor="middle" fill="#78350F" font-size="15" font-weight="bold">女法老黃金戒指</text>
+        </svg>`,
+      relief: `
+        <svg viewBox="0 0 360 210" width="100%" height="100%" role="img" aria-label="生活比例尺對照圖：高2.5公尺寬3公尺墓室浮雕牆面對比病房雙開大門">
+          <line x1="16" y1="172" x2="344" y2="172" stroke="#648B91" stroke-width="2.5"/>
+          <!-- 左側：病房雙開大門（約高2.1m x 寬1.8m） -->
+          <g transform="translate(30, 56)">
+            <rect x="0" y="0" width="90" height="116" fill="#E0F2F1" stroke="#0F766E" stroke-width="2.5"/>
+            <line x1="45" y1="0" x2="45" y2="116" stroke="#0F766E" stroke-width="2"/>
+            <rect x="10" y="16" width="24" height="36" rx="3" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.5"/>
+            <rect x="56" y="16" width="24" height="36" rx="3" fill="#BAE6FD" stroke="#0284C7" stroke-width="1.5"/>
+            <circle cx="38" cy="68" r="3" fill="#0F766E"/>
+            <circle cx="52" cy="68" r="3" fill="#0F766E"/>
+            <text x="45" y="-8" text-anchor="middle" fill="#0F766E" font-size="12" font-weight="bold">約 2.1m × 1.8m</text>
+          </g>
+          <text x="75" y="196" text-anchor="middle" fill="#132529" font-size="14" font-weight="bold">病房雙開大門</text>
+
+          <!-- VS 標記 -->
+          <circle cx="146" cy="112" r="15" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <text x="146" y="117" text-anchor="middle" fill="#92400E" font-size="12" font-weight="900">VS</text>
+
+          <!-- 右側：高2.5公尺 x 寬3公尺大型墓室浮雕牆面 -->
+          <g transform="translate(174, 34)">
+            <rect x="0" y="0" width="160" height="138" fill="#DFC79C" stroke="#8C6D3F" stroke-width="2.5"/>
+            <line x1="0" y1="46" x2="160" y2="46" stroke="#A68A5B" stroke-width="1.5"/>
+            <line x1="0" y1="92" x2="160" y2="92" stroke="#A68A5B" stroke-width="1.5"/>
+            <line x1="53" y1="0" x2="53" y2="138" stroke="#A68A5B" stroke-width="1.5"/>
+            <line x1="106" y1="0" x2="106" y2="138" stroke="#A68A5B" stroke-width="1.5"/>
+            <rect x="64" y="24" width="32" height="112" fill="#B59360" stroke="#7A5F36" stroke-width="2"/>
+            <text x="80" y="-8" text-anchor="middle" fill="#991B1B" font-size="13" font-weight="900">高 2.5m × 寬 3m！</text>
+          </g>
+          <text x="254" y="196" text-anchor="middle" fill="#78350F" font-size="14" font-weight="bold">大型墓室浮雕牆面</text>
+        </svg>`
+    };
+
+    const quizData = [
+      {
+        id: 0,
+        key: "fist",
+        badge: "題目 1｜超重量級巨無霸",
+        photoUrl: "https://www.chimeimuseum.org/uploads/photos/shares/69170d8cbbaf0.jpg",
+        photoCaption: "奇美博物館官方公開展品照：拉美西斯二世巨像拳頭（EA9）",
+        scaleCaption: "生活比例尺：1.5 噸巨拳（約 1500 公斤）vs. 170 cm 成人身高",
+        clue: "這顆來自 20 公尺高法老巨像的紅花崗岩拳頭，居然重達 1.5 噸（相當於一台小汽車）！站在 170 公分的大人旁邊也氣勢驚人。請問它是哪一位知名法老的手？",
+        options: [
+          { label: "A. 拉美西斯二世", isCorrect: true },
+          { label: "B. 圖坦卡門", isCorrect: false },
+          { label: "C. 埃及豔后克麗奧佩脫拉", isCorrect: false }
+        ],
+        secret: "它是「拉美西斯二世」巨像的拳頭！光是一隻拳頭就重達 1.5 公噸，現場看真的超震撼！"
+      },
+      {
+        id: 1,
+        key: "ring",
+        badge: "題目 2｜比硬幣還精巧的金飾",
+        photoUrl: "https://www.chimeimuseum.org/uploads/photos/shares/69170f2394ae3.jpg",
+        photoCaption: "奇美博物館官方公開展品照：哈特謝普蘇特黃金戒指（EA49717）",
+        scaleCaption: "生活比例尺：2 公分黃金戒指 vs. 新台幣 10 元硬幣（2.6 公分）",
+        clue: "看右邊的比例尺，這枚 3,500 年前的「女法老哈特謝普蘇特黃金戒指」只有約 2 公分，比 10 元硬幣還小！它上面的藍綠色「聖甲蟲」寶石還有一個貼心設計，猜猜看是什麼？",
+        options: [
+          { label: "A. 可以當成手錶看時間", isCorrect: false },
+          { label: "B. 戒面可以旋轉翻面當印章", isCorrect: true },
+          { label: "C. 按下去會發出音樂", isCorrect: false }
+        ],
+        secret: "答對了！這隻聖甲蟲戒面可以旋轉，背面刻著女法老的名字，平時能把名字貼著皮膚保護自己，需要時就翻過來當印章蓋！"
+      },
+      {
+        id: 2,
+        key: "relief",
+        badge: "題目 3｜比雙開大門還大的石牆",
+        photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/False_door_and_architrave_of_Ptahspepses._From_the_Tomb_of_Ptahshepses_at_Saqqara%2C_Egypt._Old_Kingdom%2C_5th_Dynasty%2C_22nd_century_BCE._British_Museum.jpg/960px-False_door_and_architrave_of_Ptahspepses._From_the_Tomb_of_Ptahshepses_at_Saqqara%2C_Egypt._Old_Kingdom%2C_5th_Dynasty%2C_22nd_century_BCE._British_Museum.jpg",
+        photoCaption: "大英博物館公開館藏照：古王國第五王朝墓室浮雕與假門（示意展件風格；現場展品為烏里倫普塔墓室牆面 EA718）",
+        scaleCaption: "生活比例尺：高 2.5 公尺 × 寬 3 公尺浮雕牆面 vs. 病房雙開大門",
+        clue: "這次還從大英博物館搬來整整 18 塊大石頭拼成的「烏里倫普塔墓室祭堂牆面」，高 2.5 公尺、寬 3 公尺，比病房的雙開大門還要大！牆上特別雕刻了一扇打不開的「假門」，是做什麼用的？",
+        options: [
+          { label: "A. 讓家人的祝福與靈魂通行的門", isCorrect: true },
+          { label: "B. 怕小偷跑進來才做的假門", isCorrect: false },
+          { label: "C. 工匠不小心刻錯的窗戶", isCorrect: false }
+        ],
+        secret: "答對了！古埃及人相信「假門」是生者與亡者世界之間的通道，親友只要在假門前獻上食物與祝福，就能傳達給天國的家人！"
+      }
+    ];
+
+    const solvedQuestions = new Set();
+
+    window.handleArtifactImgError = function (imgEl, key) {
+      const box = imgEl.parentElement;
+      if (!box) return;
+      box.innerHTML = `<div class="artifact-svg-fallback">${artifactFallbackSVGs[key]}</div>`;
+    };
+
+    function renderQuizzes() {
+      const container = document.getElementById("quiz-container");
+      container.innerHTML = quizData
+        .map(
+          (q, qIdx) => `
+          <div id="quiz-card-${qIdx}" class="glass-subcard quiz-card">
+            <div class="quiz-top">
+              <span class="badge-pill">${q.badge}</span>
+              <span id="quiz-status-${qIdx}" style="font-size:18px; font-weight:800; color:#5A7378;">尚未作答</span>
+            </div>
+
+            <div class="quiz-visual-grid">
+              <div class="visual-panel">
+                <div class="visual-label">
+                  <span>📷 官方文物公開照片</span>
+                  <span style="font-size:14px; color:#54747A;">（含離線防破圖插畫）</span>
+                </div>
+                <div class="artifact-media-box">
+                  <img
+                    src="${q.photoUrl}"
+                    alt="${q.photoCaption}"
+                    referrerpolicy="no-referrer"
+                    onerror="handleArtifactImgError(this, '${q.key}')" />
+                </div>
+                <p class="visual-caption">${q.photoCaption}</p>
+              </div>
+
+              <div class="visual-panel">
+                <div class="visual-label">
+                  <span>📏 生活比例尺對照圖</span>
+                  <span style="font-size:14px; color:#854D0E;">一眼秒懂大小</span>
+                </div>
+                <div class="scale-svg-box">
+                  ${scaleComparisonSVGs[q.key]}
+                </div>
+                <p class="visual-caption">${q.scaleCaption}</p>
+              </div>
+            </div>
+
+            <p class="quiz-clue">${q.clue}</p>
+
+            <div class="quiz-options">
+              ${q.options
+                .map(
+                  (opt, oIdx) => `
+                  <button
+                    type="button"
+                    id="q-${qIdx}-opt-${oIdx}"
+                    onclick="handleQuizAnswer(${qIdx}, ${oIdx})"
+                    class="quiz-opt-btn">
+                    ${opt.label}
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+            <div id="quiz-feedback-${qIdx}" class="hidden quiz-feedback"></div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    window.handleQuizAnswer = function (qIdx, oIdx) {
+      const q = quizData[qIdx];
+      const chosen = q.options[oIdx];
+      const btn = document.getElementById(`q-${qIdx}-opt-${oIdx}`);
+      const feedbackEl = document.getElementById(`quiz-feedback-${qIdx}`);
+      const statusEl = document.getElementById(`quiz-status-${qIdx}`);
+
+      feedbackEl.classList.remove("hidden", "animate-pop");
+      void feedbackEl.offsetWidth;
+      feedbackEl.classList.add("animate-pop");
+
+      if (chosen.isCorrect) {
+        playSuccessSound();
+        launchConfetti(65);
+        btn.className = "quiz-opt-btn correct";
+        statusEl.textContent = "✅ 答對了！";
+        statusEl.style.color = "#0F766E";
+        feedbackEl.className = "quiz-feedback ok animate-pop";
+        feedbackEl.innerHTML = `🎉 答對了！小秘密：${q.secret}`;
+
+        solvedQuestions.add(qIdx);
+        document.getElementById("quiz-score").textContent = solvedQuestions.size;
+      } else {
+        playWrongSound();
+        btn.classList.remove("animate-shake");
+        void btn.offsetWidth;
+        btn.classList.add("animate-shake");
+        btn.className = "quiz-opt-btn wrong animate-shake";
+        feedbackEl.className = "quiz-feedback hint animate-pop";
+        feedbackEl.innerHTML = "💡 差一點點！看看上面的比例尺和線索，點別的選項試試看～";
+      }
+    };
+
+    renderQuizzes();
+
+    // ==========================================
+    // 5. 模組 C：古埃及王名框（Cartouche）即時生成器 + PNG 下載
+    // ==========================================
+    const GLYPH_DICT = {
+      A: { meaning: "聖鷹", type: "vulture" },
+      B: { meaning: "腳印", type: "foot" },
+      C: { meaning: "聖籃", type: "basket" },
+      D: { meaning: "手掌", type: "hand" },
+      E: { meaning: "蘆葦", type: "reed" },
+      F: { meaning: "聖蛇", type: "viper" },
+      G: { meaning: "陶座", type: "stand" },
+      H: { meaning: "麻繩", type: "flax" },
+      I: { meaning: "雙葦", type: "reed" },
+      J: { meaning: "眼鏡蛇", type: "cobra" },
+      K: { meaning: "王籃", type: "basket" },
+      L: { meaning: "雄獅", type: "lion" },
+      M: { meaning: "貓頭鷹", type: "owl" },
+      N: { meaning: "水波", type: "water" },
+      O: { meaning: "繩結", type: "lasso" },
+      P: { meaning: "席墊", type: "stool" },
+      Q: { meaning: "沙丘", type: "hill" },
+      R: { meaning: "聖口", type: "mouth" },
+      S: { meaning: "布匹", type: "cloth" },
+      T: { meaning: "麵包", type: "loaf" },
+      U: { meaning: "小雛鳥", type: "quail" },
+      V: { meaning: "護蛇", type: "viper" },
+      W: { meaning: "小鵪鶉", type: "quail" },
+      X: { meaning: "聖盤", type: "cloth" },
+      Y: { meaning: "雙蘆葦", type: "reed" },
+      Z: { meaning: "門閂", type: "bolt" },
+      SEP: { meaning: "安卡祝福", type: "ankh" }
+    };
+
+    const CARTOUCHE_THEMES = {
+      lapis: {
+        bg1: "#163B50",
+        bg2: "#0C2230",
+        cardBorder: "#D9B36C",
+        cartoucheFill: "#1F4F6B",
+        goldLight: "#FEF08A",
+        goldMid: "#EAB308",
+        goldDark: "#9A6700",
+        titleText: "#FEF3C7",
+        subText: "#BAE6FD"
+      },
+      papyrus: {
+        bg1: "#F4E7C8",
+        bg2: "#E1C896",
+        cardBorder: "#9A6F32",
+        cartoucheFill: "#FFF8E7",
+        goldLight: "#F59E0B",
+        goldMid: "#B45309",
+        goldDark: "#78350F",
+        titleText: "#5B3B0F",
+        subText: "#7C5824"
+      },
+      obsidian: {
+        bg1: "#23252A",
+        bg2: "#121317",
+        cardBorder: "#E5B95C",
+        cartoucheFill: "#2F3239",
+        goldLight: "#FEF08A",
+        goldMid: "#E5A93B",
+        goldDark: "#8A5B0A",
+        titleText: "#FDE68A",
+        subText: "#D1D5DB"
+      }
+    };
+
+    let currentThemeKey = "lapis";
+    const nameInput = document.getElementById("cartouche-name-input");
+    const cartoucheCanvas = document.getElementById("cartouche-canvas");
+    const cCtx = cartoucheCanvas.getContext("2d");
+
+    function parseNameTokens(raw) {
+      const cleaned = (raw || "").trim().toUpperCase();
+      if (!cleaned) return [{ ch: "A", ...GLYPH_DICT.A }, { ch: "M", ...GLYPH_DICT.M }, { ch: "I", ...GLYPH_DICT.I }, { ch: "N", ...GLYPH_DICT.N }, { ch: "G", ...GLYPH_DICT.G }];
+
+      const tokens = [];
+      for (const ch of cleaned) {
+        if (GLYPH_DICT[ch]) {
+          tokens.push({ ch, ...GLYPH_DICT[ch] });
+        } else if (ch === "-" || ch === " " || ch === "_") {
+          tokens.push({ ch: "✦", ...GLYPH_DICT.SEP });
+        } else if (/[0-9]/.test(ch)) {
+          tokens.push({ ch, meaning: "星辰" + ch, type: "star" });
+        } else {
+          // 若使用者不小心輸入中文字，也給予穩定映射成聖甲蟲/太陽神祝福符，不留空白
+          const code = ch.charCodeAt(0) % 26;
+          const mappedChar = String.fromCharCode(65 + code);
+          tokens.push({ ch, ...GLYPH_DICT[mappedChar] });
+        }
+      }
+      return tokens.slice(0, 11);
+    }
+
+    function drawVectorHieroglyph(ctx, type, cx, cy, size, color, highlight) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const s = size / 44;
+      ctx.scale(s, s);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      switch (type) {
+        case "vulture": // 聖鷹 A
+          ctx.beginPath();
+          ctx.arc(-4, -13, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-9, -13);
+          ctx.lineTo(-15, -10);
+          ctx.moveTo(-2, -8);
+          ctx.quadraticCurveTo(14, -4, 14, 12);
+          ctx.lineTo(0, 12);
+          ctx.quadraticCurveTo(-8, 4, -2, -8);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, 12);
+          ctx.lineTo(0, 19);
+          ctx.moveTo(8, 12);
+          ctx.lineTo(8, 19);
+          ctx.stroke();
+          break;
+        case "owl": // 貓頭鷹 M
+          ctx.beginPath();
+          ctx.arc(0, -10, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-7, -17);
+          ctx.lineTo(-10, -21);
+          ctx.moveTo(7, -17);
+          ctx.lineTo(10, -21);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 9.5, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = highlight;
+          ctx.beginPath();
+          ctx.arc(-3.5, -10, 2, 0, Math.PI * 2);
+          ctx.arc(3.5, -10, 2, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case "water": // 尼羅河水波 N
+          for (const dy of [-8, 2, 12]) {
+            ctx.beginPath();
+            ctx.moveTo(-17, dy);
+            ctx.lineTo(-10, dy - 5);
+            ctx.lineTo(-3, dy);
+            ctx.lineTo(4, dy - 5);
+            ctx.lineTo(11, dy);
+            ctx.lineTo(17, dy - 4);
+            ctx.stroke();
+          }
+          break;
+        case "reed": // 蘆葦葉 E/I/Y
+          ctx.beginPath();
+          ctx.moveTo(-4, 19);
+          ctx.lineTo(-4, -17);
+          ctx.quadraticCurveTo(9, -18, 9, -6);
+          ctx.quadraticCurveTo(9, 2, -4, 3);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-4, -15);
+          ctx.quadraticCurveTo(7, -15, 7, -6);
+          ctx.quadraticCurveTo(7, 0, -4, 1);
+          ctx.fill();
+          break;
+        case "lion": // 獅子 L
+          ctx.beginPath();
+          ctx.arc(-10, -6, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(-8, -3, 24, 12, 6);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-6, 9);
+          ctx.lineTo(-14, 16);
+          ctx.moveTo(12, 9);
+          ctx.lineTo(16, 16);
+          ctx.moveTo(16, -2);
+          ctx.quadraticCurveTo(21, -12, 14, -16);
+          ctx.stroke();
+          break;
+        case "mouth": // 聖口 R
+          ctx.beginPath();
+          ctx.moveTo(-18, 0);
+          ctx.quadraticCurveTo(0, -13, 18, 0);
+          ctx.quadraticCurveTo(0, 13, -18, 0);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, 4, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case "loaf": // 小麵包 T
+          ctx.beginPath();
+          ctx.arc(0, 6, 15, Math.PI, 0);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        case "foot": // 小腿 B
+          ctx.beginPath();
+          ctx.moveTo(-5, -18);
+          ctx.lineTo(-5, 11);
+          ctx.lineTo(14, 11);
+          ctx.lineTo(14, 16);
+          ctx.lineTo(-11, 16);
+          ctx.lineTo(-11, -18);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        case "hand": // 手掌 D
+          ctx.beginPath();
+          ctx.roundRect(-14, -2, 26, 12, 5);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-14, 4);
+          ctx.lineTo(-19, -5);
+          ctx.stroke();
+          break;
+        case "basket": // 王籃 C/K
+          ctx.beginPath();
+          ctx.arc(0, -4, 16, 0, Math.PI);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(16, -2, 5, -Math.PI / 2, Math.PI / 2);
+          ctx.stroke();
+          break;
+        case "quail": // 小鵪鶉 U/W
+          ctx.beginPath();
+          ctx.arc(-6, -10, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(2, 4, 11, 8, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0, 11);
+          ctx.lineTo(-2, 18);
+          ctx.moveTo(6, 11);
+          ctx.lineTo(8, 18);
+          ctx.stroke();
+          break;
+        case "viper": // 角蝰 F/V
+          ctx.beginPath();
+          ctx.moveTo(-17, 6);
+          ctx.quadraticCurveTo(-8, -6, 0, 6);
+          ctx.quadraticCurveTo(8, 16, 16, 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(-16, 6, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case "cobra": // 眼鏡蛇 J
+          ctx.beginPath();
+          ctx.moveTo(8, 16);
+          ctx.lineTo(-6, 16);
+          ctx.quadraticCurveTo(-12, 0, -4, -12);
+          ctx.quadraticCurveTo(4, -18, 6, -9);
+          ctx.stroke();
+          break;
+        case "stand": // 陶座 G
+          ctx.beginPath();
+          ctx.moveTo(-14, 16);
+          ctx.lineTo(-8, -14);
+          ctx.lineTo(8, -14);
+          ctx.lineTo(14, 16);
+          ctx.closePath();
+          ctx.stroke();
+          break;
+        case "flax": // 麻繩結 H
+          for (const dy of [-10, 2, 13]) {
+            ctx.beginPath();
+            ctx.ellipse(0, dy, 6.5, 5.5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          break;
+        case "lasso": // 繩結 O
+          ctx.beginPath();
+          ctx.arc(0, -2, 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, 9);
+          ctx.lineTo(0, 18);
+          ctx.stroke();
+          break;
+        case "stool": // 席墊 P
+          ctx.fillRect(-13, -13, 26, 26);
+          ctx.fillStyle = highlight;
+          ctx.fillRect(-7, -7, 14, 14);
+          break;
+        case "hill": // 沙丘 Q
+          ctx.beginPath();
+          ctx.moveTo(-17, 14);
+          ctx.lineTo(17, 14);
+          ctx.lineTo(17, -10);
+          ctx.quadraticCurveTo(2, -10, -17, 14);
+          ctx.closePath();
+          ctx.fill();
+          break;
+        case "cloth": // 摺疊布 S/X
+          ctx.beginPath();
+          ctx.moveTo(-7, 17);
+          ctx.lineTo(-7, -12);
+          ctx.arc(0, -12, 7, Math.PI, 0);
+          ctx.lineTo(7, 4);
+          ctx.stroke();
+          break;
+        case "bolt": // 門閂 Z
+          ctx.beginPath();
+          ctx.moveTo(-17, 0);
+          ctx.lineTo(17, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(-7, 0, 4.5, 0, Math.PI * 2);
+          ctx.arc(7, 0, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case "star": // 星辰
+          ctx.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+            const px = Math.cos(a) * 15;
+            const py = Math.sin(a) * 15;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          break;
+        case "ankh": // 安卡生命之鑰
+        default:
+          ctx.beginPath();
+          ctx.ellipse(0, -8, 6.5, 8.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-12, 2);
+          ctx.lineTo(12, 2);
+          ctx.moveTo(0, 1);
+          ctx.lineTo(0, 18);
+          ctx.stroke();
+          break;
+      }
+      ctx.restore();
+    }
+
+    function renderCartoucheCard() {
+      const rawName = nameInput.value.trim() || "A-MING";
+      const tokens = parseNameTokens(rawName);
+      const t = CARTOUCHE_THEMES[currentThemeKey];
+      const w = cartoucheCanvas.width;
+      const h = cartoucheCanvas.height;
+
+      // 背景漸層
+      const bgGrad = cCtx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, t.bg1);
+      bgGrad.addColorStop(1, t.bg2);
+      cCtx.fillStyle = bgGrad;
+      cCtx.fillRect(0, 0, w, h);
+
+      // 四角幾何裝飾邊框
+      cCtx.strokeStyle = t.cardBorder;
+      cCtx.lineWidth = 6;
+      cCtx.strokeRect(18, 18, w - 36, h - 36);
+      cCtx.lineWidth = 2;
+      cCtx.strokeRect(30, 30, w - 60, h - 60);
+
+      // 頂部標題文字
+      cCtx.fillStyle = t.titleText;
+      cCtx.font = "900 28px 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+      cCtx.textAlign = "center";
+      cCtx.fillText("奇美博物館 × 大英博物館《埃及之王：法老》", w / 2, 76);
+
+      cCtx.fillStyle = t.subText;
+      cCtx.font = "700 20px 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+      cCtx.fillText("ROYAL CARTOUCHE｜專屬法老王名框紀念卡", w / 2, 110);
+
+      // 金色橢圓王名框（Cartouche）
+      const boxW = Math.min(740, Math.max(400, tokens.length * 64 + 90));
+      const boxH = 190;
+      const boxX = (w - boxW) / 2;
+      const boxY = 160;
+      const radius = boxH / 2;
+
+      // 外圈金光陰影
+      cCtx.save();
+      cCtx.shadowColor = "rgba(251, 191, 36, 0.35)";
+      cCtx.shadowBlur = 24;
+      cCtx.fillStyle = t.cartoucheFill;
+      cCtx.beginPath();
+      cCtx.roundRect(boxX, boxY, boxW, boxH, radius);
+      cCtx.fill();
+      cCtx.restore();
+
+      // 雙層金邊繩圈
+      const goldGrad = cCtx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+      goldGrad.addColorStop(0, t.goldLight);
+      goldGrad.addColorStop(0.5, t.goldMid);
+      goldGrad.addColorStop(1, t.goldDark);
+
+      cCtx.strokeStyle = goldGrad;
+      cCtx.lineWidth = 12;
+      cCtx.beginPath();
+      cCtx.roundRect(boxX, boxY, boxW, boxH, radius);
+      cCtx.stroke();
+
+      cCtx.strokeStyle = t.goldLight;
+      cCtx.lineWidth = 2.5;
+      cCtx.beginPath();
+      cCtx.roundRect(boxX + 12, boxY + 12, boxW - 24, boxH - 24, radius - 12);
+      cCtx.stroke();
+
+      // 王名框右側綁結線（Cartouche 專屬特徵！）
+      cCtx.strokeStyle = goldGrad;
+      cCtx.lineWidth = 12;
+      cCtx.lineCap = "round";
+      cCtx.beginPath();
+      cCtx.moveTo(boxX + boxW + 10, boxY + 26);
+      cCtx.lineTo(boxX + boxW + 10, boxY + boxH - 26);
+      cCtx.stroke();
+
+      // 繪製象形文字符號列
+      const innerSpan = boxW - 76;
+      const stepX = innerSpan / tokens.length;
+      const glyphSize = Math.min(54, stepX * 0.82);
+
+      tokens.forEach((tok, idx) => {
+        const gx = boxX + 38 + stepX * (idx + 0.5);
+        const gy = boxY + boxH / 2 - 8;
+        drawVectorHieroglyph(cCtx, tok.type, gx, gy, glyphSize, t.goldLight, t.cartoucheFill);
+
+        // 每個字下方小標記
+        cCtx.fillStyle = t.subText;
+        cCtx.font = "700 15px sans-serif";
+        cCtx.textAlign = "center";
+        cCtx.fillText(tok.ch, gx, boxY + boxH - 24);
+      });
+
+      // 下方署名與紀念語
+      cCtx.fillStyle = t.titleText;
+      cCtx.font = "900 34px 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+      cCtx.textAlign = "center";
+      cCtx.fillText(`法老「 ${rawName.toUpperCase()} 」御用王名`, w / 2, 424);
+
+      cCtx.fillStyle = t.subText;
+      cCtx.font = "600 19px 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif";
+      cCtx.fillText("五天後奇美博物館出發日・祝你尋寶愉快！", w / 2, 474);
+
+      // 渲染下方圖騰含義小卡
+      const breakdownEl = document.getElementById("glyph-breakdown");
+      breakdownEl.innerHTML = tokens
+        .map((tok) => `<span class="glyph-chip">${tok.ch} → ${tok.meaning}</span>`)
+        .join("");
+    }
+
+    nameInput.addEventListener("input", renderCartoucheCard);
+
+    document.querySelectorAll(".chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        nameInput.value = btn.getAttribute("data-sample");
+        playStampSound();
+        renderCartoucheCard();
+      });
+    });
+
+    document.querySelectorAll(".theme-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".theme-pill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentThemeKey = btn.getAttribute("data-theme");
+        playStampSound();
+        renderCartoucheCard();
+      });
+    });
+
+    document.getElementById("download-cartouche-btn").addEventListener("click", () => {
+      renderCartoucheCard();
+      const raw = (nameInput.value.trim() || "pharaoh").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const link = document.createElement("a");
+      link.download = `chimei-cartouche-${raw}.png`;
+      link.href = cartoucheCanvas.toDataURL("image/png");
+      link.click();
+      playSuccessSound();
+      const fb = document.getElementById("download-feedback");
+      fb.textContent = "✅ 已下載你的金色王名框圖卡（PNG）！";
+      setTimeout(() => {
+        fb.textContent = "";
+      }, 3500);
+    });
+
+    renderCartoucheCard();
+
+    // ==========================================
+    // 6. 模組 D：五天後出發日專用任務單 — 3x3 團體導覽尋寶賓果卡
+    // ==========================================
+    const bingoItems = [
+      { emoji: "🌊", title: "尼羅河序曲打卡", desc: "跟著團體進場，在入口水波光影或大看板合照（關閃光燈）" },
+      { emoji: "🎧", title: "跟導覽聽故事", desc: "跟著專業導覽老師的腳步，聽一段法老的趣味歷史故事" },
+      { emoji: "🗿", title: "遇見 1.5 噸巨拳", desc: "找到拉美西斯二世巨像的花崗岩大拳頭石雕" },
+      { emoji: "💍", title: "尋找閃亮小金戒", desc: "在金飾展櫃找找 2 公分大小的哈特謝普蘇特黃金戒指" },
+      { emoji: "🧱", title: "站在大浮雕牆前", desc: "找到比雙開大門還大的「烏里倫普塔墓室浮雕牆面」" },
+      { emoji: "🖋️", title: "發現法老王名框", desc: "在任一件石碑或文物上，指出橢圓形的王名框圈圈" },
+      { emoji: "🏺", title: "找到可愛小幫手", desc: "在永生展區找到迷你「沙布提俑」或聖甲蟲護身符" },
+      { emoji: "💧", title: "涼爽休息喝口水", desc: "在冷氣舒服的展館座椅坐下 5 分鐘，喝水深呼吸放鬆" },
+      { emoji: "🗣️", title: "跟夥伴分享一句話", desc: "跟同行夥伴或治療師分享你今天最喜歡的一件寶物" }
+    ];
+
+    const winLines = [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+      [0, 4, 8],
+      [2, 4, 6]
+    ];
+
+    const BINGO_STORAGE_KEY = "chimei_pharaoh_ot_bingo_v2";
+    let stampedState = new Array(9).fill(false);
+    let previousWinCount = 0;
+
+    function loadBingoState() {
+      try {
+        const raw = localStorage.getItem(BINGO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 9) {
+            stampedState = parsed.map(Boolean);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveBingoState() {
+      try {
+        localStorage.setItem(BINGO_STORAGE_KEY, JSON.stringify(stampedState));
+      } catch (e) {}
+    }
+
+    function getWinningInfo() {
+      let lineCount = 0;
+      const winCells = new Set();
+      for (const line of winLines) {
+        if (line.every((idx) => stampedState[idx])) {
+          lineCount++;
+          line.forEach((idx) => winCells.add(idx));
+        }
+      }
+      return { lineCount, winCells };
+    }
+
+    function renderBingoGrid(triggerCelebration = false) {
+      const grid = document.getElementById("bingo-grid");
+      const { lineCount, winCells } = getWinningInfo();
+      const stampedCount = stampedState.filter(Boolean).length;
+
+      document.getElementById("stamped-count").textContent = stampedCount;
+      document.getElementById("bingo-lines-count").textContent = lineCount;
+
+      const showMedalBtn = document.getElementById("show-medal-btn");
+      if (lineCount >= 1) {
+        showMedalBtn.classList.remove("hidden");
+      } else {
+        showMedalBtn.classList.add("hidden");
+      }
+
+      grid.innerHTML = bingoItems
+        .map((item, idx) => {
+          const isStamped = stampedState[idx];
+          const isWinCell = winCells.has(idx);
+          return `
+            <button
+              type="button"
+              onclick="toggleBingoCell(${idx})"
+              aria-pressed="${isStamped}"
+              class="bingo-cell ${isStamped ? "stamped" : ""} ${isWinCell ? "bingo-line-win" : ""}">
+              ${isStamped ? `<span class="stamp-badge">${isWinCell ? "★ 連線" : "✓ 已完成"}</span>` : ""}
+              <div class="cell-emoji">${item.emoji}</div>
+              <div class="cell-title">${item.title}</div>
+              <div class="cell-desc">${item.desc}</div>
+              <span class="print-check-circle" aria-hidden="true"></span>
+            </button>
+          `;
+        })
+        .join("");
+
+      if (triggerCelebration && lineCount >= 1 && lineCount > previousWinCount) {
+        openBingoModal(lineCount);
+      }
+      previousWinCount = lineCount;
+    }
+
+    window.toggleBingoCell = function (idx) {
+      stampedState[idx] = !stampedState[idx];
+      if (stampedState[idx]) {
+        playStampSound();
+      }
+      saveBingoState();
+      renderBingoGrid(true);
+    };
+
+    function openBingoModal(lineCount) {
+      document.getElementById("modal-line-count").textContent = lineCount;
+      const modal = document.getElementById("bingo-modal");
+      modal.classList.remove("hidden");
+      playSuccessSound();
+      launchConfetti(130);
+    }
+
+    function closeBingoModal() {
+      document.getElementById("bingo-modal").classList.add("hidden");
+    }
+
+    document.getElementById("close-modal-btn").addEventListener("click", closeBingoModal);
+    document.getElementById("bingo-modal").addEventListener("click", function (e) {
+      if (e.target === this) closeBingoModal();
+    });
+    document.getElementById("show-medal-btn").addEventListener("click", function () {
+      openBingoModal(getWinningInfo().lineCount);
+    });
+
+    document.getElementById("reset-bingo-btn").addEventListener("click", () => {
+      if (confirm("確定要清除賓果卡上的所有蓋章，重新開始嗎？")) {
+        stampedState = new Array(9).fill(false);
+        previousWinCount = 0;
+        saveBingoState();
+        renderBingoGrid(false);
+      }
+    });
+
+    document.getElementById("print-bingo-btn").addEventListener("click", () => {
+      window.print();
+    });
+
+    loadBingoState();
+    previousWinCount = getWinningInfo().lineCount;
+    renderBingoGrid(false);
+  </script>
+</body>
+</html>
