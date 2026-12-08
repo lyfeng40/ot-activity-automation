@@ -195,22 +195,22 @@ function buildSmartTemplate(input) {
   return {
     plan: {
       groupName: "社區適應與生活功能訓練團體",
-      leaders: `Leader：${input.leader}\nCoLeader：職能治療實習生／協同工作人員`,
+      leaders: `${input.leader}`,
       dateTime: `${input.date}（${wd}）${input.time}`,
       location: shortLoc,
       topic: input.title,
       purpose: `1. 透過「${input.title}」實地社區情境練習，提升學員交通搭乘、金錢預算規劃及自主消費決策能力。\n2. 促進同儕團體合作與合宜社交互動技巧，增強社區適應自信心與疾病復元動機。\n3. 練習戶外活動中之體耐力調節、自我生心理狀態監測與安全規範遵守。`,
       matrix: {
-        主動性: "中",
+        主動性: "低-中",
         體力: "中",
         注意力: "中",
-        粗動作: "中",
+        粗動作: "低-中",
         精細動作: "低",
         知覺動作: "中",
-        認知: "高",
-        人際互動: "高"
+        認知: "中-高",
+        人際互動: "中-高"
       },
-      method: `採團體帶領與分組任務模式進行。出發前由治療師進行 15 分鐘互動式行前暖身與安全預算演練；抵達${shortLoc}後採小組結伴探索，完成社區任務卡與休憩預算練習，返院後進行口語分享與滿意度回饋。`,
+      method: `1. 行前暖身：出發前由治療師進行 15 分鐘互動式路線導覽、安全規範說明與預算模擬練習。\n2. 分組實作：抵達${shortLoc}後採小組結伴探索，依序完成交通感應、標示辨識與自主消費任務。\n3. 回饋總結：返院前安排休憩補水與同儕分享，引導學員覺察自我表現並填寫滿意度問卷。`,
       timeline: [
         { minutes: "20 分", stage: "報到集合與行前檢核", steps: `確認應到人數、檢查隨身證件與藥物、發放識別名牌與任務卡，重申安全規範（不可擅自脫隊）。` },
         { minutes: "40 分", stage: "交通轉乘實務體驗", steps: `搭乘「${input.transport}」，引導學員實際操作愛心卡感應、辨識站牌與乘車禮儀。` },
@@ -218,16 +218,16 @@ function buildSmartTemplate(input) {
         { minutes: "25 分", stage: "同儕休憩與情緒分享", steps: `於休憩區補充水分、自我覺察體力負荷，並與同儕分享今日最滿意之體驗或戰利品。` },
         { minutes: "35 分", stage: "返程與賦歸總結", steps: `整隊清點人數搭車返院，引導學員填寫滿意度回饋並向家屬報平安。` }
       ],
-      p2Header: `${input.title}｜${input.date}（${wd}）${input.time}`,
-      observation: "【出席狀況】應到 ___ 人，實到 ___ 人。\n【整體表現觀察】（請於活動結束後由院內電腦補充個別學員之體耐力、金錢管理、社交互動與情緒調節表現）：\n\n",
-      reflection: "1. 動線與時間掌控：\n2. 安全與突發狀況處理：\n3. 下次活動調整建議："
+      observation: "活動觀察記錄或特殊表現：\n【出席狀況】應到 ___ 人，實到 ___ 人。\n【團體觀察與個案表現】（供院內電腦填寫）：\n\n",
+      reflection: "檢討建議與回饋：\n1. 動線與時間掌控：\n2. 安全與突發狀況處理：\n3. 下次活動調整建議："
     },
     intent: {
       title: `${input.title} 意向書`,
       dateTime: `${input.date}（${wd}）${input.time}`,
-      content: `前往${shortLoc}進行社區生活適應、交通搭乘練習及團體社交互動體驗。${input.notes ? "（備註：" + input.notes + "）" : ""}`,
+      content: `前往${shortLoc}進行社區生活適應、交通搭乘練習及團體社交互動體驗。`,
       cost: input.cost,
-      transport: input.transport
+      transport: input.transport,
+      itineraryNotice: `集合出發 ➔ 搭乘${input.transport}前往${shortLoc} ➔ 社區探索與餐飲預算實作 ➔ 返院總結。${input.notes ? "提醒：" + input.notes : "請自備水壺、健保卡、愛心卡與隨身藥物，並穿著輕便服裝與運動鞋。"}`
     },
     consent: {
       title: input.title,
@@ -458,22 +458,22 @@ async function generateWithGemini(input) {
 {
   "plan": {
     "groupName": "團體名稱（例如：社區適應與生活功能訓練團體）",
-    "leaders": "Leader：${input.leader}\\nCoLeader：協同工作人員／實習生",
+    "leaders": "${input.leader}",
     "dateTime": "${input.date}（${wd}）${input.time}",
     "location": "${shortLoc}",
     "topic": "${input.title}",
-    "purpose": "3點臨床職能治療目的（換行分隔）",
+    "purpose": "1. 臨床目的1\\n2. 臨床目的2\\n3. 臨床目的3（必須以 1. 2. 3. 條列式分段呈現）",
     "matrix": {
-      "主動性": "高或中或低",
-      "體力": "高或中或低",
-      "注意力": "高或中或低",
-      "粗動作": "高或中或低",
-      "精細動作": "高或中或低",
-      "知覺動作": "高或中或低",
-      "認知": "高或中或低",
-      "人際互動": "高或中或低"
+      "主動性": "低或低-中或中或中-高或高",
+      "體力": "低或低-中或中或中-高或高",
+      "注意力": "低或低-中或中或中-高或高",
+      "粗動作": "低或低-中或中或中-高或高",
+      "精細動作": "低或低-中或中或中-高或高",
+      "知覺動作": "低或低-中或中或中-高或高",
+      "認知": "低或低-中或中或中-高或高",
+      "人際互動": "低或低-中或中或中-高或高"
     },
-    "method": "具體團體進行方式（約60-100字）",
+    "method": "1. 行前暖身方式\\n2. 活動進行方式\\n3. 返院總結方式（必須以 1. 2. 3. 條列式分段呈現）",
     "timeline": [
       { "minutes": "例如 20 分", "stage": "階段名稱", "steps": "具體步驟與治療師引導重點" }
     ]
@@ -481,9 +481,10 @@ async function generateWithGemini(input) {
   "intent": {
     "title": "${input.title} 意向書",
     "dateTime": "${input.date}（${wd}）${input.time}",
-    "content": "簡明易懂的活動內容說明（50字內）",
+    "content": "簡明易懂的活動內容說明（45字內）",
     "cost": "${input.cost}",
-    "transport": "${input.transport}"
+    "transport": "${input.transport}",
+    "itineraryNotice": "行程時間摘要與行前注意事項（70字內）"
   },
   "consent": {
     "title": "${input.title}",
@@ -625,27 +626,34 @@ function renderActivityPreview(activityObj) {
     }
   });
 
-  // 頁籤 1：8 向度要求矩陣
+  // 頁籤 1：參與要求矩陣（2 列 × 4 欄共 8 個等寬置中小格）
   const matrixGrid = document.getElementById("plan-matrix-grid");
   const matrix = ai.plan?.matrix || {};
-  matrixGrid.innerHTML = MATRIX_DIMENSIONS.map((dim) => {
-    const lvl = matrix[dim] || "中";
-    return `
-      <div style="display:flex; align-items:center; justify-content:space-between; border:1px solid #CBD5E1; border-radius:6px; padding:3px 6px;">
-        <span style="font-weight:bold;">${dim}</span>
-        <span class="req-pill" data-dim="${dim}" data-level="${lvl}" title="點擊切換高/中/低">${lvl}</span>
-      </div>
-    `;
-  }).join("");
+  const row1Dims = MATRIX_DIMENSIONS.slice(0, 4);
+  const row2Dims = MATRIX_DIMENSIONS.slice(4, 8);
+  const renderMatrixRow = (dims) =>
+    `<tr>${dims
+      .map((dim) => {
+        const lvl = matrix[dim] || "低-中";
+        return `
+          <td style="width:25%; text-align:center; padding:3px 4px; cursor:pointer;" class="matrix-cell" data-dim="${dim}" data-level="${lvl}" title="點擊切換等級">
+            <div style="font-weight:bold; font-size:12.5pt; line-height:1.25;">${dim}</div>
+            <div class="matrix-val" style="font-size:12.5pt; line-height:1.25; margin-top:2px;">${lvl}</div>
+          </td>
+        `;
+      })
+      .join("")}</tr>`;
 
-  matrixGrid.querySelectorAll(".req-pill").forEach((pill) => {
-    pill.addEventListener("click", () => {
-      const order = ["低", "中", "高"];
-      const cur = pill.getAttribute("data-level") || "中";
+  matrixGrid.innerHTML = renderMatrixRow(row1Dims) + renderMatrixRow(row2Dims);
+
+  matrixGrid.querySelectorAll(".matrix-cell").forEach((cell) => {
+    cell.addEventListener("click", () => {
+      const order = ["低", "低-中", "中", "中-高", "高"];
+      const cur = cell.getAttribute("data-level") || "低-中";
       const next = order[(order.indexOf(cur) + 1) % order.length];
-      pill.setAttribute("data-level", next);
-      pill.textContent = next;
-      const dim = pill.getAttribute("data-dim");
+      cell.setAttribute("data-level", next);
+      cell.querySelector(".matrix-val").textContent = next;
+      const dim = cell.getAttribute("data-dim");
       if (!currentActivity.AI_JSON.plan.matrix) currentActivity.AI_JSON.plan.matrix = {};
       currentActivity.AI_JSON.plan.matrix[dim] = next;
     });
@@ -666,17 +674,15 @@ function renderActivityPreview(activityObj) {
     )
     .join("");
 
-  // 頁籤 2：20 格手寫簽名表（10 列 × 2 欄，每列 height: 1.25cm 確保單面 1 張 A4）
+  // 頁籤 2：20 格報名表格（左右雙排 1-10 / 11-20，只保留「編號」與「姓名」兩欄）
   const signRows = document.getElementById("intent-sign-rows");
   let rowsHtml = "";
   for (let i = 1; i <= 10; i++) {
     rowsHtml += `
-      <tr style="height: 1.25cm;">
+      <tr style="height: 1.22cm;">
         <td style="text-align:center; font-weight:bold;">${i}</td>
         <td></td>
-        <td></td>
         <td style="text-align:center; font-weight:bold;">${i + 10}</td>
-        <td></td>
         <td></td>
       </tr>
     `;
@@ -868,7 +874,7 @@ function renderHistorySelect() {
 }
 
 // ============================================================================
-// 6. Word (.docx) 匯出引擎（嚴格 A4 邊界 1.27cm、14pt、標楷體/正黑體、PageBreak）
+// 6. Word (.docx) 匯出引擎（嚴格 A4 邊界 1.2cm、14pt、標題 20pt、標楷體、PageBreak）
 // ============================================================================
 function getDocxFont() {
   return settings.docxFont || "標楷體";
@@ -878,7 +884,7 @@ function getA4PageSectionConfig() {
   return {
     page: {
       size: { width: 11906, height: 16838 }, // A4 Portrait (twips)
-      margin: { top: 720, right: 720, bottom: 720, left: 720 } // 1.27 cm
+      margin: { top: 680, right: 680, bottom: 680, left: 680 } // 嚴格上下左右 1.2 cm
     }
   };
 }
@@ -945,69 +951,150 @@ function getQRCodeImageBytes() {
 function buildPlanDocx() {
   const { Document, Table, TableRow, WidthType, AlignmentType, PageBreak, Paragraph, HeightRule } = window.docx;
   const p = currentActivity.AI_JSON.plan;
-  const matrixText = MATRIX_DIMENSIONS.map((d) => `${d}：${p.matrix?.[d] || "中"}`).join("　");
+  const matrix = p.matrix || {};
 
-  const timelineRows = [
-    new TableRow({
-      children: [
-        makeTableCell(makeParagraph("時間", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 16, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("階段", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 24, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("具體步驟與治療師引導重點", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 60, fill: "F1F5F9" })
-      ]
-    }),
-    ...(p.timeline || []).map(
-      (r) =>
-        new TableRow({
-          children: [
-            makeTableCell(makeParagraph(r.minutes, { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 16 }),
-            makeTableCell(makeParagraph(r.stage, { bold: true, size: 24 }), { widthPct: 24 }),
-            makeTableCell(makeParagraph(r.steps, { size: 24 }), { widthPct: 60 })
-          ]
-        })
-    )
-  ];
-
-  const mainPlanTable = new Table({
+  // 第 1 頁表頭：緊湊雙欄表頭（42% / 58%）＋ 課程主題全橫跨
+  const headerTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("團體活動名稱", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.groupName, { size: 24 }), { widthPct: 36 }),
-          makeTableCell(makeParagraph("治療者【Leader】\n協助者【CoLeader】", { bold: true, size: 22 }), { widthPct: 21, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.leaders, { size: 22 }), { widthPct: 25 })
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("團體活動名稱：", { bold: true, size: 28 }),
+              makeTextRun(p.groupName || "", { size: 28 })
+            ]),
+            { widthPct: 42 }
+          ),
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("治療者【Leader】：", { bold: true, size: 28 }),
+              makeTextRun(p.leaders || "", { size: 28 })
+            ]),
+            { widthPct: 58 }
+          )
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("時間", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.dateTime, { size: 24 }), { widthPct: 36 }),
-          makeTableCell(makeParagraph("活動地點", { bold: true, size: 24 }), { widthPct: 21, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.location, { size: 24 }), { widthPct: 25 })
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("時間：", { bold: true, size: 28 }),
+              makeTextRun(p.dateTime || "", { size: 28 })
+            ]),
+            { widthPct: 42 }
+          ),
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("活動地點：", { bold: true, size: 28 }),
+              makeTextRun(p.location || "", { size: 28 })
+            ]),
+            { widthPct: 58 }
+          )
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("課程主題", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.topic, { bold: true, size: 26 }), { colSpan: 3, widthPct: 82 })
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("課程主題：", { bold: true, size: 28 }),
+              makeTextRun(p.topic || "", { bold: true, size: 28 })
+            ]),
+            { colSpan: 2, widthPct: 100 }
+          )
+        ]
+      })
+    ]
+  });
+
+  // 參與要求 2×4 等寬置中巢狀表
+  const makeMatrixCell = (dim) =>
+    makeTableCell(
+      [
+        makeParagraph(dim, { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 260 }),
+        makeParagraph(matrix[dim] || "低-中", { size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 260 })
+      ],
+      { widthPct: 25 }
+    );
+
+  const matrixNestedTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({ children: MATRIX_DIMENSIONS.slice(0, 4).map(makeMatrixCell) }),
+      new TableRow({ children: MATRIX_DIMENSIONS.slice(4, 8).map(makeMatrixCell) })
+    ]
+  });
+
+  const timelineNestedTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("時間", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 15 }),
+          makeTableCell(makeParagraph("階段", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 23 }),
+          makeTableCell(makeParagraph("執行步驟與引導重點", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 62 })
+        ]
+      }),
+      ...(p.timeline || []).map(
+        (r) =>
+          new TableRow({
+            children: [
+              makeTableCell(makeParagraph(r.minutes || "", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 15 }),
+              makeTableCell(makeParagraph(r.stage || "", { bold: true, size: 24 }), { widthPct: 23 }),
+              makeTableCell(makeParagraph(r.steps || "", { size: 24 }), { widthPct: 62 })
+            ]
+          })
+      )
+    ]
+  });
+
+  // 第 1 頁極窄左側 7% / 93% 表格
+  const bodyPlanTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("活動\n目的", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell(makeParagraph(p.purpose || "", { size: 26 }), { widthPct: 93 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動目的", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.purpose, { size: 24 }), { colSpan: 3, widthPct: 82 })
+          makeTableCell(makeParagraph("參與\n要求", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell([matrixNestedTable], { widthPct: 93 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("參與要求矩陣", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(matrixText, { size: 22 }), { colSpan: 3, widthPct: 82 })
+          makeTableCell(makeParagraph("進行\n方式", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell(makeParagraph(p.method || "", { size: 26 }), { widthPct: 93 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("進行方式", { bold: true, size: 24 }), { widthPct: 18, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.method, { size: 24 }), { colSpan: 3, widthPct: 82 })
+          makeTableCell(makeParagraph("活動\n流程", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell([timelineNestedTable], { widthPct: 93 })
+        ]
+      })
+    ]
+  });
+
+  // 第 2 頁課後紀錄（相同 20pt 標題＋觀察/檢討/2×2 照片拼貼格）
+  const photoGridTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        height: { value: 2800, rule: HeightRule.ATLEAST },
+        children: [
+          makeTableCell(makeParagraph("照片 1", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
+          makeTableCell(makeParagraph("照片 2", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
+        ]
+      }),
+      new TableRow({
+        height: { value: 2800, rule: HeightRule.ATLEAST },
+        children: [
+          makeTableCell(makeParagraph("照片 3", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
+          makeTableCell(makeParagraph("照片 4", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
         ]
       })
     ]
@@ -1017,42 +1104,26 @@ function buildPlanDocx() {
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
+        height: { value: 3600, rule: HeightRule.ATLEAST },
         children: [
-          makeTableCell(makeParagraph("課程主題 / 日期", { bold: true, size: 26 }), { widthPct: 22, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.p2Header, { size: 26 }), { widthPct: 78 })
+          makeTableCell(makeParagraph("觀察\n記錄", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell(makeParagraph(p.observation || "活動觀察記錄或特殊表現：\n", { size: 28 }), { widthPct: 93 })
         ]
       }),
       new TableRow({
-        height: { value: 3400, rule: HeightRule.ATLEAST },
+        height: { value: 2500, rule: HeightRule.ATLEAST },
         children: [
-          makeTableCell(makeParagraph("活動觀察記錄\n或特殊表現", { bold: true, size: 26 }), { widthPct: 22, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.observation, { size: 26 }), { widthPct: 78 })
-        ]
-      }),
-      new TableRow({
-        height: { value: 2400, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("檢討、建議與回饋", { bold: true, size: 26 }), { widthPct: 22, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(p.reflection, { size: 26 }), { widthPct: 78 })
+          makeTableCell(makeParagraph("檢討\n回饋", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell(makeParagraph(p.reflection || "檢討建議與回饋：\n", { size: 28 }), { widthPct: 93 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動照片拼貼格線區（2×2）", { bold: true, size: 26, align: AlignmentType.CENTER }), { colSpan: 2, widthPct: 100, fill: "F8FAFC" })
-        ]
-      }),
-      new TableRow({
-        height: { value: 2600, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("照片 1（集合／暖身）", { size: 24, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
-          makeTableCell(makeParagraph("照片 2（社區適應進行中）", { size: 24, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
-        ]
-      }),
-      new TableRow({
-        height: { value: 2600, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("照片 3（休憩／同儕互動）", { size: 24, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
-          makeTableCell(makeParagraph("照片 4（團體大合照）", { size: 24, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
+          makeTableCell(makeParagraph("活動\n照片", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
+          makeTableCell([
+            makeParagraph("活動照片拼貼格（已去識別化／打碼 2×2）", { bold: true, size: 26, align: AlignmentType.CENTER }),
+            photoGridTable
+          ], { widthPct: 93 })
         ]
       })
     ]
@@ -1063,12 +1134,11 @@ function buildPlanDocx() {
       {
         properties: getA4PageSectionConfig(),
         children: [
-          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄", { bold: true, size: 34, align: AlignmentType.CENTER }),
-          mainPlanTable,
-          makeParagraph("時間軸活動流程", { bold: true, size: 26, spaceBefore: 100 }),
-          new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: timelineRows }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄", { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 80 }),
+          headerTable,
+          bodyPlanTable,
           new Paragraph({ children: [new PageBreak()] }),
-          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動課後紀錄表", { bold: true, size: 32, align: AlignmentType.CENTER }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄", { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 80 }),
           recordTable
         ]
       }
@@ -1077,35 +1147,36 @@ function buildPlanDocx() {
 }
 
 function buildIntentDocx() {
-  const { Document, Table, TableRow, WidthType, AlignmentType, ImageRun, BorderStyle } = window.docx;
+  const { Document, Table, TableRow, WidthType, AlignmentType, ImageRun } = window.docx;
   const it = currentActivity.AI_JSON.intent;
   const qrBytes = getQRCodeImageBytes();
 
+  // 頂部左右平行對齊（左側基本資料表 78% ＋ 右側 QR Code 22%）
   const infoTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("日期 / 時間", { bold: true, size: 26 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(it.dateTime, { size: 26 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("日期／時間", { bold: true, size: 26 }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(it.dateTime || "", { size: 26 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動內容", { bold: true, size: 26 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(it.content, { size: 26 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("活動內容", { bold: true, size: 26 }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(it.content || "", { size: 26 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("自付額明細", { bold: true, size: 26 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(it.cost, { size: 26 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("自付額", { bold: true, size: 26 }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(it.cost || "", { size: 26 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("交通方式", { bold: true, size: 26 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(it.transport, { size: 26 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("交通方式", { bold: true, size: 26 }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(it.transport || "", { size: 26 }), { widthPct: 76 })
         ]
       })
     ]
@@ -1116,39 +1187,50 @@ function buildIntentDocx() {
     qrCellChildren.push(
       new window.docx.Paragraph({
         alignment: AlignmentType.CENTER,
-        children: [new ImageRun({ data: qrBytes, transformation: { width: 96, height: 96 } })]
+        children: [new ImageRun({ data: qrBytes, transformation: { width: 98, height: 98 } })]
       })
     );
   }
-  qrCellChildren.push(makeParagraph("掃碼看介紹\n線上搶先報名", { bold: true, size: 18, align: AlignmentType.CENTER }));
+  qrCellChildren.push(makeParagraph("掃描 QR Code\n線上搶先報名", { bold: true, size: 20, align: AlignmentType.CENTER, spaceBefore: 40 }));
 
-  const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const headerLayoutTable = new Table({
+  const topParallelTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideVertical: noBorder, insideHorizontal: noBorder },
     rows: [
       new TableRow({
         children: [
-          makeTableCell([
-            makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 24 }),
-            makeParagraph(it.title, { bold: true, size: 36 }),
-            infoTable
-          ], { widthPct: 80 }),
-          makeTableCell(qrCellChildren, { widthPct: 20 })
+          makeTableCell([infoTable], { widthPct: 78 }),
+          makeTableCell(qrCellChildren, { widthPct: 22 })
         ]
       })
     ]
   });
 
+  // 獨立全橫跨「行程說明與注意事項」欄位
+  const noticeTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          makeTableCell(
+            makeParagraph([
+              makeTextRun("行程說明與注意事項：", { bold: true, size: 26 }),
+              makeTextRun(it.itineraryNotice || "", { size: 26 })
+            ]),
+            { widthPct: 100 }
+          )
+        ]
+      })
+    ]
+  });
+
+  // 精簡報名表格（左右雙排 1-10 / 11-20，只保留「編號」與「姓名」兩欄）
   const signRows = [
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("編號", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("姓名", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 20, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("簽名／備註", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 23, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("編號", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("姓名", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 20, fill: "F1F5F9" }),
-        makeTableCell(makeParagraph("簽名／備註", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 23, fill: "F1F5F9" })
+        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
+        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 40 }),
+        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
+        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 40 })
       ]
     })
   ];
@@ -1156,14 +1238,12 @@ function buildIntentDocx() {
   for (let i = 1; i <= 10; i++) {
     signRows.push(
       new TableRow({
-        height: { value: 720, rule: window.docx.HeightRule.ATLEAST }, // 1.27cm >= 1.2cm
+        height: { value: 690, rule: window.docx.HeightRule.ATLEAST },
         children: [
-          makeTableCell(makeParagraph(String(i), { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph("", { size: 26 }), { widthPct: 20 }),
-          makeTableCell(makeParagraph("", { size: 26 }), { widthPct: 23 }),
-          makeTableCell(makeParagraph(String(i + 10), { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph("", { size: 26 }), { widthPct: 20 }),
-          makeTableCell(makeParagraph("", { size: 26 }), { widthPct: 23 })
+          makeTableCell(makeParagraph(String(i), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
+          makeTableCell(makeParagraph("", { size: 28 }), { widthPct: 40 }),
+          makeTableCell(makeParagraph(String(i + 10), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
+          makeTableCell(makeParagraph("", { size: 28 }), { widthPct: 40 })
         ]
       })
     );
@@ -1174,12 +1254,16 @@ function buildIntentDocx() {
       {
         properties: getA4PageSectionConfig(),
         children: [
-          headerLayoutTable,
-          makeParagraph("", { size: 12 }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 26, align: AlignmentType.CENTER, spaceAfter: 20 }),
+          makeParagraph(it.title || "", { bold: true, size: 36, align: AlignmentType.CENTER, spaceAfter: 80 }),
+          topParallelTable,
+          makeParagraph("", { size: 8, spaceBefore: 20, spaceAfter: 20 }),
+          noticeTable,
+          makeParagraph("", { size: 8, spaceBefore: 20, spaceAfter: 20 }),
           new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: signRows }),
           makeParagraph(
             "*報名後會參酌平日活動出席、參與狀況<例：是否準時出席、上廁所頻率、體耐力、報名動機>人數超過或不足會評估適合的人選參與",
-            { bold: true, size: 24, spaceBefore: 100 }
+            { bold: true, size: 24, spaceBefore: 80 }
           )
         ]
       }
@@ -1191,111 +1275,135 @@ function buildConsentDocx() {
   const { Document, Table, TableRow, WidthType, AlignmentType, PageBreak, Paragraph, BorderStyle } = window.docx;
   const c = currentActivity.AI_JSON.consent;
 
+  // 第 1 頁（正面）：上方標題 + 活動資訊，下方保留乾淨空白區
   const infoTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動主題", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.title, { bold: true, size: 28 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("活動目的", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(c.purpose || "", { size: 28 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動目的", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.purpose, { size: 28 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("活動時間", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(c.time || "", { size: 28 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動時間", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.time, { size: 28 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("集合地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(c.meetingPlace || "", { size: 28 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("集合地點", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.meetingPlace, { size: 28 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("活動地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(c.location || "", { size: 28 }), { widthPct: 76 })
         ]
       }),
       new TableRow({
         children: [
-          makeTableCell(makeParagraph("活動地點（地址）", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.location, { size: 28 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("所需費用明細", { bold: true, size: 28 }), { widthPct: 24, fill: "F8FAFC" }),
-          makeTableCell(makeParagraph(c.cost, { size: 28 }), { widthPct: 76 })
+          makeTableCell(makeParagraph("所需費用明細", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
+          makeTableCell(makeParagraph(c.cost || "", { size: 28 }), { widthPct: 76 })
         ]
       })
     ]
   });
 
+  // 第 2 頁（背面）：上方 8 條安全注意事項；下方撕線＋粗框雙欄回條
   const notices = [
     [
-      makeTextRun("1. 當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL："),
-      makeTextRun("06-2228116 轉 58211/58212", { bold: true, underline: true }),
-      makeTextRun(" 醫院工作人員。")
+      makeTextRun("1. 當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：", { size: 26 }),
+      makeTextRun("06-2228116 轉 58211/58212", { bold: true, underline: true, size: 26 }),
+      makeTextRun(" 醫院工作人員。", { size: 26 })
     ],
     [
-      makeTextRun("2. 訓練過程中"),
-      makeTextRun("治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)", { bold: true, underline: true }),
-      makeTextRun("，同時需遵守團體規範和治療師的指示以維護自身安全。")
+      makeTextRun("2. 訓練過程中", { size: 26 }),
+      makeTextRun("治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)", { bold: true, underline: true, size: 26 }),
+      makeTextRun("，同時需遵守團體規範和治療師的指示以維護自身安全。", { size: 26 })
     ],
     [
-      makeTextRun("3. 活動過程中應遵守大會規定和工作人員指示，"),
-      makeTextRun("不可擅自離隊，切勿脫隊", { bold: true, underline: true }),
-      makeTextRun("，欲離開團體請先告知。")
+      makeTextRun("3. 活動過程中應遵守大會規定和工作人員指示，", { size: 26 }),
+      makeTextRun("不可擅自離隊，切勿脫隊", { bold: true, underline: true, size: 26 }),
+      makeTextRun("，欲離開團體請先告知。", { size: 26 })
     ],
     [
-      makeTextRun("4. 活動結束後若有其他事情，"),
-      makeTextRun("請自行告知家屬個人動向", { bold: true, underline: true }),
-      makeTextRun("。")
+      makeTextRun("4. 活動結束後若有其他事情，", { size: 26 }),
+      makeTextRun("請自行告知家屬個人動向", { bold: true, underline: true, size: 26 }),
+      makeTextRun("。", { size: 26 })
     ],
     [
-      makeTextRun("5. 請自備"),
-      makeTextRun("遮陽帽、防蚊液", { bold: true, underline: true }),
-      makeTextRun("等防曬、防蚊措施，請穿著"),
-      makeTextRun("寬鬆、排汗", { bold: true, underline: true }),
-      makeTextRun("的衣物並穿著"),
-      makeTextRun("運動鞋", { bold: true, underline: true }),
-      makeTextRun(`以便於行動（${c.uniformNote || "依團體服規定"}）。`)
+      makeTextRun("5. 請自備", { size: 26 }),
+      makeTextRun("遮陽帽、防蚊液", { bold: true, underline: true, size: 26 }),
+      makeTextRun("等防曬、防蚊措施，請穿著", { size: 26 }),
+      makeTextRun("寬鬆、排汗", { bold: true, underline: true, size: 26 }),
+      makeTextRun("的衣物並穿著", { size: 26 }),
+      makeTextRun("運動鞋", { bold: true, underline: true, size: 26 }),
+      makeTextRun(`以便於行動（${c.uniformNote || "依團體服規定"}）。`, { size: 26 })
     ],
     [
-      makeTextRun("6. 隨身裝備應"),
-      makeTextRun("簡單、方便", { bold: true, underline: true }),
-      makeTextRun("，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。")
+      makeTextRun("6. 隨身裝備應", { size: 26 }),
+      makeTextRun("簡單、方便", { bold: true, underline: true, size: 26 }),
+      makeTextRun("，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。", { size: 26 })
     ],
     [
-      makeTextRun("7. 若有中暑前兆或身體不適者應"),
-      makeTextRun("主動", { bold: true, underline: true }),
-      makeTextRun("告知工作人員。")
+      makeTextRun("7. 若有中暑前兆或身體不適者應", { size: 26 }),
+      makeTextRun("主動", { bold: true, underline: true, size: 26 }),
+      makeTextRun("告知工作人員。", { size: 26 })
     ],
     [
-      makeTextRun("8. 現場備有醫護及警消人員，並已投保公共意外險，故若有任何"),
-      makeTextRun("醫護問題，治療師會協助送至緊急救護站和後送", { bold: true, underline: true }),
-      makeTextRun("。")
+      makeTextRun("8. 現場備有醫護及警消人員，並已投保公共意外險，故若有任何", { size: 26 }),
+      makeTextRun("醫護問題，治療師會協助送至緊急救護站和後送", { bold: true, underline: true, size: 26 }),
+      makeTextRun("。", { size: 26 })
     ]
-  ].map((runs) => makeParagraph(runs, { spaceBefore: 50, spaceAfter: 50 }));
+  ].map((runs) => makeParagraph(runs, { spaceBefore: 25, spaceAfter: 25, line: 270 }));
+
+  const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const slipFieldsTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideVertical: noBorder, insideHorizontal: noBorder },
+    rows: [
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("個案姓名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
+          makeTableCell(makeParagraph("生日：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthPct: 52 })
+        ]
+      }),
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("身分證字號：＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
+          makeTableCell(makeParagraph("（僅供保險或報名使用）", { size: 28 }), { widthPct: 52 })
+        ]
+      }),
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("緊急聯絡人：＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
+          makeTableCell(makeParagraph("緊急聯絡電話：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 52 })
+        ]
+      }),
+      new TableRow({
+        children: [
+          makeTableCell(makeParagraph("家屬簽名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
+          makeTableCell(makeParagraph("日期：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthPct: 52 })
+        ]
+      })
+    ]
+  });
 
   const boldBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
-  const slipTable = new Table({
+  const slipOuterTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: { top: boldBorder, bottom: boldBorder, left: boldBorder, right: boldBorder },
     rows: [
       new TableRow({
         children: [
           makeTableCell([
-            makeParagraph(`□同意　□不同意，並了解＿＿＿＿＿＿＿＿貴子女參加「${c.slipTitle}」相關事宜，且在外期間應聽從工作人員一切指示。`, { size: 30, spaceAfter: 160 }),
-            makeParagraph("個案簽名：＿＿＿＿＿＿＿＿＿＿", { size: 30, spaceAfter: 140 }),
-            makeParagraph("生日：＿＿＿＿年＿＿＿＿月＿＿＿＿日", { size: 30, spaceAfter: 140 }),
-            makeParagraph("身分證字號：＿＿＿＿＿＿＿＿＿＿＿＿＿＿（僅供保險、報名使用）", { size: 30, spaceAfter: 140 }),
-            makeParagraph("緊急聯絡人：＿＿＿＿＿＿＿＿＿＿", { size: 30, spaceAfter: 140 }),
-            makeParagraph("緊急聯絡電話：＿＿＿＿＿＿＿＿＿＿＿＿", { size: 30, spaceAfter: 140 }),
-            makeParagraph("家屬簽名：＿＿＿＿＿＿＿＿＿＿", { size: 30, spaceAfter: 140 }),
-            makeParagraph("日期：＿＿＿＿年＿＿＿＿月＿＿＿＿日", { size: 30, spaceAfter: 60 })
+            makeParagraph("外出活動家屬同意書", { bold: true, size: 34, align: AlignmentType.CENTER, spaceAfter: 80 }),
+            makeParagraph(`□同意　□不同意，並了解＿＿＿＿＿＿＿＿貴子女參加「${c.slipTitle}」相關事宜，且在外期間應聽從工作人員一切指示。`, { size: 28, spaceAfter: 80 }),
+            makeParagraph("□同意自行解散，自負個人交通與安全　□不同意原地解散，需與治療師一同返回樹林院區。", { size: 28, spaceAfter: 100 }),
+            slipFieldsTable
           ], { widthPct: 100 })
         ]
       })
@@ -1307,14 +1415,14 @@ function buildConsentDocx() {
       {
         properties: getA4PageSectionConfig(),
         children: [
-          makeParagraph("奇美醫學中心精神醫學部職能治療外出活動家屬同意書", { bold: true, size: 36, align: AlignmentType.CENTER, spaceAfter: 120 }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療外出活動", { bold: true, size: 30, align: AlignmentType.CENTER, spaceAfter: 40 }),
+          makeParagraph(`${c.title || ""} 家屬同意書`, { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 180 }),
           infoTable,
-          makeParagraph("【外出活動安全與注意事項（請詳閱）】", { bold: true, size: 30, spaceBefore: 120, spaceAfter: 60 }),
-          ...notices,
           new Paragraph({ children: [new PageBreak()] }),
-          makeParagraph("---------------------請沿線撕下---------------------", { bold: true, size: 28, align: AlignmentType.CENTER, spaceBefore: 160, spaceAfter: 200 }),
-          makeParagraph("外出活動家屬同意書", { bold: true, size: 38, align: AlignmentType.CENTER, spaceAfter: 240 }),
-          slipTable
+          makeParagraph("【外出活動安全與注意事項（請詳閱）】", { bold: true, size: 30, spaceBefore: 0, spaceAfter: 60 }),
+          ...notices,
+          makeParagraph("---------------------請沿線撕下---------------------", { bold: true, size: 28, align: AlignmentType.CENTER, spaceBefore: 120, spaceAfter: 100 }),
+          slipOuterTable
         ]
       }
     ]

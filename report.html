@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>去汙名化成果報表結案與拋轉中心｜奇美醫學中心精神醫學部職能治療室</title>
+  <title>單機自動人臉馬賽克 ＋ AI 去汙名化成果報表｜奇美醫學中心精神醫學部職能治療室</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
@@ -33,19 +33,24 @@
       border-color: #0D9488 !important;
       background: #DDF4F1 !important;
     }
+
+    .photo-editor-canvas {
+      cursor: crosshair;
+      touch-action: none;
+    }
   </style>
 </head>
 <body>
   <!-- 頂部導覽列 -->
   <header class="sticky top-0 z-40 px-4 pt-3">
-    <div class="max-w-[1320px] mx-auto glass-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-[1380px] mx-auto glass-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-[#68B0B8] to-[#0F766E] text-white flex items-center justify-center shadow">
-          <i data-lucide="file-check-2" class="w-6 h-6"></i>
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
         </div>
         <div>
-          <h1 class="text-lg md:text-xl font-black text-[#132529]">去汙名化成果報表結案與拋轉中心</h1>
-          <p class="text-sm font-bold text-[#2A6F77]">奇美醫學中心精神醫學部職能治療室</p>
+          <h1 class="text-lg md:text-xl font-black text-[#132529]">單機自動人臉馬賽克 ＋ AI 去汙名化成果報表</h1>
+          <p class="text-sm font-bold text-[#2A6F77]">奇美醫學中心精神醫學部職能治療室（照片全程不離開本機瀏覽器）</p>
         </div>
       </div>
 
@@ -60,20 +65,21 @@
         </a>
         <a href="report.html" class="px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm">
           <i data-lucide="file-check-2" class="w-4 h-4"></i>
-          <span>3. 成果報表結案拋轉 (本頁)</span>
+          <span>3. 成果報表結案 (本頁)</span>
         </a>
       </nav>
     </div>
   </header>
 
-  <main class="max-w-[1320px] mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-    <!-- 左欄：歷史活動選擇、報名統計與成效數據輸入 -->
-    <section class="lg:col-span-5 space-y-5">
+  <main class="max-w-[1380px] mx-auto px-4 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- 左欄：活動資料帶入 ＋ 口語筆記 AI 擴寫 ＋ 雙軌結案 -->
+    <section class="xl:col-span-5 space-y-5">
+      <!-- 1. 活動資料自動帶入 -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
             <i data-lucide="folder-open" class="w-5 h-5 text-[#0F766E]"></i>
-            <span>選擇歷史活動</span>
+            <span>1. 活動資料自動帶入</span>
           </h2>
           <button id="reload-activities-btn" type="button" class="px-3 py-1.5 rounded-xl bg-[#E4F2F3] hover:bg-[#CFE9EC] text-[#14535B] font-bold text-sm cursor-pointer">
             🔄 重新同步 GAS
@@ -82,40 +88,21 @@
 
         <select id="activity-select" class="w-full rounded-xl border-2 border-[#88C2C8] bg-white px-3.5 py-2.5 text-base font-bold text-[#132529]"></select>
 
-        <!-- 自動帶入且去識別化之活動資訊 -->
         <div class="rounded-xl bg-[#F2F9FA] border border-[#B5DDE1] p-4 space-y-1.5 text-sm">
-          <p class="font-black text-[#0F766E]">🛡️ 自動去識別化摘要（已排除個案姓名）</p>
-          <p><span class="font-bold">活動日期：</span><span id="meta-date">-</span>｜<span id="meta-time">-</span></p>
+          <p class="font-black text-[#0F766E]">🛡️ 已自動帶入活動資訊（自動去除個案姓名）</p>
+          <p><span class="font-bold">日期時間：</span><span id="meta-date">-</span>｜<span id="meta-time">-</span></p>
           <p><span class="font-bold">活動地點：</span><span id="meta-location">-</span></p>
           <p><span class="font-bold">臨床目的：</span><span id="meta-purpose" class="text-[#345359]">-</span></p>
+          <p><span class="font-bold">互動報名統計：</span><span id="reg-count-badge" class="font-black text-[#92400E]">0 人</span></p>
         </div>
-
-        <!-- 電子報名統計名單（僅於治療師端顯示參考，不寫入拋轉報表） -->
-        <div class="rounded-xl bg-[#FFFDF7] border border-[#E3C996] p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <p class="text-sm font-black text-[#92400E]">📋 互動頁電子報名名單（僅供點名統計，拋轉時自動去識別化）</p>
-            <span id="reg-count-badge" class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] font-black text-xs">0 人</span>
-          </div>
-          <div id="reg-list-box" class="flex flex-wrap gap-1.5 text-xs font-bold text-[#5C4318]">
-            尚無電子報名紀錄
-          </div>
-        </div>
-      </div>
-
-      <!-- 成效數據與筆記輸入 -->
-      <div class="glass-card rounded-2xl p-5 space-y-4">
-        <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
-          <i data-lucide="bar-chart-3" class="w-5 h-5 text-[#0F766E]"></i>
-          <span>結案成效填報</span>
-        </h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label for="rep-participants" class="block text-sm font-bold mb-1">實際出席人數 *</label>
+            <label for="rep-participants" class="block text-sm font-bold mb-1">實際出席人數</label>
             <input id="rep-participants" type="number" min="0" value="12" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-lg font-black" />
           </div>
           <div>
-            <label for="rep-satisfaction" class="block text-sm font-bold mb-1">滿意度均分 (1–5) *</label>
+            <label for="rep-satisfaction" class="block text-sm font-bold mb-1">滿意度均分 (1–5)</label>
             <input id="rep-satisfaction" type="number" min="1" max="5" step="0.1" value="4.8" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-lg font-black" />
           </div>
           <div>
@@ -123,92 +110,106 @@
             <input id="rep-cost" type="text" value="學員自理／愛心卡" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-base font-bold" />
           </div>
         </div>
+      </div>
+
+      <!-- 2. AI 自動擴寫去汙名化成果文案 -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-[#0F766E]"></i>
+          <span>2. AI 自動擴寫去汙名化成果文案</span>
+        </h2>
 
         <div>
-          <label for="rep-notes" class="block text-sm font-bold mb-1">簡短活動亮點 / 檢討筆記（請勿含個案真名）</label>
-          <textarea id="rep-notes" rows="3" placeholder="例如：全體學員順利完成公車轉乘與自主午餐選購，同儕互相照應良好，建議下次預留更多休憩飲水時間。" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2 text-base font-medium">學員全程配合團體節奏，順利練習大眾運輸轉乘、看懂商場標示與自主預算消費；同儕間彼此提醒補水與集合時間，展現良好社區適應自信心。</textarea>
+          <label for="rep-notes" class="block text-sm font-bold text-[#132529] mb-1">活動紀實口語筆記輸入框（請勿含個案真實姓名）</label>
+          <textarea id="rep-notes" rows="3" placeholder="例如：大家坐公車很順利，買東西都會比價算錢，中途有休息喝水沒人走失，回來分享說很開心。" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2 text-base font-medium">今天大家坐公車轉乘很順利，到賣場後自己看樓層圖買午餐跟飲料，都有算好零用金；中途休息喝水氣氛很好，大家互相提醒集合時間，回程分享都說很有成就感。</textarea>
         </div>
 
-        <button id="ai-polish-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-base shadow flex items-center justify-center gap-2 cursor-pointer transition">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
-          <span>AI 一鍵潤飾為去汙名化專業成果文案</span>
+        <button id="ai-polish-btn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-base shadow flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="wand-2" class="w-5 h-5"></i>
+          <span>AI 自動擴寫去汙名化成果</span>
         </button>
+
+        <div>
+          <label for="rep-summary" class="block text-sm font-bold text-[#132529] mb-1">正式去識別化職能治療成果報告（可直接點擊微調）</label>
+          <textarea id="rep-summary" rows="7" class="w-full rounded-xl border-2 border-[#88C2C8] bg-white p-3.5 text-base leading-relaxed font-medium"></textarea>
+        </div>
+
+        <!-- 雙軌結案匯出 -->
+        <div class="space-y-3 pt-2 border-t border-[#D3E7E9]">
+          <button id="download-report-docx-btn" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-[#D97706] hover:bg-[#B45309] text-white font-black text-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
+            <i data-lucide="file-down" class="w-5 h-5"></i>
+            <span>單機直接下載《去汙名化成果報表 (.docx)》</span>
+          </button>
+
+          <div class="rounded-xl bg-[#F4F9FA] border border-[#B5DDE1] p-3.5 space-y-2.5">
+            <p class="text-xs font-black text-[#14535B]">選用功能：同步拋轉文字摘要至現有成果報表系統 Webhook 或複製文案</p>
+            <div class="flex flex-col gap-1.5 text-xs font-bold">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="webhook-target" value="primary" checked class="accent-[#0F766E]" />
+                <span>ngrok：<code id="lbl-ngrok" class="bg-white px-1 rounded border"></code></span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="webhook-target" value="fallback" class="accent-[#0F766E]" />
+                <span>本機備援：<code id="lbl-local" class="bg-white px-1 rounded border"></code></span>
+              </label>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="push-webhook-btn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1E4E68] hover:bg-[#15384B] text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                <span>拋轉至 Webhook</span>
+              </button>
+              <button id="copy-report-btn" type="button" class="py-2.5 px-3 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#59A5AE] text-[#14535B] font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>複製成果文案</span>
+              </button>
+            </div>
+          </div>
+
+          <p id="push-status" class="text-sm font-bold text-[#0F766E] min-h-[20px]"></p>
+        </div>
       </div>
     </section>
 
-    <!-- 右欄：雙軌結案輸出（1. Webhook 拋轉 + 2. 照片拼貼 & Word 下載） -->
-    <section class="lg:col-span-7 space-y-5">
-      <!-- 軌道一：去識別化成果文案與現有成果報表系統拋轉 -->
+    <!-- 右欄：本機 AI 自動人臉馬賽克編輯器 ＋ 2×2 網格即時預覽 -->
+    <section class="xl:col-span-7 space-y-5">
       <div class="glass-card rounded-2xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
-            <i data-lucide="send" class="w-5 h-5 text-[#0F766E]"></i>
-            <span>雙軌結案 1：拋轉至現有成果報表系統</span>
-          </h2>
-          <span class="px-3 py-1 rounded-full bg-[#CCFBF1] text-[#115E59] text-xs font-black">完全去識別化・無個案姓名</span>
-        </div>
-
-        <div>
-          <label for="rep-summary" class="block text-sm font-bold text-[#132529] mb-1">去汙名化專業成果文案（可直接編修）</label>
-          <textarea id="rep-summary" rows="6" class="w-full rounded-xl border-2 border-[#88C2C8] bg-white p-3.5 text-base leading-relaxed font-medium"></textarea>
-        </div>
-
-        <div class="rounded-xl bg-[#F4F9FA] border border-[#B5DDE1] p-3.5 space-y-2">
-          <p class="text-sm font-black text-[#14535B]">選擇拋轉目標端點（讀取自系統設定）：</p>
-          <div class="flex flex-col sm:flex-row gap-3 text-sm font-bold">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="webhook-target" value="primary" checked class="accent-[#0F766E] w-4 h-4" />
-              <span>ngrok 外部網址：<code id="lbl-ngrok" class="text-xs bg-white px-1.5 py-0.5 rounded border"></code></span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="webhook-target" value="fallback" class="accent-[#0F766E] w-4 h-4" />
-              <span>本機備援：<code id="lbl-local" class="text-xs bg-white px-1.5 py-0.5 rounded border"></code></span>
-            </label>
+          <div>
+            <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
+              <i data-lucide="scan-face" class="w-6 h-6 text-[#0F766E]"></i>
+              <span>3. 本機 AI 自動人臉偵測＋馬賽克打碼（完全離線保護隱私）</span>
+            </h2>
+            <p id="mediapipe-status" class="text-sm font-bold text-[#0F766E] mt-1">
+              ⏳ 正在載入 Google MediaPipe 輕量級前端人臉偵測模型…
+            </p>
           </div>
-        </div>
-
-        <div class="flex flex-wrap gap-3">
-          <button id="push-webhook-btn" type="button" class="flex-1 min-w-[240px] py-3.5 px-5 rounded-2xl bg-[#1E4E68] hover:bg-[#15384B] text-white font-black text-base shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
-            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-            <span>一鍵拋轉至現有成果報表系統</span>
-          </button>
-          <button id="copy-report-btn" type="button" class="py-3.5 px-5 rounded-2xl bg-white hover:bg-[#E4F2F3] border-2 border-[#59A5AE] text-[#14535B] font-black text-base flex items-center justify-center gap-2 cursor-pointer transition">
-            <i data-lucide="copy" class="w-5 h-5"></i>
-            <span>一鍵複製標準成果文案</span>
+          <button id="clear-photos-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 font-bold text-sm cursor-pointer">
+            全部清除
           </button>
         </div>
 
-        <p id="push-status" class="text-sm font-bold text-[#0F766E] min-h-[20px]"></p>
-      </div>
-
-      <!-- 軌道二：本地端 2×2 照片拼貼與成果報表 Word 下載 -->
-      <div class="glass-card rounded-2xl p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
-            <i data-lucide="images" class="w-5 h-5 text-[#0F766E]"></i>
-            <span>雙軌結案 2：本地端 2×2 照片拼貼與 Word 報表備援</span>
-          </h2>
-          <button id="clear-photos-btn" type="button" class="text-sm font-bold text-rose-700 underline cursor-pointer">清除照片</button>
-        </div>
-
-        <div id="photo-dropzone" class="rounded-2xl border-2 border-dashed border-[#68B0B8] bg-[#F6FAFB] p-6 text-center cursor-pointer transition hover:bg-[#EAF4F5]">
+        <!-- 多選上傳區 -->
+        <div id="photo-dropzone" class="rounded-2xl border-2 border-dashed border-[#68B0B8] bg-[#F6FAFB] p-5 text-center cursor-pointer transition hover:bg-[#EAF4F5]">
           <input id="photo-file-input" type="file" accept="image/*" multiple class="hidden" />
-          <div class="flex flex-col items-center gap-2">
-            <i data-lucide="image-plus" class="w-10 h-10 text-[#0F766E]"></i>
-            <p class="text-base font-black text-[#132529]">點擊或拖曳 2～4 張「已打碼」活動照片到此處</p>
-            <p class="text-sm text-[#45646A]">前端自動裁切置中並排成 2×2 網格，不會將照片上傳至第三方伺服器</p>
+          <div class="flex flex-col items-center gap-1.5">
+            <i data-lucide="image-plus" class="w-9 h-9 text-[#0F766E]"></i>
+            <p class="text-base font-black text-[#132529]">點擊或拖曳 2～4 張「原始活動照片」到此處</p>
+            <p class="text-sm text-[#45646A] font-medium">
+              選取後自動偵測所有人臉並像素化打碼；亦可用滑鼠在照片上<strong>點擊或拖曳框選</strong>手動補碼！
+            </p>
           </div>
         </div>
 
-        <div class="rounded-2xl bg-white border border-[#BBDCE0] p-3">
-          <p class="text-xs font-bold text-[#45646A] mb-2">2×2 照片拼貼預覽（會自動嵌入下方匯出的 Word 成果報表）：</p>
+        <!-- 逐張互動打碼畫布（最多 4 張） -->
+        <div id="photo-editors-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- 2×2 Word 拼貼成品即時預覽 -->
+        <div class="rounded-2xl bg-white border-2 border-[#BBDCE0] p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-sm font-black text-[#14535B]">🖼️ 最終 2×2 成果拼貼成品預覽（下載 Word 時將直接嵌入此打碼圖）</p>
+          </div>
           <canvas id="collage-canvas" width="1200" height="840" class="w-full h-auto rounded-xl border border-slate-200 bg-slate-50"></canvas>
         </div>
-
-        <button id="download-report-docx-btn" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-[#D97706] hover:bg-[#B45309] text-white font-black text-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
-          <i data-lucide="file-down" class="w-5 h-5"></i>
-          <span>下載《去汙名化成果報表 (.docx)》</span>
-        </button>
       </div>
     </section>
   </main>
@@ -220,6 +221,9 @@
 
     let settings = {
       geminiKey: "",
+      geminiModel: "auto",
+      resolvedGeminiModel: "",
+      availableGeminiModels: [],
       gasUrl: "",
       webhookUrl: "https://unshaken-plentiful-such.ngrok-free.dev/",
       webhookFallbackUrl: "http://127.0.0.1:8080/",
@@ -231,8 +235,421 @@
 
     let activities = [];
     let selectedActivity = null;
-    let uploadedImages = [];
+    // photosState: [{ id, fileName, img, canvas, width, height, autoBoxes: [], manualBoxes: [], dragRect: null }]
+    let photosState = [];
+    let faceDetector = null;
+    let detectorReady = false;
 
+    const PREFERRED_GEMINI_MODELS = [
+      "gemini-4-hydrogen",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite"
+    ];
+
+    // ========================================================================
+    // 1. 初始化 MediaPipe FaceDetector（完全於本機瀏覽器執行，照片不外傳）
+    // ========================================================================
+    async function initMediaPipeFaceDetector() {
+      const statusEl = document.getElementById("mediapipe-status");
+      try {
+        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+        const { FaceDetector, FilesetResolver } = vision;
+        const fileset = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        faceDetector = await FaceDetector.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+            delegate: "CPU"
+          },
+          runningMode: "IMAGE",
+          minDetectionConfidence: 0.45
+        });
+        detectorReady = true;
+        statusEl.textContent = "✅ 本機 AI 人臉偵測模型已就緒（上傳即自動偵測打碼，並支援點擊／拖曳補碼）";
+
+        // 若使用者已先傳了照片，立刻補跑偵測
+        if (photosState.length > 0) {
+          for (const p of photosState) {
+            await runAutoDetectOnPhoto(p);
+          }
+          renderCollageCanvas();
+        }
+      } catch (err) {
+        console.warn("MediaPipe init fallback:", err);
+        statusEl.textContent = "⚠️ 自動人臉模型離線或載入失敗，您仍可直接使用滑鼠「點擊或拖曳框選」手動加上馬賽克！";
+      }
+    }
+
+    // ========================================================================
+    // 2. 像素化馬賽克演算法與互動編輯畫布
+    // ========================================================================
+    function applyPixelMosaic(ctx, imgW, imgH, box) {
+      const x = Math.max(0, Math.floor(box.x));
+      const y = Math.max(0, Math.floor(box.y));
+      const w = Math.min(imgW - x, Math.ceil(box.w));
+      const h = Math.min(imgH - y, Math.ceil(box.h));
+      if (w <= 2 || h <= 2) return;
+
+      const blockSize = Math.max(10, Math.round(Math.min(w, h) / 6));
+      const imageData = ctx.getImageData(x, y, w, h);
+      const data = imageData.data;
+
+      for (let by = 0; by < h; by += blockSize) {
+        for (let bx = 0; bx < w; bx += blockSize) {
+          const bw = Math.min(blockSize, w - bx);
+          const bh = Math.min(blockSize, h - by);
+
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let py = by; py < by + bh; py++) {
+            for (let px = bx; px < bx + bw; px++) {
+              const idx = (py * w + px) * 4;
+              r += data[idx];
+              g += data[idx + 1];
+              b += data[idx + 2];
+              count++;
+            }
+          }
+          if (count > 0) {
+            ctx.fillStyle = `rgb(${Math.round(r / count)},${Math.round(g / count)},${Math.round(b / count)})`;
+            ctx.fillRect(x + bx, y + by, bw, bh);
+          }
+        }
+      }
+    }
+
+    function renderPhotoCanvas(photo) {
+      const canvas = photo.canvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, photo.width, photo.height);
+      ctx.drawImage(photo.img, 0, 0, photo.width, photo.height);
+
+      const allBoxes = [...photo.autoBoxes, ...photo.manualBoxes];
+      for (const box of allBoxes) {
+        applyPixelMosaic(ctx, photo.width, photo.height, box);
+      }
+
+      // 若正在滑鼠拖曳框選中，畫出即時虛線框
+      if (photo.dragRect) {
+        const d = photo.dragRect;
+        ctx.save();
+        ctx.strokeStyle = "#0D9488";
+        ctx.lineWidth = Math.max(3, Math.round(photo.width / 220));
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(d.x, d.y, d.w, d.h);
+        ctx.fillStyle = "rgba(13, 148, 136, 0.22)";
+        ctx.fillRect(d.x, d.y, d.w, d.h);
+        ctx.restore();
+      }
+    }
+
+    async function runAutoDetectOnPhoto(photo) {
+      if (!detectorReady || !faceDetector) return;
+      // 先在純淨底圖進行偵測，避免馬賽克干擾辨識
+      const tempCanvas = document.createElement("canvas");
+      tempCanvas.width = photo.width;
+      tempCanvas.height = photo.height;
+      const tCtx = tempCanvas.getContext("2d");
+      tCtx.drawImage(photo.img, 0, 0, photo.width, photo.height);
+
+      const result = faceDetector.detect(tempCanvas);
+      const detections = result?.detections || [];
+      photo.autoBoxes = detections.map((det) => {
+        const bb = det.boundingBox;
+        // 向外擴張 20% 確保完整遮蔽臉緣與髮際線
+        const padX = bb.width * 0.18;
+        const padY = bb.height * 0.2;
+        return {
+          x: bb.originX - padX,
+          y: bb.originY - padY,
+          w: bb.width + padX * 2,
+          h: bb.height + padY * 2
+        };
+      });
+
+      renderPhotoCanvas(photo);
+      const badge = document.getElementById(`face-count-${photo.id}`);
+      if (badge) {
+        badge.textContent = `自動偵測 ${photo.autoBoxes.length} 張臉｜手動補碼 ${photo.manualBoxes.length} 處`;
+      }
+    }
+
+    function renderPhotoEditors() {
+      const grid = document.getElementById("photo-editors-grid");
+      if (photosState.length === 0) {
+        grid.innerHTML = "";
+        renderCollageCanvas();
+        return;
+      }
+
+      grid.innerHTML = photosState
+        .map(
+          (p, idx) => `
+          <div class="rounded-2xl bg-white border-2 border-[#9CCED3] p-3 space-y-2.5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-black text-sm text-[#132529]">照片 ${idx + 1}</span>
+              <span id="face-count-${p.id}" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#E4F2F3] text-[#14535B]">
+                自動偵測 ${p.autoBoxes.length} 張臉｜手動補碼 ${p.manualBoxes.length} 處
+              </span>
+            </div>
+            <div id="canvas-holder-${p.id}" class="rounded-xl overflow-hidden border border-slate-300 bg-slate-100"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#45646A]">👆 滑鼠點擊或拖曳框選可補打碼</span>
+              <div class="flex gap-1.5">
+                <button type="button" data-redetect="${p.id}" class="px-2.5 py-1 rounded-lg bg-[#E4F2F3] hover:bg-[#CFE9EC] text-[#14535B] font-bold text-xs cursor-pointer">
+                  重新偵測
+                </button>
+                <button type="button" data-clear-mask="${p.id}" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs cursor-pointer">
+                  清除補碼
+                </button>
+              </div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      photosState.forEach((p) => {
+        const holder = document.getElementById(`canvas-holder-${p.id}`);
+        holder.appendChild(p.canvas);
+        attachCanvasPointerEvents(p);
+        renderPhotoCanvas(p);
+      });
+
+      grid.querySelectorAll("[data-redetect]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const p = photosState.find((x) => x.id === btn.getAttribute("data-redetect"));
+          if (p) {
+            await runAutoDetectOnPhoto(p);
+            renderCollageCanvas();
+          }
+        });
+      });
+
+      grid.querySelectorAll("[data-clear-mask]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = photosState.find((x) => x.id === btn.getAttribute("data-clear-mask"));
+          if (p) {
+            p.manualBoxes = [];
+            renderPhotoCanvas(p);
+            renderCollageCanvas();
+            const badge = document.getElementById(`face-count-${p.id}`);
+            if (badge) badge.textContent = `自動偵測 ${p.autoBoxes.length} 張臉｜手動補碼 0 處`;
+          }
+        });
+      });
+
+      renderCollageCanvas();
+    }
+
+    function attachCanvasPointerEvents(photo) {
+      if (photo.canvas.dataset.bound === "1") return;
+      photo.canvas.dataset.bound = "1";
+
+      let startX = 0;
+      let startY = 0;
+      let dragging = false;
+
+      const getCanvasPos = (evt) => {
+        const rect = photo.canvas.getBoundingClientRect();
+        const scaleX = photo.width / rect.width;
+        const scaleY = photo.height / rect.height;
+        return {
+          x: (evt.clientX - rect.left) * scaleX,
+          y: (evt.clientY - rect.top) * scaleY
+        };
+      };
+
+      photo.canvas.addEventListener("pointerdown", (e) => {
+        photo.canvas.setPointerCapture(e.pointerId);
+        const pos = getCanvasPos(e);
+        startX = pos.x;
+        startY = pos.y;
+        dragging = true;
+        photo.dragRect = { x: startX, y: startY, w: 0, h: 0 };
+      });
+
+      photo.canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const pos = getCanvasPos(e);
+        photo.dragRect = {
+          x: Math.min(startX, pos.x),
+          y: Math.min(startY, pos.y),
+          w: Math.abs(pos.x - startX),
+          h: Math.abs(pos.y - startY)
+        };
+        renderPhotoCanvas(photo);
+      });
+
+      const finishDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        const pos = getCanvasPos(e);
+        const rw = Math.abs(pos.x - startX);
+        const rh = Math.abs(pos.y - startY);
+        photo.dragRect = null;
+
+        if (rw < 14 && rh < 14) {
+          // 單純點擊：貼上一個預設方塊馬賽克印章
+          const stampSize = Math.max(54, Math.round(Math.min(photo.width, photo.height) * 0.13));
+          photo.manualBoxes.push({
+            x: pos.x - stampSize / 2,
+            y: pos.y - stampSize / 2,
+            w: stampSize,
+            h: stampSize
+          });
+        } else {
+          // 拖曳框選：依拖曳範圍打碼
+          photo.manualBoxes.push({
+            x: Math.min(startX, pos.x),
+            y: Math.min(startY, pos.y),
+            w: rw,
+            h: rh
+          });
+        }
+
+        renderPhotoCanvas(photo);
+        renderCollageCanvas();
+        const badge = document.getElementById(`face-count-${photo.id}`);
+        if (badge) {
+          badge.textContent = `自動偵測 ${photo.autoBoxes.length} 張臉｜手動補碼 ${photo.manualBoxes.length} 處`;
+        }
+      };
+
+      photo.canvas.addEventListener("pointerup", finishDrag);
+      photo.canvas.addEventListener("pointercancel", () => {
+        dragging = false;
+        photo.dragRect = null;
+        renderPhotoCanvas(photo);
+      });
+    }
+
+    const collageCanvas = document.getElementById("collage-canvas");
+    const cCtx = collageCanvas.getContext("2d");
+
+    function renderCollageCanvas() {
+      const W = collageCanvas.width;
+      const H = collageCanvas.height;
+      cCtx.fillStyle = "#FFFFFF";
+      cCtx.fillRect(0, 0, W, H);
+
+      const pad = 18;
+      const gap = 14;
+      const cellW = (W - pad * 2 - gap) / 2;
+      const cellH = (H - pad * 2 - gap) / 2;
+
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = pad + col * (cellW + gap);
+        const y = pad + row * (cellH + gap);
+
+        cCtx.strokeStyle = "#CBD5E1";
+        cCtx.lineWidth = 3;
+        cCtx.strokeRect(x, y, cellW, cellH);
+
+        const photo = photosState[i];
+        if (photo && photo.canvas) {
+          const src = photo.canvas;
+          const imgRatio = src.width / src.height;
+          const cellRatio = cellW / cellH;
+          let sx = 0, sy = 0, sw = src.width, sh = src.height;
+          if (imgRatio > cellRatio) {
+            sw = src.height * cellRatio;
+            sx = (src.width - sw) / 2;
+          } else {
+            sh = src.width / cellRatio;
+            sy = (src.height - sh) / 2;
+          }
+          cCtx.drawImage(src, sx, sy, sw, sh, x, y, cellW, cellH);
+        } else {
+          cCtx.fillStyle = "#F8FAFC";
+          cCtx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+          cCtx.fillStyle = "#64748B";
+          cCtx.font = "bold 24px sans-serif";
+          cCtx.textAlign = "center";
+          cCtx.fillText(`照片預留格 ${i + 1}`, x + cellW / 2, y + cellH / 2);
+        }
+      }
+    }
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/")).slice(0, 4);
+      if (files.length === 0) return;
+
+      Promise.all(
+        files.map(
+          (f, idx) =>
+            new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                  const maxW = 920;
+                  const scale = img.width > maxW ? maxW / img.width : 1;
+                  const w = Math.round(img.width * scale);
+                  const h = Math.round(img.height * scale);
+
+                  const canvas = document.createElement("canvas");
+                  canvas.width = w;
+                  canvas.height = h;
+                  canvas.className = "photo-editor-canvas w-full h-auto block";
+
+                  resolve({
+                    id: `ph-${Date.now()}-${idx}`,
+                    fileName: f.name,
+                    img,
+                    canvas,
+                    width: w,
+                    height: h,
+                    autoBoxes: [],
+                    manualBoxes: [],
+                    dragRect: null
+                  });
+                };
+                img.src = reader.result;
+              };
+              reader.readAsDataURL(f);
+            })
+        )
+      ).then(async (loaded) => {
+        photosState = loaded;
+        renderPhotoEditors();
+        for (const p of photosState) {
+          await runAutoDetectOnPhoto(p);
+        }
+        renderCollageCanvas();
+      });
+    }
+
+    const dropzone = document.getElementById("photo-dropzone");
+    const fileInput = document.getElementById("photo-file-input");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dropzone-active");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dropzone-active"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dropzone-active");
+      handleFiles(e.dataTransfer.files);
+    });
+
+    document.getElementById("clear-photos-btn").addEventListener("click", () => {
+      photosState = [];
+      fileInput.value = "";
+      renderPhotoEditors();
+    });
+
+    // ========================================================================
+    // 3. 活動資料載入與去識別化
+    // ========================================================================
     function stripSensitiveNames(text, roster) {
       let out = String(text || "");
       (roster || []).forEach((r) => {
@@ -268,7 +685,7 @@
         `二、辦理時間與地點：${act?.Date || ""} ${act?.Time || ""}｜${act?.Location || ""}\n` +
         `三、參與成效統計：本次共有 ${count} 位學員參與，整體活動滿意度均分為 ${sat} / 5.0 分；實際經費：${cost}。\n` +
         `四、復元核心目標：\n${purpose}\n` +
-        `五、亮點與臨床觀察（已去識別化）：\n${notes || "學員在安全支持性的團體結構下完成社區實作與同儕互動，有效提升自主生活信心與復元動機。"}`;
+        `五、臨床觀察與復元成果（已去識別化）：\n${notes || "學員在安全支持性的團體結構下完成社區實作與同儕互動，有效提升自主生活信心與復元動機。"}`;
     }
 
     async function loadActivities() {
@@ -284,9 +701,7 @@
             activities = data.activities;
             localStorage.setItem(CACHE_KEY, JSON.stringify(activities.slice(0, 40)));
           }
-        } catch (err) {
-          console.warn("GAS list failed:", err);
-        }
+        } catch (err) {}
       }
 
       if (activities.length === 0) {
@@ -327,12 +742,7 @@
         selectedActivity.AI_JSON?.plan?.purpose || "社區適應與功能復元訓練",
         roster
       );
-
-      document.getElementById("reg-count-badge").textContent = `${roster.length} 人`;
-      const regBox = document.getElementById("reg-list-box");
-      regBox.innerHTML = roster.length > 0
-        ? roster.map((r) => `<span class="px-2 py-0.5 rounded-lg bg-white border border-[#DFC48D]">${r.memberName}</span>`).join("")
-        : "尚無電子報名紀錄";
+      document.getElementById("reg-count-badge").textContent = `${roster.length} 人已線上報名`;
 
       if (selectedActivity.Attendance_Count) {
         document.getElementById("rep-participants").value = selectedActivity.Attendance_Count;
@@ -352,13 +762,9 @@
     document.getElementById("activity-select").addEventListener("change", (e) => selectActivity(e.target.value));
     document.getElementById("reload-activities-btn").addEventListener("click", loadActivities);
 
-    const PREFERRED_GEMINI_MODELS = [
-      "gemini-4-hydrogen",
-      "gemini-3.8-flash",
-      "gemini-3.6-flash",
-      "gemini-3.5-flash-lite"
-    ];
-
+    // ========================================================================
+    // 4. Gemini Auto-Model Discovery ＋ AI 自動擴寫去汙名化成果文案
+    // ========================================================================
     function pickBestGeminiModel(modelIds) {
       if (!Array.isArray(modelIds) || modelIds.length === 0) return "";
       const isLegacyOrNonText = (id) =>
@@ -408,7 +814,6 @@
       return best;
     }
 
-    // AI 一鍵潤飾為去汙名化專業成果文案
     document.getElementById("ai-polish-btn").addEventListener("click", async () => {
       const btn = document.getElementById("ai-polish-btn");
       const summaryEl = document.getElementById("rep-summary");
@@ -420,24 +825,25 @@
 
       if (!settings.geminiKey) {
         summaryEl.value = buildDefaultSummary(selectedActivity);
-        statusEl.textContent = "✅ 已更新去識別化臨床成果文案（若需 AI 深度改寫，請於主控台系統設定填入 Gemini API Key）。";
+        statusEl.textContent = "✅ 已產生標準去識別化臨床成果文案（至主控台系統設定填入 Gemini API Key 即可啟用全 AI 擴寫）。";
         return;
       }
 
       btn.disabled = true;
-      statusEl.textContent = "⏳ 正在自動偵測最佳 Gemini 模型並潤飾去汙名化專業成果文案…";
+      statusEl.textContent = "⏳ 正在自動偵測最佳 Gemini 模型並擴寫去汙名化專業成果…";
       try {
         const modelId = await resolveActiveGeminiModel();
-        statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）潤飾文案…`;
+        statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）擴寫成果報表…`;
 
-        const prompt = `你是奇美醫學中心精神醫學部職能治療師，請將以下活動資料改寫為一段約 180–250 字、專業、溫暖、完全去識別化（絕對不可出現任何個人姓名或病歷標籤）且具精神疾病去汙名化與復元視角的正式成果報表摘要（純繁體中文文字，不要 markdown 符號）：
+        const prompt = `你是奇美醫學中心精神醫學部職能治療師，請根據以下活動資訊與治療師口語紀實筆記，擴寫成一段約 220–300 字、專業、溫暖、具優勢視角（Strength-based）與精神疾病去汙名化復元理念的正式職能治療成果報告摘要（純繁體中文文字，絕對不可出現任何個案姓名、病歷號或標籤化字眼，不要使用 markdown 星號符號）：
 - 活動名稱：${selectedActivity.Title}
 - 日期時間：${selectedActivity.Date} ${selectedActivity.Time}
 - 地點：${selectedActivity.Location}
+- 活動目的：${selectedActivity.AI_JSON?.plan?.purpose || "社區生活適應與功能復元"}
 - 實際出席：${count} 人
-- 滿意度均分：${sat} / 5 分
+- 滿意度均分：${sat} / 5.0 分
 - 實際經費：${cost}
-- 治療師亮點筆記：${notes}`;
+- 治療師口語筆記：${notes}`;
 
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`,
@@ -455,16 +861,117 @@
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("Gemini 未回傳內容");
         summaryEl.value = text.trim();
-        statusEl.textContent = `✅ AI 已完成去汙名化專業成果文案潤飾！（模型：${modelId}）`;
+        statusEl.textContent = `✅ AI 已完成去汙名化專業成果擴寫！（模型：${modelId}）`;
       } catch (err) {
         summaryEl.value = buildDefaultSummary(selectedActivity);
-        statusEl.textContent = `⚠️ AI 潤飾失敗（${err.message}），已切換為標準去識別化範本。`;
+        statusEl.textContent = `⚠️ AI 擴寫失敗（${err.message}），已切換為標準去識別化範本。`;
       } finally {
         btn.disabled = false;
       }
     });
 
-    // 一鍵拋轉至現有成果報表系統 + 同步更新 GAS updateReport
+    // ========================================================================
+    // 5. 雙軌結案匯出：1) 單機下載《去汙名化成果報表 (.docx)》 2) Webhook 拋轉
+    // ========================================================================
+    document.getElementById("download-report-docx-btn").addEventListener("click", async () => {
+      if (!window.docx) {
+        alert("docx.js 尚未載入完成");
+        return;
+      }
+      const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, Packer } = window.docx;
+      const font = settings.docxFont || "標楷體";
+      const summaryText = stripSensitiveNames(document.getElementById("rep-summary").value.trim(), getMergedRoster(selectedActivity));
+      const participants = document.getElementById("rep-participants").value || "0";
+      const satisfaction = document.getElementById("rep-satisfaction").value || "0";
+      const cost = document.getElementById("rep-cost").value || "";
+
+      const makeRun = (t, bold = false, size = 28) =>
+        new TextRun({ text: t, font: { name: font, eastAsia: font }, size, bold });
+
+      const makeCell = (t, bold = false, widthPct = undefined) =>
+        new TableCell({
+          width: widthPct ? { size: widthPct, type: WidthType.PERCENTAGE } : undefined,
+          margins: { top: 70, bottom: 70, left: 90, right: 90 },
+          children: [new Paragraph({ children: [makeRun(t, bold, 28)] })]
+        });
+
+      const table = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({ children: [makeCell("活動主題", true, 24), makeCell(selectedActivity.Title || "", false, 76)] }),
+          new TableRow({ children: [makeCell("日期與時間", true, 24), makeCell(`${selectedActivity.Date || ""} ${selectedActivity.Time || ""}`, false, 76)] }),
+          new TableRow({ children: [makeCell("活動地點", true, 24), makeCell(selectedActivity.Location || "", false, 76)] }),
+          new TableRow({ children: [makeCell("成效統計", true, 24), makeCell(`實到 ${participants} 人｜滿意度均分 ${satisfaction} / 5.0 分｜經費：${cost}`, false, 76)] })
+        ]
+      });
+
+      const collageDataUrl = collageCanvas.toDataURL("image/png");
+      const base64 = collageDataUrl.split(",")[1];
+      const binStr = atob(base64);
+      const imgBytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
+
+      const summaryParagraphs = summaryText.split("\n").map(
+        (line) => new Paragraph({ spacing: { before: 30, after: 30, line: 300 }, children: [makeRun(line, false, 28)] })
+      );
+
+      const doc = new Document({
+        sections: [
+          {
+            properties: {
+              page: {
+                size: { width: 11906, height: 16838 },
+                margin: { top: 680, right: 680, bottom: 680, left: 680 } // 嚴格 1.2cm
+              }
+            },
+            children: [
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 120 },
+                children: [makeRun("奇美醫學中心精神醫學部職能治療室－去汙名化活動成果報表", true, 36)]
+              }),
+              table,
+              new Paragraph({ spacing: { before: 120, after: 40 }, children: [makeRun("【去識別化活動成果摘要】", true, 28)] }),
+              ...summaryParagraphs,
+              new Paragraph({ spacing: { before: 120, after: 60 }, children: [makeRun("【活動成果照片拼貼（已去識別化打碼 2×2）】", true, 28)] }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                children: [new ImageRun({ data: imgBytes, transformation: { width: 510, height: 357 } })]
+              })
+            ]
+          }
+        ]
+      });
+
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(selectedActivity.Title || "OT活動").replace(/[\\/:*?"<>|]/g, "_")}_去汙名化成果報表.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      // 若有連線 GAS，順手更新結案狀態
+      if (settings.gasUrl && selectedActivity?.Activity_ID) {
+        try {
+          await fetch(settings.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "updateReport",
+              Activity_ID: selectedActivity.Activity_ID,
+              Attendance_Count: Number(participants || 0),
+              Satisfaction_Avg: Number(satisfaction || 0),
+              Status: "已結案"
+            })
+          });
+        } catch (e) {}
+      }
+      document.getElementById("push-status").textContent = "✅ 已單機匯出含馬賽克 2×2 拼貼之《去汙名化成果報表 (.docx)》！";
+    });
+
     document.getElementById("push-webhook-btn").addEventListener("click", async () => {
       const statusEl = document.getElementById("push-status");
       const targetChoice = document.querySelector("input[name='webhook-target']:checked")?.value || "primary";
@@ -486,9 +993,6 @@
       };
 
       statusEl.textContent = `⏳ 正在拋轉至 ${targetUrl} …`;
-      let webhookOk = false;
-      let webhookMsg = "";
-
       try {
         const res = await fetch(targetUrl, {
           method: "POST",
@@ -496,33 +1000,10 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        webhookOk = true;
-        webhookMsg = `✅ 已成功拋轉至 ${targetUrl}！`;
+        statusEl.textContent = `✅ 已成功拋轉至 ${targetUrl}！`;
       } catch (err) {
-        // 若主目標失敗且為跨域限制，嘗試備援說明
-        webhookMsg = `⚠️ 拋轉目標 (${targetUrl}) 回應異常（${err.message}）。您可切換本機備援網址或點擊右側「一鍵複製標準成果文案」。`;
+        statusEl.textContent = `⚠️ 拋轉失敗（${err.message}），您可直接點選上方「單機下載 Word 檔」或「複製成果文案」。`;
       }
-
-      // 同時更新 GAS 資料庫結案狀態
-      if (settings.gasUrl) {
-        try {
-          await fetch(settings.gasUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "updateReport",
-              Activity_ID: selectedActivity.Activity_ID,
-              Attendance_Count: payload.participants,
-              Satisfaction_Avg: payload.satisfaction,
-              Status: "已結案"
-            })
-          });
-          webhookMsg += "（Google 試算表已同步更新為「已結案」）";
-        } catch (e) {}
-      }
-
-      statusEl.textContent = webhookMsg;
-      if (webhookOk) statusEl.style.color = "#0F766E";
     });
 
     document.getElementById("copy-report-btn").addEventListener("click", async () => {
@@ -530,189 +1011,12 @@
       const statusEl = document.getElementById("push-status");
       try {
         await navigator.clipboard.writeText(txt);
-        statusEl.textContent = "✅ 已複製標準去識別化成果文案至剪貼簿！";
+        statusEl.textContent = "✅ 已複製去識別化成果文案至剪貼簿！";
       } catch (e) {
         document.getElementById("rep-summary").select();
         document.execCommand("copy");
         statusEl.textContent = "✅ 已複製成果文案！";
       }
-    });
-
-    // 2×2 照片拼貼畫布
-    const collageCanvas = document.getElementById("collage-canvas");
-    const cCtx = collageCanvas.getContext("2d");
-
-    function renderCollageCanvas() {
-      const W = collageCanvas.width;
-      const H = collageCanvas.height;
-      cCtx.fillStyle = "#FFFFFF";
-      cCtx.fillRect(0, 0, W, H);
-
-      const pad = 20;
-      const gap = 16;
-      const cellW = (W - pad * 2 - gap) / 2;
-      const cellH = (H - pad * 2 - gap) / 2;
-
-      for (let i = 0; i < 4; i++) {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const x = pad + col * (cellW + gap);
-        const y = pad + row * (cellH + gap);
-
-        cCtx.strokeStyle = "#CBD5E1";
-        cCtx.lineWidth = 3;
-        cCtx.strokeRect(x, y, cellW, cellH);
-
-        const img = uploadedImages[i];
-        if (img) {
-          // 置中裁切 cover 滿版繪製
-          const imgRatio = img.width / img.height;
-          const cellRatio = cellW / cellH;
-          let sx = 0, sy = 0, sw = img.width, sh = img.height;
-          if (imgRatio > cellRatio) {
-            sw = img.height * cellRatio;
-            sx = (img.width - sw) / 2;
-          } else {
-            sh = img.width / cellRatio;
-            sy = (img.height - sh) / 2;
-          }
-          cCtx.drawImage(img, sx, sy, sw, sh, x, y, cellW, cellH);
-        } else {
-          cCtx.fillStyle = "#F8FAFC";
-          cCtx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
-          cCtx.fillStyle = "#64748B";
-          cCtx.font = "bold 24px sans-serif";
-          cCtx.textAlign = "center";
-          cCtx.fillText(`照片預留格 ${i + 1}`, x + cellW / 2, y + cellH / 2);
-        }
-      }
-    }
-
-    function handleFiles(fileList) {
-      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/")).slice(0, 4);
-      if (files.length === 0) return;
-
-      Promise.all(
-        files.map(
-          (f) =>
-            new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onload = () => {
-                const img = new Image();
-                img.onload = () => resolve(img);
-                img.src = reader.result;
-              };
-              reader.readAsDataURL(f);
-            })
-        )
-      ).then((imgs) => {
-        uploadedImages = imgs.slice(0, 4);
-        renderCollageCanvas();
-      });
-    }
-
-    const dropzone = document.getElementById("photo-dropzone");
-    const fileInput = document.getElementById("photo-file-input");
-
-    dropzone.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dropzone-active");
-    });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dropzone-active"));
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dropzone-active");
-      handleFiles(e.dataTransfer.files);
-    });
-
-    document.getElementById("clear-photos-btn").addEventListener("click", () => {
-      uploadedImages = [];
-      fileInput.value = "";
-      renderCollageCanvas();
-    });
-
-    // 匯出《去汙名化成果報表 (.docx)》
-    document.getElementById("download-report-docx-btn").addEventListener("click", async () => {
-      if (!window.docx) {
-        alert("docx.js 尚未載入完成");
-        return;
-      }
-      const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ImageRun, Packer } = window.docx;
-      const font = settings.docxFont || "標楷體";
-      const summaryText = stripSensitiveNames(document.getElementById("rep-summary").value.trim(), getMergedRoster(selectedActivity));
-      const participants = document.getElementById("rep-participants").value || "0";
-      const satisfaction = document.getElementById("rep-satisfaction").value || "0";
-      const cost = document.getElementById("rep-cost").value || "";
-
-      const makeRun = (t, bold = false, size = 28) =>
-        new TextRun({ text: t, font: { name: font, eastAsia: font }, size, bold });
-
-      const makeCell = (t, bold = false, fill) =>
-        new TableCell({
-          shading: fill ? { fill } : undefined,
-          margins: { top: 80, bottom: 80, left: 100, right: 100 },
-          children: [new Paragraph({ children: [makeRun(t, bold, 26)] })]
-        });
-
-      const table = new Table({
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        rows: [
-          new TableRow({ children: [makeCell("活動主題", true, "F1F5F9"), makeCell(selectedActivity.Title || "")] }),
-          new TableRow({ children: [makeCell("日期與時間", true, "F1F5F9"), makeCell(`${selectedActivity.Date || ""} ${selectedActivity.Time || ""}`)] }),
-          new TableRow({ children: [makeCell("活動地點", true, "F1F5F9"), makeCell(selectedActivity.Location || "")] }),
-          new TableRow({ children: [makeCell("實際出席／滿意度", true, "F1F5F9"), makeCell(`實到 ${participants} 人｜滿意度均分 ${satisfaction} / 5.0 分｜經費：${cost}`)] })
-        ]
-      });
-
-      const collageDataUrl = collageCanvas.toDataURL("image/png");
-      const base64 = collageDataUrl.split(",")[1];
-      const binStr = atob(base64);
-      const imgBytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) imgBytes[i] = binStr.charCodeAt(i);
-
-      const summaryParagraphs = summaryText.split("\n").map(
-        (line) => new Paragraph({ spacing: { before: 40, after: 40, line: 320 }, children: [makeRun(line, false, 26)] })
-      );
-
-      const doc = new Document({
-        sections: [
-          {
-            properties: {
-              page: {
-                size: { width: 11906, height: 16838 },
-                margin: { top: 720, right: 720, bottom: 720, left: 720 }
-              }
-            },
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                spacing: { after: 140 },
-                children: [makeRun("奇美醫學中心精神醫學部職能治療室－去汙名化活動成果報表", true, 32)]
-              }),
-              table,
-              new Paragraph({ spacing: { before: 140, after: 60 }, children: [makeRun("【去識別化活動成果摘要】", true, 28)] }),
-              ...summaryParagraphs,
-              new Paragraph({ spacing: { before: 160, after: 80 }, children: [makeRun("【活動成果照片拼貼（2×2）】", true, 28)] }),
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [new ImageRun({ data: imgBytes, transformation: { width: 520, height: 364 } })]
-              })
-            ]
-          }
-        ]
-      });
-
-      const blob = await Packer.toBlob(doc);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(selectedActivity.Title || "OT活動").replace(/[\\/:*?"<>|]/g, "_")}_去汙名化成果報表.docx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
     });
 
     // 初始化
@@ -721,6 +1025,7 @@
     if (window.lucide) window.lucide.createIcons();
     renderCollageCanvas();
     loadActivities();
+    initMediaPipeFaceDetector();
   </script>
 </body>
 </html>
