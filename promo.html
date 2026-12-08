@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>15分鐘行前任務闖關與報名｜奇美醫學中心精神醫學部職能治療室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --tiffany: #68B0B8;
+      --tiffany-deep: #0F766E;
+      --morandi-bg: linear-gradient(145deg, #DDF0F2 0%, #EDF3F1 48%, #F4EFE6 100%);
+    }
+
+    html {
+      font-size: 18px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      background: var(--morandi-bg);
+      color: #132529;
+      min-height: 100vh;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 12px 32px rgba(24, 58, 64, 0.09);
+    }
+
+    /* 團體大螢幕投影模式：36pt-48pt 超高對比大字體 */
+    body.projector-mode {
+      background: #F4F9F9 !important;
+      color: #0B191C !important;
+    }
+
+    body.projector-mode .proj-title {
+      font-size: clamp(36pt, 4.2vw, 48pt) !important;
+      line-height: 1.25 !important;
+    }
+
+    body.projector-mode .proj-heading {
+      font-size: clamp(30pt, 3.2vw, 38pt) !important;
+      line-height: 1.3 !important;
+    }
+
+    body.projector-mode .proj-body {
+      font-size: clamp(22pt, 2.2vw, 28pt) !important;
+      line-height: 1.5 !important;
+    }
+
+    body.projector-mode .proj-btn {
+      font-size: clamp(22pt, 2.2vw, 26pt) !important;
+      padding: 18px 26px !important;
+      border-width: 3px !important;
+    }
+
+    @keyframes popReveal {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .reveal-anim {
+      animation: popReveal 0.35s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部控制與模式切換列 -->
+  <header class="sticky top-0 z-40 px-4 pt-3">
+    <div class="max-w-5xl mx-auto glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="px-3 py-2 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#9CCED3] text-[#14535B] font-bold text-sm flex items-center gap-1.5">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>回策展主控台</span>
+        </a>
+        <div>
+          <p class="font-black text-base text-[#132529] leading-tight">奇美職能治療｜15 分鐘行前探索</p>
+          <p id="header-act-id" class="text-xs font-mono font-bold text-[#0F766E]">載入活動中…</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="mode-toggle-btn" type="button" class="px-4 py-2.5 rounded-xl bg-[#132529] hover:bg-[#1E3A40] text-white font-black text-sm md:text-base flex items-center gap-2 cursor-pointer shadow transition">
+          <i data-lucide="monitor" class="w-5 h-5 text-[#5EEAD4]"></i>
+          <span id="mode-toggle-label">切換為：團體大螢幕投影模式 (36pt–48pt)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-8">
+    <!-- Hero 任務簡介區 -->
+    <section class="glass-card rounded-3xl p-6 md:p-9 text-center space-y-4">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#DDF1F3] border border-[#8CC6CC] text-[#14535B] font-black text-base">
+        <i data-lucide="compass" class="w-5 h-5"></i>
+        <span>15 分鐘三關行前暖身任務</span>
+      </div>
+      <h1 id="hero-title" class="proj-title text-3xl md:text-4xl font-black text-[#132529] leading-tight">
+        載入活動主題中…
+      </h1>
+      <p id="hero-subtitle" class="proj-body text-lg md:text-xl font-bold text-[#2B4A50] max-w-3xl mx-auto"></p>
+
+      <!-- 進度條 -->
+      <div class="max-w-2xl mx-auto pt-2 space-y-2">
+        <div class="flex justify-between text-sm font-black text-[#0F766E]">
+          <span>關卡 1：情報解鎖（3分）</span>
+          <span>關卡 2：預算安全（5分）</span>
+          <span>關卡 3：誓師報名（4分）</span>
+        </div>
+        <div class="w-full h-3.5 rounded-full bg-[#DCECEE] overflow-hidden border border-[#A6D3D8]">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-[#0D9488] to-[#D97706] transition-all duration-500" style="width: 15%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================
+         關卡 1（3 分鐘）：任務情報解鎖
+         ===================================== -->
+    <section id="stage-1" class="glass-card rounded-3xl p-6 md:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-black text-base mb-1">關卡 1｜約 3 分鐘</span>
+          <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🔍 任務情報解鎖（答對翻牌揭曉！）</h2>
+        </div>
+        <span class="px-4 py-1.5 rounded-xl bg-white border-2 border-[#68B0B8] font-black text-lg text-[#0F766E]">
+          已解鎖：<span id="stage1-count">0</span> / 3
+        </span>
+      </div>
+
+      <div id="stage1-questions" class="space-y-5"></div>
+    </section>
+
+    <!-- =====================================
+         關卡 2（5 分鐘）：行前預算與安全大挑戰
+         ===================================== -->
+    <section id="stage-2" class="glass-card rounded-3xl p-6 md:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] font-black text-base mb-1">關卡 2｜約 5 分鐘</span>
+          <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🛡️ 行前預算與安全大挑戰</h2>
+        </div>
+        <span class="px-4 py-1.5 rounded-xl bg-white border-2 border-[#D97706] font-black text-lg text-[#92400E]">
+          挑戰完成：<span id="stage2-count">0</span> / 2
+        </span>
+      </div>
+
+      <div id="stage2-challenges" class="space-y-5"></div>
+    </section>
+
+    <!-- =====================================
+         關卡 3（4 分鐘）：勇氣誓師與電子報名
+         ===================================== -->
+    <section id="stage-3" class="glass-card rounded-3xl p-6 md:p-8 space-y-6">
+      <div>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-[#CCFBF1] text-[#115E59] font-black text-base mb-1">關卡 3｜約 4 分鐘</span>
+        <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🏅 勇氣誓師與電子報名</h2>
+        <p class="proj-body text-lg text-[#25383C] mt-1">
+          選一個這次外出最想挑戰的小目標，留下你的姓名或代號，就能領取專屬探險通行證並即時加入探險隊！
+        </p>
+      </div>
+
+      <form id="register-form" class="space-y-5">
+        <div>
+          <p class="proj-body font-black text-[#132529] mb-2.5">1. 請勾選一個「本次活動最想挑戰的小目標」：</p>
+          <div id="goal-options" class="grid grid-cols-1 gap-3"></div>
+        </div>
+
+        <div>
+          <label for="member-name-input" class="proj-body block font-black text-[#132529] mb-2">
+            2. 請輸入你的姓名或代號（僅供名單顯示，免填身分證）：
+          </label>
+          <input
+            id="member-name-input"
+            type="text"
+            required
+            maxlength="24"
+            placeholder="例如：阿明、小美、Jason"
+            class="proj-body w-full rounded-2xl border-2 border-[#68B0B8] bg-white px-4 py-3.5 text-xl font-bold focus:border-[#0D9488] outline-none" />
+        </div>
+
+        <button id="submit-reg-btn" type="submit" class="proj-btn w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="ticket" class="w-6 h-6"></i>
+          <span>領取專屬探險通行證並報名</span>
+        </button>
+      </form>
+
+      <!-- 專屬探險通行證卡片（報名成功後顯示） -->
+      <div id="pass-card" class="hidden reveal-anim rounded-3xl p-6 bg-gradient-to-br from-[#14474E] to-[#0B2A2E] text-white border-4 border-[#DFC48D] shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/20 pb-3">
+          <span class="px-3 py-1 rounded-full bg-[#C9A86A] text-[#132529] font-black text-sm">VIP 探險通行證</span>
+          <span id="pass-act-id" class="font-mono text-sm text-[#99F6E4]"></span>
+        </div>
+        <h3 id="pass-member-title" class="proj-heading text-2xl md:text-3xl font-black text-[#FEF3C7]"></h3>
+        <p id="pass-event-info" class="proj-body text-base md:text-lg text-[#E4F2F3]"></p>
+        <div class="p-3.5 rounded-2xl bg-white/10 border border-white/20">
+          <p class="text-sm font-bold text-[#FDE68A]">🎯 我的本次挑戰小目標：</p>
+          <p id="pass-goal-text" class="proj-body text-lg font-black text-white mt-1"></p>
+        </div>
+        <p id="pass-sync-msg" class="text-sm font-bold text-[#99F6E4]"></p>
+      </div>
+
+      <!-- 即時同儕探險隊名單 -->
+      <div class="rounded-2xl bg-[#F2F9FA] border-2 border-[#9CCED3] p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="proj-body text-xl font-black text-[#132529] flex items-center gap-2">
+            <i data-lucide="users" class="w-5 h-5 text-[#0F766E]"></i>
+            <span>已加入探險隊的夥伴名單（即時更新）</span>
+          </h3>
+          <button id="refresh-roster-btn" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-[#88C2C8] text-sm font-bold text-[#14535B] cursor-pointer">
+            🔄 重新整理名單
+          </button>
+        </div>
+        <div id="roster-list" class="flex flex-wrap gap-2.5">
+          <span class="text-base text-[#4A686E] font-medium">目前尚無夥伴報名，歡迎搶頭香！</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SETTINGS_KEY = "ot_system_settings_v1";
+    const CACHE_KEY = "ot_activities_cache_v1";
+    const LOCAL_REG_KEY = "ot_local_registrations_v1";
+
+    let settings = {};
+    try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch (e) {}
+
+    let activity = null;
+    let stage1Unlocked = new Set();
+    let stage2Solved = new Set();
+    let totalQuizScore = 0;
+    let isProjectorMode = false;
+
+    // 輕量音效
+    function playChime(ok = true) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        const freqs = ok ? [523.25, 659.25, 783.99] : [300, 240];
+        const now = ctx.currentTime;
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, now + i * 0.08);
+          g.gain.setValueAtTime(0.12, now + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.16);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.18);
+        });
+      } catch (e) {}
+    }
+
+    function getFallbackActivity() {
+      return {
+        Activity_ID: "ACT-1151220-DEMO",
+        Date: "115年12月20日",
+        Time: "13:00-16:30",
+        Title: "台南三井 Outlet 社區適應外出",
+        Location: "MITSUI OUTLET PARK 台南",
+        Cost_Info: "午餐自理、車資愛心卡",
+        Transport: "大台南公車 / 臺鐵沙崙線",
+        Registrations: [],
+        AI_JSON: {
+          game: {
+            highlights: {
+              date: "115年12月20日（日）",
+              meetingTime: "13:00",
+              location: "MITSUI OUTLET PARK 台南",
+              feature: "跟著職能治療師與夥伴搭乘大眾運輸前往社區商場，練習預算規劃與自在社交互動！"
+            },
+            stage1Quiz: [
+              {
+                q: "本次「台南三井 Outlet 社區適應外出」預定在哪一天出發呢？",
+                options: ["115年12月20日（日）13:00-16:30", "凌晨 03:00 夜襲海邊", "明年愚人節"],
+                answerIdx: 0,
+                revealTitle: "📅 出發日期與時間",
+                revealText: "115年12月20日（日）13:00-16:30，請提前 15 分鐘於門診大廳集合！"
+              },
+              {
+                q: "這次要搭乘什麼交通工具前往哪個地點？",
+                options: ["騎雙人腳踏車去墾丁", "搭乘大台南公車／臺鐵沙崙線前往台南三井 Outlet", "坐潛水艇去澎湖"],
+                answerIdx: 1,
+                revealTitle: "🚌 交通方式與地點",
+                revealText: "搭乘大台南公車／臺鐵沙崙線前往「MITSUI OUTLET PARK 台南」！"
+              },
+              {
+                q: "這次外出建議隨身準備什麼？",
+                options: ["愛心卡、適量零用金（300-500元）、健保卡與開水", "帶十公斤啞鈴去散步", "什麼證件都不帶"],
+                answerIdx: 0,
+                revealTitle: "🎒 行前亮點與準備",
+                revealText: "費用為「午餐自理、車資愛心卡」，輕便裝備帶齊就能安心探索！"
+              }
+            ],
+            stage2Challenges: [
+              {
+                title: "情境挑戰 1：車資與零用金預算模擬",
+                scenario: "如果午餐加上飲料預計花費約 250 元，並使用愛心卡搭車，出門前怎麼準備最適合？",
+                options: [
+                  { text: "先確認愛心卡餘額足夠，並帶 300–500 元零用金放好", isCorrect: true, feedback: "太聰明了！保留一點備用零錢，輕鬆消費沒壓力。" },
+                  { text: "帶五千元大鈔出門才氣派", isCorrect: false, feedback: "帶太多現金容易遺失，帶適量預算最安全喔！" },
+                  { text: "不帶愛心卡也不帶錢", isCorrect: false, feedback: "出門前先檢查愛心卡與零錢，心情會更踏實！" }
+                ]
+              },
+              {
+                title: "情境挑戰 2：外出安全與如廁應變",
+                scenario: "逛到一半突然想上廁所或覺得有點頭暈累了，該怎麼做？",
+                options: [
+                  { text: "自己默默跑不見，不跟任何人說", isCorrect: false, feedback: "千萬別擅自離隊喔！大家會找不到你。" },
+                  { text: "馬上告訴治療師或工作人員，請夥伴稍等或陪同休息", isCorrect: true, feedback: "100 分！主動告知工作人員就能獲得即時照顧與安全陪伴。" },
+                  { text: "一直忍耐到活動結束", isCorrect: false, feedback: "不要硬撐，隨時說出來就能一起找椅子坐下喝水！" }
+                ]
+              }
+            ],
+            stage3Goals: [
+              "練習自己看樓層圖與指標，順利找到想逛的區域",
+              "在預算內完成一次自己挑選的餐點或小物消費",
+              "主動跟夥伴聊天互動，並適時補充水分照顧體力"
+            ]
+          }
+        }
+      };
+    }
+
+    async function loadActivity() {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = params.get("id");
+
+      let cache = [];
+      try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]"); } catch (e) {}
+
+      if (settings.gasUrl) {
+        try {
+          const sep = settings.gasUrl.includes("?") ? "&" : "?";
+          const url = targetId
+            ? `${settings.gasUrl}${sep}action=get&id=${encodeURIComponent(targetId)}`
+            : `${settings.gasUrl}${sep}action=list`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.ok) {
+            activity = targetId ? data.activity : (data.activities?.[0] || null);
+          }
+        } catch (err) {
+          console.warn("GAS fetch failed, fallback to local cache:", err);
+        }
+      }
+
+      if (!activity && cache.length > 0) {
+        activity = targetId ? (cache.find((a) => a.Activity_ID === targetId) || cache[0]) : cache[0];
+      }
+
+      if (!activity) {
+        activity = getFallbackActivity();
+      }
+
+      renderPage();
+    }
+
+    function updateProgressBar() {
+      const totalSteps = 6; // 3 quiz + 2 challenges + 1 registration
+      const done = stage1Unlocked.size + stage2Solved.size;
+      const pct = Math.min(100, Math.max(15, Math.round((done / totalSteps) * 100)));
+      document.getElementById("progress-bar").style.width = pct + "%";
+    }
+
+    function renderPage() {
+      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
+      document.getElementById("header-act-id").textContent = `活動編號：${activity.Activity_ID}`;
+      document.getElementById("hero-title").textContent = activity.Title || "職能治療外出探索";
+      document.getElementById("hero-subtitle").textContent =
+        g.highlights?.feature || `${activity.Date} ${activity.Time}｜${activity.Location}`;
+
+      // 關卡 1
+      const s1Wrap = document.getElementById("stage1-questions");
+      s1Wrap.innerHTML = (g.stage1Quiz || [])
+        .map(
+          (item, qIdx) => `
+          <div id="s1-card-${qIdx}" class="rounded-2xl bg-white/95 border-2 border-[#B4DADF] p-5 space-y-3">
+            <p class="proj-body text-xl font-black text-[#132529]">Q${qIdx + 1}. ${item.q}</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              ${(item.options || [])
+                .map(
+                  (opt, oIdx) => `
+                  <button type="button" onclick="answerStage1(${qIdx}, ${oIdx})" id="s1-${qIdx}-opt-${oIdx}" class="proj-btn text-left p-4 rounded-2xl bg-[#F7FBFC] hover:bg-[#E4F2F3] border-2 border-[#88C2C8] font-bold text-base text-[#132529] cursor-pointer transition">
+                    ${opt}
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+            <div id="s1-reveal-${qIdx}" class="hidden reveal-anim rounded-2xl bg-gradient-to-r from-[#DDF4F1] to-[#E4F2F3] border-2 border-[#0D9488] p-4 space-y-1">
+              <p class="proj-body font-black text-[#0F524C] text-lg">${item.revealTitle}</p>
+              <p class="proj-body text-base text-[#132529] font-bold">${item.revealText}</p>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      // 關卡 2
+      const s2Wrap = document.getElementById("stage2-challenges");
+      s2Wrap.innerHTML = (g.stage2Challenges || [])
+        .map(
+          (ch, cIdx) => `
+          <div class="rounded-2xl bg-white/95 border-2 border-[#E3C996] p-5 space-y-3">
+            <p class="text-base font-black text-[#92400E]">${ch.title}</p>
+            <p class="proj-body text-xl font-bold text-[#132529]">${ch.scenario}</p>
+            <div class="space-y-2.5">
+              ${(ch.options || [])
+                .map(
+                  (opt, oIdx) => `
+                  <button type="button" onclick="answerStage2(${cIdx}, ${oIdx})" id="s2-${cIdx}-opt-${oIdx}" class="proj-btn w-full text-left p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-bold text-base text-[#132529] cursor-pointer transition">
+                    ${opt.text}
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+            <div id="s2-fb-${cIdx}" class="hidden reveal-anim rounded-2xl p-4 font-bold text-base"></div>
+          </div>
+        `
+        )
+        .join("");
+
+      // 關卡 3：目標選項
+      const goalsWrap = document.getElementById("goal-options");
+      goalsWrap.innerHTML = (g.stage3Goals || [])
+        .map(
+          (goal, idx) => `
+          <label class="flex items-center gap-3 p-4 rounded-2xl bg-white border-2 border-[#9CCED3] hover:border-[#0D9488] cursor-pointer transition">
+            <input type="radio" name="goal-choice" value="${goal}" ${idx === 0 ? "checked" : ""} class="w-6 h-6 accent-[#0F766E] cursor-pointer shrink-0" />
+            <span class="proj-body text-lg font-bold text-[#132529]">${goal}</span>
+          </label>
+        `
+        )
+        .join("");
+
+      renderRoster(mergeLocalRegistrations(activity.Registrations || []));
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.answerStage1 = function (qIdx, oIdx) {
+      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
+      const item = g.stage1Quiz[qIdx];
+      const btn = document.getElementById(`s1-${qIdx}-opt-${oIdx}`);
+      const reveal = document.getElementById(`s1-reveal-${qIdx}`);
+
+      if (oIdx === item.answerIdx) {
+        playChime(true);
+        btn.className = "proj-btn text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base cursor-pointer";
+        reveal.classList.remove("hidden");
+        if (!stage1Unlocked.has(qIdx)) {
+          stage1Unlocked.add(qIdx);
+          totalQuizScore++;
+          document.getElementById("stage1-count").textContent = stage1Unlocked.size;
+          updateProgressBar();
+        }
+      } else {
+        playChime(false);
+        btn.className = "proj-btn text-left p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#F87171] font-bold text-base cursor-pointer";
+      }
+    };
+
+    window.answerStage2 = function (cIdx, oIdx) {
+      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
+      const ch = g.stage2Challenges[cIdx];
+      const opt = ch.options[oIdx];
+      const btn = document.getElementById(`s2-${cIdx}-opt-${oIdx}`);
+      const fb = document.getElementById(`s2-fb-${cIdx}`);
+      fb.classList.remove("hidden");
+
+      if (opt.isCorrect) {
+        playChime(true);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base cursor-pointer";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#DDF4F1] text-[#0F524C] border-2 border-[#0D9488]";
+        fb.textContent = "🎉 " + opt.feedback;
+        if (!stage2Solved.has(cIdx)) {
+          stage2Solved.add(cIdx);
+          totalQuizScore++;
+          document.getElementById("stage2-count").textContent = stage2Solved.size;
+          updateProgressBar();
+        }
+      } else {
+        playChime(false);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#F87171] font-bold text-base cursor-pointer";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#FEF3C7] text-[#92400E] border-2 border-[#F59E0B]";
+        fb.textContent = "💡 " + opt.feedback;
+      }
+    };
+
+    function mergeLocalRegistrations(remoteRegs) {
+      let localMap = {};
+      try { localMap = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || "{}"); } catch (e) {}
+      const localList = localMap[activity.Activity_ID] || [];
+      const seen = new Set(remoteRegs.map((r) => `${r.memberName}|${r.goalSelected}`));
+      const combined = [...remoteRegs];
+      localList.forEach((lr) => {
+        const key = `${lr.memberName}|${lr.goalSelected}`;
+        if (!seen.has(key)) combined.push(lr);
+      });
+      return combined;
+    }
+
+    function renderRoster(list) {
+      const el = document.getElementById("roster-list");
+      if (!list || list.length === 0) {
+        el.innerHTML = `<span class="text-base text-[#4A686E] font-medium">目前尚無夥伴報名，歡迎搶頭香！</span>`;
+        return;
+      }
+      el.innerHTML = list
+        .map(
+          (r) => `
+          <div class="px-4 py-2 rounded-2xl bg-white border-2 border-[#7AB8BF] shadow-sm flex items-center gap-2">
+            <span class="text-lg">🏅</span>
+            <div>
+              <p class="font-black text-base text-[#132529] leading-tight">${r.memberName}</p>
+              <p class="text-xs font-bold text-[#0F766E]">${r.goalSelected ? "目標：" + r.goalSelected.slice(0, 14) + "…" : "已加入探險"}</p>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const memberName = document.getElementById("member-name-input").value.trim();
+      const goalEl = document.querySelector("input[name='goal-choice']:checked");
+      const goalSelected = goalEl ? goalEl.value : "";
+      if (!memberName) return;
+
+      const btn = document.getElementById("submit-reg-btn");
+      btn.disabled = true;
+
+      // 儲存至本機名單備援
+      let localMap = {};
+      try { localMap = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || "{}"); } catch (err) {}
+      if (!localMap[activity.Activity_ID]) localMap[activity.Activity_ID] = [];
+      const newEntry = {
+        timestamp: new Date().toISOString(),
+        memberName,
+        goalSelected,
+        quizScore: totalQuizScore,
+        source: isProjectorMode ? "projector" : "mobile"
+      };
+      localMap[activity.Activity_ID].push(newEntry);
+      localStorage.setItem(LOCAL_REG_KEY, JSON.stringify(localMap));
+
+      let syncMsg = "✅ 已儲存本機通行證（若要跨裝置同步至試算表，請於主控台設定 GAS URL）";
+      if (settings.gasUrl) {
+        try {
+          const res = await fetch(settings.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "registerMember",
+              Activity_ID: activity.Activity_ID,
+              Member_Name: memberName,
+              Goal_Selected: goalSelected,
+              Quiz_Score: totalQuizScore,
+              Source: isProjectorMode ? "大螢幕投影現場" : "手機掃碼"
+            })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            syncMsg = `✅ 已即時寫入 Google 試算表名單（目前共 ${data.registrationCount} 位夥伴）`;
+            renderRoster(data.registrations || []);
+          }
+        } catch (err) {
+          syncMsg = "⚠️ 雲端連線異常，已先在本機保留您的通行證紀錄";
+          renderRoster(mergeLocalRegistrations(activity.Registrations || []));
+        }
+      } else {
+        renderRoster(mergeLocalRegistrations(activity.Registrations || []));
+      }
+
+      playChime(true);
+      document.getElementById("progress-bar").style.width = "100%";
+      document.getElementById("pass-act-id").textContent = activity.Activity_ID;
+      document.getElementById("pass-member-title").textContent = `🎉 歡迎「${memberName}」加入探險隊！`;
+      document.getElementById("pass-event-info").textContent = `${activity.Title}｜${activity.Date} ${activity.Time}｜${activity.Location}`;
+      document.getElementById("pass-goal-text").textContent = goalSelected;
+      document.getElementById("pass-sync-msg").textContent = syncMsg;
+      document.getElementById("pass-card").classList.remove("hidden");
+      document.getElementById("member-name-input").value = "";
+      btn.disabled = false;
+    });
+
+    document.getElementById("refresh-roster-btn").addEventListener("click", loadActivity);
+
+    // 投影模式 vs 手機模式切換
+    document.getElementById("mode-toggle-btn").addEventListener("click", () => {
+      isProjectorMode = !isProjectorMode;
+      document.body.classList.toggle("projector-mode", isProjectorMode);
+      document.getElementById("mode-toggle-label").textContent = isProjectorMode
+        ? "切換回：個人手機掃碼模式"
+        : "切換為：團體大螢幕投影模式 (36pt–48pt)";
+    });
+
+    loadActivity();
+  </script>
+</body>
+</html>
