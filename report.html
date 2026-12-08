@@ -352,6 +352,62 @@
     document.getElementById("activity-select").addEventListener("change", (e) => selectActivity(e.target.value));
     document.getElementById("reload-activities-btn").addEventListener("click", loadActivities);
 
+    const PREFERRED_GEMINI_MODELS = [
+      "gemini-4-hydrogen",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite"
+    ];
+
+    function pickBestGeminiModel(modelIds) {
+      if (!Array.isArray(modelIds) || modelIds.length === 0) return "";
+      const isLegacyOrNonText = (id) =>
+        /embedding|aqa|imagen|veo|tts|native-audio|robotics|computer-use|gemini-1\.|gemini-2\.0|gemini-2\.5/i.test(id);
+      const modernText = modelIds.filter((id) => /^gemini-/i.test(id) && !isLegacyOrNonText(id));
+      const pool = modernText.length > 0 ? modernText : modelIds.filter((id) => /^gemini-/i.test(id));
+
+      for (const pref of PREFERRED_GEMINI_MODELS) {
+        const exact = pool.find((id) => id === pref);
+        if (exact) return exact;
+        const prefixed = pool.find((id) => id.startsWith(pref + "-"));
+        if (prefixed) return prefixed;
+      }
+
+      const extractVer = (id) => {
+        const m = id.match(/gemini-(\d+(?:\.\d+)?)/i);
+        return m ? parseFloat(m[1]) : 0;
+      };
+      const hydrogenOrFlash = pool
+        .filter((id) => /hydrogen|flash/i.test(id))
+        .sort((a, b) => {
+          const va = extractVer(a);
+          const vb = extractVer(b);
+          if (vb !== va) return vb - va;
+          return (/hydrogen/i.test(b) ? 1 : 0) - (/hydrogen/i.test(a) ? 1 : 0);
+        });
+      return hydrogenOrFlash[0] || pool[0] || modelIds[0];
+    }
+
+    async function resolveActiveGeminiModel() {
+      const mode = settings.geminiModel || "auto";
+      if (mode !== "auto") return mode;
+      if (settings.resolvedGeminiModel) return settings.resolvedGeminiModel;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(settings.geminiKey)}`);
+      if (!res.ok) throw new Error(`無法取得可用模型清單 (${res.status})`);
+      const data = await res.json();
+      const ids = (data.models || [])
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+        .map((m) => String(m.name || "").replace(/^models\//, ""))
+        .filter(Boolean);
+      if (ids.length === 0) throw new Error("帳號查無可用 generateContent 模型");
+      const best = pickBestGeminiModel(ids);
+      settings.resolvedGeminiModel = best;
+      settings.availableGeminiModels = ids;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      return best;
+    }
+
     // AI 一鍵潤飾為去汙名化專業成果文案
     document.getElementById("ai-polish-btn").addEventListener("click", async () => {
       const btn = document.getElementById("ai-polish-btn");
@@ -369,8 +425,11 @@
       }
 
       btn.disabled = true;
-      statusEl.textContent = "⏳ 正在呼叫 Gemini 潤飾去汙名化專業成果文案…";
+      statusEl.textContent = "⏳ 正在自動偵測最佳 Gemini 模型並潤飾去汙名化專業成果文案…";
       try {
+        const modelId = await resolveActiveGeminiModel();
+        statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）潤飾文案…`;
+
         const prompt = `你是奇美醫學中心精神醫學部職能治療師，請將以下活動資料改寫為一段約 180–250 字、專業、溫暖、完全去識別化（絕對不可出現任何個人姓名或病歷標籤）且具精神疾病去汙名化與復元視角的正式成果報表摘要（純繁體中文文字，不要 markdown 符號）：
 - 活動名稱：${selectedActivity.Title}
 - 日期時間：${selectedActivity.Date} ${selectedActivity.Time}
@@ -381,20 +440,24 @@
 - 治療師亮點筆記：${notes}`;
 
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.geminiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
           }
         );
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText.slice(0, 100)}`);
+        }
         const data = await res.json();
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!text) throw new Error("Gemini 未回傳內容");
         summaryEl.value = text.trim();
-        statusEl.textContent = "✅ AI 已完成去汙名化專業成果文案潤飾！";
+        statusEl.textContent = `✅ AI 已完成去汙名化專業成果文案潤飾！（模型：${modelId}）`;
       } catch (err) {
-        summaryEl.textContent = buildDefaultSummary(selectedActivity);
+        summaryEl.value = buildDefaultSummary(selectedActivity);
         statusEl.textContent = `⚠️ AI 潤飾失敗（${err.message}），已切換為標準去識別化範本。`;
       } finally {
         btn.disabled = false;

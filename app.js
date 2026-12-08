@@ -9,11 +9,21 @@ const CHECKLIST_KEY = "ot_checklist_state_v1";
 
 const DEFAULT_SETTINGS = {
   geminiKey: "",
+  geminiModel: "auto",
+  resolvedGeminiModel: "",
+  availableGeminiModels: [],
   gasUrl: "",
   webhookUrl: "https://unshaken-plentiful-such.ngrok-free.dev/",
   webhookFallbackUrl: "http://127.0.0.1:8080/",
   docxFont: "標楷體"
 };
+
+const PREFERRED_GEMINI_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite"
+];
 
 const MATRIX_DIMENSIONS = [
   "主動性",
@@ -158,7 +168,7 @@ function renderChecklist(activityId, dateStr) {
 }
 
 // ============================================================================
-// 3. 預設智慧臨床範本與 Gemini API (gemini-2.5-flash) 生成
+// 3. 預設智慧臨床範本與 Gemini API（自動選模）生成
 // ============================================================================
 function readFormInputs() {
   return {
@@ -325,7 +335,111 @@ function buildSmartTemplate(input) {
   };
 }
 
+// ============================================================================
+// 3-B. Gemini 模型自動偵測與智慧選模 (Auto-Model Discovery)
+// ============================================================================
+function pickBestGeminiModel(modelIds) {
+  if (!Array.isArray(modelIds) || modelIds.length === 0) return "";
+
+  const isLegacyOrNonText = (id) =>
+    /embedding|aqa|imagen|veo|tts|native-audio|robotics|computer-use|gemini-1\.|gemini-2\.0|gemini-2\.5/i.test(id);
+
+  const modernTextModels = modelIds.filter((id) => /^gemini-/i.test(id) && !isLegacyOrNonText(id));
+  const pool = modernTextModels.length > 0 ? modernTextModels : modelIds.filter((id) => /^gemini-/i.test(id));
+
+  // 1. 依優先順序尋找：gemini-4-hydrogen -> 3.8-flash -> 3.6-flash -> 3.5-flash-lite
+  for (const pref of PREFERRED_GEMINI_MODELS) {
+    const exact = pool.find((id) => id === pref);
+    if (exact) return exact;
+    const prefixed = pool.find((id) => id.startsWith(pref + "-"));
+    if (prefixed) return prefixed;
+  }
+
+  // 2. 若無精確命中，優先挑選列表中最新的 hydrogen 或 flash 系列
+  const extractVer = (id) => {
+    const m = id.match(/gemini-(\d+(?:\.\d+)?)/i);
+    return m ? parseFloat(m[1]) : 0;
+  };
+  const hydrogenOrFlash = pool
+    .filter((id) => /hydrogen|flash/i.test(id))
+    .sort((a, b) => {
+      const va = extractVer(a);
+      const vb = extractVer(b);
+      if (vb !== va) return vb - va;
+      const aH = /hydrogen/i.test(a) ? 1 : 0;
+      const bH = /hydrogen/i.test(b) ? 1 : 0;
+      return bH - aH;
+    });
+
+  if (hydrogenOrFlash.length > 0) return hydrogenOrFlash[0];
+  return pool[0] || modelIds[0];
+}
+
+async function discoverGeminiModels(apiKey) {
+  const key = (apiKey || "").trim();
+  if (!key) throw new Error("請先輸入 Gemini API Key");
+
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`無法取得可用模型清單 (${res.status})：${errText.slice(0, 120)}`);
+  }
+
+  const data = await res.json();
+  const ids = (data.models || [])
+    .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+    .map((m) => String(m.name || "").replace(/^models\//, ""))
+    .filter(Boolean);
+
+  if (ids.length === 0) {
+    throw new Error("此 API Key 帳號目前沒有支援 generateContent 的模型");
+  }
+
+  const best = pickBestGeminiModel(ids);
+  return { best, models: ids };
+}
+
+function populateGeminiModelSelect(models, currentSelection, resolvedBest) {
+  const sel = document.getElementById("cfg-gemini-model");
+  if (!sel) return;
+  const uniqueModels = Array.from(new Set([...(models || []), ...PREFERRED_GEMINI_MODELS]));
+  const autoLabel = resolvedBest
+    ? `🤖 自動智慧選模（目前鎖定：${resolvedBest}）`
+    : "🤖 自動智慧選模（gemini-4-hydrogen ➔ 3.8-flash ➔ 3.6-flash ➔ 3.5-flash-lite）";
+
+  sel.innerHTML =
+    `<option value="auto">${autoLabel}</option>` +
+    uniqueModels.map((m) => `<option value="${m}">${m}</option>`).join("");
+
+  sel.value = currentSelection && (currentSelection === "auto" || uniqueModels.includes(currentSelection))
+    ? currentSelection
+    : "auto";
+}
+
+async function resolveActiveGeminiModel(forceRefresh = false) {
+  const mode = settings.geminiModel || "auto";
+  if (mode !== "auto") {
+    return mode;
+  }
+  if (!forceRefresh && settings.resolvedGeminiModel) {
+    return settings.resolvedGeminiModel;
+  }
+  const { best, models } = await discoverGeminiModels(settings.geminiKey);
+  saveSettings({
+    ...settings,
+    availableGeminiModels: models,
+    resolvedGeminiModel: best
+  });
+  return best;
+}
+
 async function generateWithGemini(input) {
+  const modelId = await resolveActiveGeminiModel(false);
+  const statusEl = document.getElementById("generate-status");
+  if (statusEl) {
+    statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）生成五合一臨床企劃…`;
+  }
+
   const dateObj = parseActivityDate(input.date);
   const wd = getWeekdayZh(dateObj);
   const shortLoc = input.location.split("（")[0].split("(")[0].trim();
@@ -432,7 +546,7 @@ async function generateWithGemini(input) {
 }
 請確保 timeline 共有 5 個步驟、stage1Quiz 共有 3 題、stage2Challenges 共有 2 題、stage3Goals 共有 3 個目標。`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
   const res = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -447,7 +561,7 @@ async function generateWithGemini(input) {
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Gemini API 錯誤 (${res.status})：${errText.slice(0, 140)}`);
+    throw new Error(`Gemini API 錯誤 (${modelId} / ${res.status})：${errText.slice(0, 140)}`);
   }
 
   const json = await res.json();
@@ -1407,7 +1521,7 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
   btn.disabled = true;
   btn.classList.add("opacity-70");
   statusEl.textContent = settings.geminiKey
-    ? "⏳ 正在呼叫 Gemini 2.5 Flash 生成五合一臨床企劃與互動遊戲…"
+    ? "⏳ 正在自動偵測最佳 Gemini 模型並生成五合一臨床企劃…"
     : "⏳ 未填寫 Gemini API Key，正在以臨床智慧範本產生五合一企劃…";
 
   try {
@@ -1437,8 +1551,12 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
     renderActivityPreview(newActivity);
     await syncActivityToGAS(newActivity);
 
+    const activeModelLabel = settings.geminiModel && settings.geminiModel !== "auto"
+      ? settings.geminiModel
+      : (settings.resolvedGeminiModel || "自動模型");
+
     statusEl.textContent = settings.geminiKey
-      ? `✅ AI 五合一企劃生成完成！（${activityId}）`
+      ? `✅ AI 五合一企劃生成完成！（${activityId}｜模型：${activeModelLabel}）`
       : `✅ 已生成臨床範本企劃（${activityId}），可至「系統設定」填入 Gemini API Key 啟用全 AI 客製。`;
   } catch (err) {
     console.error(err);
@@ -1517,13 +1635,29 @@ document.getElementById("copy-promo-url-btn").addEventListener("click", async ()
 
 // 系統設定彈窗控制
 const settingsModal = document.getElementById("settings-modal");
+function updateGeminiStatusUI() {
+  const statusEl = document.getElementById("gemini-model-status");
+  if (!statusEl) return;
+  const selVal = document.getElementById("cfg-gemini-model")?.value || settings.geminiModel || "auto";
+  if (selVal !== "auto") {
+    statusEl.textContent = `🔒 目前手動指定模型：${selVal}`;
+  } else if (settings.resolvedGeminiModel) {
+    const count = (settings.availableGeminiModels || []).length;
+    statusEl.textContent = `✅ 自動偵測並鎖定最佳模型：${settings.resolvedGeminiModel}${count ? `（帳號共 ${count} 個可用模型）` : ""}`;
+  } else {
+    statusEl.textContent = "尚未偵測（填入 Key 後按「測試連線／偵測模型」或 AI 生成將自動偵測鎖定）";
+  }
+}
+
 function openSettingsModal() {
   document.getElementById("cfg-gemini-key").value = settings.geminiKey || "";
+  populateGeminiModelSelect(settings.availableGeminiModels, settings.geminiModel, settings.resolvedGeminiModel);
   document.getElementById("cfg-gas-url").value = settings.gasUrl || "";
   document.getElementById("cfg-webhook-url").value = settings.webhookUrl || DEFAULT_SETTINGS.webhookUrl;
   document.getElementById("cfg-webhook-fallback").value = settings.webhookFallbackUrl || DEFAULT_SETTINGS.webhookFallbackUrl;
   document.getElementById("cfg-docx-font").value = settings.docxFont || "標楷體";
   document.getElementById("gas-test-result").textContent = "";
+  updateGeminiStatusUI();
   settingsModal.classList.remove("hidden");
   settingsModal.classList.add("flex");
 }
@@ -1537,9 +1671,52 @@ document.getElementById("open-settings-btn").addEventListener("click", openSetti
 document.getElementById("close-settings-btn").addEventListener("click", closeSettingsModal);
 document.getElementById("cancel-settings-btn").addEventListener("click", closeSettingsModal);
 
-document.getElementById("save-settings-btn").addEventListener("click", () => {
+document.getElementById("cfg-gemini-model").addEventListener("change", updateGeminiStatusUI);
+
+document.getElementById("test-gemini-btn").addEventListener("click", async () => {
+  const key = document.getElementById("cfg-gemini-key").value.trim();
+  const statusEl = document.getElementById("gemini-model-status");
+  if (!key) {
+    statusEl.textContent = "⚠️ 請先填入 Gemini API Key";
+    return;
+  }
+  statusEl.textContent = "⏳ 正在向 Google API 查詢帳號支援 generateContent 的模型清單…";
+  try {
+    const { best, models } = await discoverGeminiModels(key);
+    const chosenMode = document.getElementById("cfg-gemini-model").value || "auto";
+    saveSettings({
+      ...settings,
+      geminiKey: key,
+      availableGeminiModels: models,
+      resolvedGeminiModel: best
+    });
+    populateGeminiModelSelect(models, chosenMode, best);
+    statusEl.textContent = `✅ 連線成功！已自動偵測並鎖定最佳模型：${best}（共發現 ${models.length} 個可用模型）`;
+  } catch (err) {
+    statusEl.textContent = `❌ 偵測失敗：${err.message}`;
+  }
+});
+
+document.getElementById("save-settings-btn").addEventListener("click", async () => {
+  const newKey = document.getElementById("cfg-gemini-key").value.trim();
+  const selectedModel = document.getElementById("cfg-gemini-model").value || "auto";
+  let resolvedBest = settings.resolvedGeminiModel || "";
+  let modelList = settings.availableGeminiModels || [];
+
+  // 若填入新 Key 且尚未偵測過，順手背景偵測鎖定最佳模型
+  if (newKey && newKey !== settings.geminiKey) {
+    try {
+      const discovered = await discoverGeminiModels(newKey);
+      resolvedBest = discovered.best;
+      modelList = discovered.models;
+    } catch (e) {}
+  }
+
   saveSettings({
-    geminiKey: document.getElementById("cfg-gemini-key").value.trim(),
+    geminiKey: newKey,
+    geminiModel: selectedModel,
+    resolvedGeminiModel: resolvedBest,
+    availableGeminiModels: modelList,
     gasUrl: document.getElementById("cfg-gas-url").value.trim(),
     webhookUrl: document.getElementById("cfg-webhook-url").value.trim() || DEFAULT_SETTINGS.webhookUrl,
     webhookFallbackUrl: document.getElementById("cfg-webhook-fallback").value.trim() || DEFAULT_SETTINGS.webhookFallbackUrl,

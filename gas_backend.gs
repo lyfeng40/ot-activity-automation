@@ -4,19 +4,27 @@
  * Google Apps Script (GAS) 中繼資料庫後端程式碼
  * ============================================================================
  *
+ * ⚠️【重要安全防呆：請建立全新獨立專案，切勿覆蓋原有專案！】⚠️
+ * - 請直接前往 https://script.google.com/ 點擊左上角「新專案」建立一個
+ *   「全新的獨立專案（建議命名為：OT_Activity_API）」並貼上此程式碼。
+ * - ⛔ 切勿貼入或覆蓋原本 `ot-portal` 使用的 `OT_API` 專案！
+ * - 本程式已內建 `SpreadsheetApp.openById('1XYGwlBfmeC4EoHv6fdaDdcfQkp-jjmOiUwHAuTRDb0I')`，
+ *   獨立專案依然能直接讀寫同一份 Google 試算表，並僅針對 `OT_Activities` 與
+ *   `OT_Registrations` 兩個分頁進行自動建立與讀寫，完全不影響原有入口網密碼、
+ *   占床率或其他既有分頁功能。
+ *
  * 【部署步驟說明（約 2 分鐘完成）】
- * 1. 開啟您的 Google 試算表：
- *    https://docs.google.com/spreadsheets/d/1XYGwlBfmeC4EoHv6fdaDdcfQkp-jjmOiUwHAuTRDb0I/edit
- * 2. 點選上方選單「擴充功能」➔「Apps Script」。
+ * 1. 前往 https://script.google.com/（確認使用與試算表相同之 Google 帳號登入）。
+ * 2. 點擊左上角「＋新專案」，將專案名稱改為 `OT_Activity_API`。
  * 3. 將本檔案全部程式碼複製貼上，取代原本的 Code.gs 內容並按 Ctrl+S 儲存。
  * 4. 點擊右上角「部署」➔「新增部署」。
  * 5. 類型選擇「網頁應用程式 (Web app)」：
- *    - 說明：OT Activity Automation API
+ *    - 說明：OT_Activity_API（職能治療活動策展專用）
  *    - 執行身分：我 (Me)
  *    - 誰可以存取：所有人 (Anyone)  ← 務必選「所有人」，手機掃碼報名與前端頁面才能讀取
- * 6. 點擊「部署」並完成 Google 帳號權限審查。
+ * 6. 點擊「部署」並完成 Google 帳號權限審查（因為是獨立專案存取試算表，首次會要求授權）。
  * 7. 複製產生的「網頁應用程式網址 (https://script.google.com/macros/s/.../exec)」。
- * 8. 貼入主控台 (index.html) 右上角「系統連線設定」的 GAS Web App URL 欄位即可使用！
+ * 8. 貼入主控台 (index.html) 右上角「系統設定」的 GAS Web App URL 欄位並測試連線即可！
  *
  * ※ 提醒：若日後修改此程式碼，請務必使用「部署」➔「管理部署」➔ 點選編輯並選擇「建立新版本」，
  *   新的設定才會生效。
@@ -26,6 +34,7 @@
 const SPREADSHEET_ID = '1XYGwlBfmeC4EoHv6fdaDdcfQkp-jjmOiUwHAuTRDb0I';
 const SHEET_ACTIVITIES = 'OT_Activities';
 const SHEET_REGISTRATIONS = 'OT_Registrations';
+const ALLOWED_SHEETS = [SHEET_ACTIVITIES, SHEET_REGISTRATIONS];
 
 const HEADERS_ACTIVITIES = [
   'Activity_ID',
@@ -52,23 +61,32 @@ const HEADERS_REGISTRATIONS = [
 ];
 
 /**
- * 取得試算表物件（支援獨立部署或綁定於試算表）
+ * 取得試算表物件（明確綁定試算表 ID，支援獨立 GAS 專案安全讀寫）
  */
 function getSpreadsheet_() {
-  try {
-    return SpreadsheetApp.openById(SPREADSHEET_ID);
-  } catch (err) {
-    const active = SpreadsheetApp.getActiveSpreadsheet();
-    if (active) return active;
-    throw new Error('無法開啟試算表，請確認 SPREADSHEET_ID 是否正確：' + err.message);
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  if (!ss) {
+    throw new Error('無法開啟試算表，請確認 SPREADSHEET_ID 是否正確：' + SPREADSHEET_ID);
+  }
+  return ss;
+}
+
+/**
+ * 安全防呆：確保本 API 僅能操作活動策展專用分頁，絕不觸動原有 ot-portal 分頁
+ */
+function assertAllowedSheet_(sheetName) {
+  if (ALLOWED_SHEETS.indexOf(sheetName) === -1) {
+    throw new Error('安全防呆攔截：禁止存取未授權分頁 (' + sheetName + ')');
   }
 }
 
 /**
- * 自動初始化工作表與表頭
+ * 自動初始化工作表與表頭（僅建立或補齊 OT_Activities 與 OT_Registrations）
  */
 function ensureSheets_() {
   const ss = getSpreadsheet_();
+  assertAllowedSheet_(SHEET_ACTIVITIES);
+  assertAllowedSheet_(SHEET_REGISTRATIONS);
 
   let actSheet = ss.getSheetByName(SHEET_ACTIVITIES);
   if (!actSheet) {
