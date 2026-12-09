@@ -90,6 +90,34 @@
       outline-color: #0D9488;
     }
 
+    /* 企劃書與同意書點項獨立分段＋首行凸排對齊 */
+    .hanging-list p {
+      margin: 0 0 3px 0;
+      padding-left: 1.5em;
+      text-indent: -1.5em;
+    }
+
+    .hanging-list p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 滿意度問卷含自訂題目時的自動緊湊排版（維持雙面 2 頁 A4） */
+    #sheet-survey-p1.survey-compact {
+      font-size: 13.5pt !important;
+      line-height: 1.28 !important;
+    }
+
+    #sheet-survey-p1.survey-compact th,
+    #sheet-survey-p1.survey-compact td {
+      padding: 2.5px 5px;
+    }
+
+    #sheet-survey-p1 .survey-box,
+    #survey-open-questions > div {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
     .sheet-viewport {
       overflow-x: auto;
       padding: 12px 4px;
@@ -488,7 +516,7 @@
               <tbody>
                 <tr>
                   <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">活動<br/>目的</td>
-                  <td contenteditable="true" data-bind="plan.purpose" style="vertical-align:top;"></td>
+                  <td contenteditable="true" data-bind="plan.purpose" class="hanging-list" style="vertical-align:top; padding:6px 8px; line-height:1.38;"></td>
                 </tr>
                 <tr>
                   <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">參與<br/>要求</td>
@@ -500,7 +528,7 @@
                 </tr>
                 <tr>
                   <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">進行<br/>方式</td>
-                  <td contenteditable="true" data-bind="plan.method" style="vertical-align:top;"></td>
+                  <td contenteditable="true" data-bind="plan.method" class="hanging-list" style="vertical-align:top; padding:6px 8px; line-height:1.38;"></td>
                 </tr>
                 <tr>
                   <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">活動<br/>流程</td>
@@ -688,7 +716,7 @@
           <article class="a4-sheet" id="sheet-consent-p2" style="font-size:14pt; line-height:1.34;">
             <div>
               <p id="consent-notices-heading" style="font-weight:bold; font-size:15pt; margin:0 0 6px 0;">【外出活動安全與注意事項（請詳閱）】</p>
-              <div id="consent-notices-list" style="display:flex; flex-direction:column; gap:4px; font-size:13.5pt; line-height:1.35;"></div>
+              <div id="consent-notices-list" class="hanging-list" style="display:flex; flex-direction:column; gap:3px; font-size:13.5pt; line-height:1.5;"></div>
             </div>
 
             <div style="text-align:center; font-weight:bold; letter-spacing:1px; margin:12px 0 8px 0; font-size:14pt;">
@@ -792,12 +820,10 @@
               </button>
             </div>
             <div id="survey-open-questions" style="display:flex; flex-direction:column; gap:8px; font-size:13.5pt;"></div>
-          </article>
 
-          <!-- 第 2 頁（背面） -->
-          <article class="a4-sheet" id="sheet-survey-p2" style="font-size:14pt; line-height:1.42;">
-            <p style="font-weight:bold; margin:0 0 6px 0;">七、疾病復元助益與整體滿意度表（請勾選 ✓）：</p>
-            <table style="font-size:13pt; margin-bottom:14px;">
+            <!-- 第七大題直接緊接在開放問答後方自然接續排版（不強制分頁，避免空白半頁與跨成 3 頁） -->
+            <p style="font-weight:bold; margin:12px 0 6px 0;">七、疾病復元助益與整體滿意度表（請勾選 ✓）：</p>
+            <table style="font-size:13pt; margin-bottom:12px;">
               <colgroup>
                 <col style="width:50%;" />
                 <col style="width:10%;" />
@@ -819,18 +845,18 @@
               <tbody id="survey-satisfaction-body"></tbody>
             </table>
 
-            <div style="border:1px solid #000; padding:10px 12px; margin-bottom:14px;">
+            <div class="survey-box" style="border:1px solid #000; padding:10px 12px; margin-bottom:12px;">
               <p style="margin:0 0 8px 0; font-weight:bold;">
                 針對本次活動可調整的地方或其他建議，以提供活動修正參考：
               </p>
-              <p style="margin:0; line-height:1.9;">
+              <p style="margin:0; line-height:1.85;">
                 □沒有　□有，建議及感想：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
                 ＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿
               </p>
             </div>
 
             <!-- 可編輯／可刪除的未來節慶許願池區塊 -->
-            <div id="survey-festival-box" style="border:1px solid #000; padding:10px 12px; margin-bottom:14px; position:relative;">
+            <div id="survey-festival-box" class="survey-box" style="border:1px solid #000; padding:10px 12px; margin-bottom:12px; position:relative;">
               <div class="no-print" style="display:flex; justify-content:flex-end; gap:6px; margin-bottom:4px; font-family:sans-serif;">
                 <button id="edit-festival-btn" type="button" class="px-2.5 py-0.5 rounded bg-[#E4F2F3] text-[#14535B] text-xs font-bold cursor-pointer">✏️ 快速修改節慶名稱</button>
                 <button id="toggle-festival-btn" type="button" class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">🗑️ 刪除此題</button>
@@ -839,7 +865,7 @@
                 <p style="margin:0 0 8px 0; font-weight:bold;" contenteditable="true" data-bind="survey.festivalPrompt">
                   設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：
                 </p>
-                <div contenteditable="true" data-bind="survey.festivalItems" style="line-height:1.9;">
+                <div contenteditable="true" data-bind="survey.festivalItems" style="line-height:1.85;">
                   • 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
                   • 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
                   • 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿
@@ -852,7 +878,7 @@
               </button>
             </div>
 
-            <p style="text-align:center; font-size:16pt; font-weight:bold; margin:16px 0 0 0;">
+            <p style="text-align:center; font-size:16pt; font-weight:bold; margin:14px 0 0 0;">
               ~ 感謝您的參與 ~
             </p>
           </article>

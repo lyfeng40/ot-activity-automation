@@ -817,10 +817,39 @@ function renderConsentNotices(ai) {
     .join("");
 }
 
+function escapeHtmlText(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function splitNumberedListLines(text) {
+  let raw = String(text || "").trim();
+  if (!raw) return [];
+  raw = raw.replace(/([^\n\d])(?=(?:[2-9]|1[0-9])\.(?!\d)\s*)/g, "$1\n");
+  return raw.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+}
+
+function renderNumberedListIntoCell(el, text) {
+  const lines = splitNumberedListLines(text);
+  if (lines.length === 0) {
+    el.innerHTML = "<p></p>";
+    return;
+  }
+  el.innerHTML = lines.map((line) => `<p>${escapeHtmlText(line)}</p>`).join("");
+}
+
 function renderSurveyOpenQuestions() {
   const openWrap = document.getElementById("survey-open-questions");
   const openQs = normalizeOpenQuestions(currentActivity.AI_JSON.survey?.openQuestions || []);
   currentActivity.AI_JSON.survey.openQuestions = openQs;
+
+  const surveySheet = document.getElementById("sheet-survey-p1");
+  if (surveySheet) {
+    surveySheet.classList.toggle("survey-compact", openQs.length > 5);
+  }
 
   openWrap.innerHTML = openQs
     .map((q, idx) => {
@@ -894,7 +923,11 @@ function renderActivityPreview(activityObj) {
     const key = el.getAttribute("data-bind");
     const val = getNestedValue(ai, key);
     if (val !== undefined && val !== "") {
-      el.innerText = String(val);
+      if (key === "plan.purpose" || key === "plan.method") {
+        renderNumberedListIntoCell(el, String(val));
+      } else {
+        el.innerText = String(val);
+      }
     }
   });
 
@@ -1020,7 +1053,11 @@ function harvestDomEdits() {
 
   document.querySelectorAll("[data-bind]").forEach((el) => {
     const key = el.getAttribute("data-bind");
-    setNestedValue(ai, key, el.innerText.trim());
+    const rawVal = el.innerText.trim();
+    const cleanedVal = (key === "plan.purpose" || key === "plan.method")
+      ? splitNumberedListLines(rawVal).join("\n")
+      : rawVal;
+    setNestedValue(ai, key, cleanedVal);
   });
 
   document.querySelectorAll("[data-tl-idx]").forEach((el) => {
@@ -1370,11 +1407,8 @@ function makeParagraph(runsOrText, opts = {}) {
  * 確保 LibreOffice Writer 第二行精準對齊第一行中文字首，絕不跑到數字下方
  */
 function makeHangingParagraphs(text, opts = {}) {
-  let raw = String(text || "").trim();
-  if (!raw) return [makeParagraph("", opts)];
-  // 若使用者或 AI 將 "1. ... 2. ..." 寫在同一行，自動斷開為多行
-  raw = raw.replace(/\s+(?=[2-9]\.\s)/g, "\n");
-  const lines = raw.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const lines = splitNumberedListLines(text);
+  if (lines.length === 0) return [makeParagraph("", opts)];
   const hangWidth = opts.hangWidth || 420;
   return lines.map((line) => {
     const hasMarker = /^\s*(\d+[\.\、\)]|[•\-])/.test(line);
@@ -1429,8 +1463,8 @@ function buildPlanDocx() {
   const p = currentActivity.AI_JSON.plan;
   const matrix = p.matrix || {};
   const atLeastRule = getAtLeastLineRule();
-  const p1Margins = { top: 60, bottom: 60, left: 85, right: 85 };
-  const compactOpts = { size: 26, line: 250, spaceBefore: 6, spaceAfter: 6 };
+  const p1Margins = { top: 100, bottom: 100, left: 95, right: 95 };
+  const compactOpts = { size: 26, line: 312, spaceBefore: 24, spaceAfter: 24 };
 
   // 嚴格 42% / 58% 雙欄表頭（4396 + 6070 = 10466 DXA）
   const W_42 = 4396;
@@ -1463,10 +1497,10 @@ function buildPlanDocx() {
   const makeMatrixCell = (dim) =>
     makeTableCell(
       [
-        makeParagraph(dim, { bold: true, size: 23, align: AlignmentType.CENTER, spaceBefore: 4, spaceAfter: 4, line: 240 }),
-        makeParagraph(matrix[dim] || "低-中", { size: 23, align: AlignmentType.CENTER, spaceBefore: 4, spaceAfter: 4, line: 240 })
+        makeParagraph(dim, { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 280 }),
+        makeParagraph(matrix[dim] || "低-中", { size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 280 })
       ],
-      { widthDxa: 2385, margins: { top: 40, bottom: 40, left: 40, right: 40 } }
+      { widthDxa: 2385, margins: { top: 70, bottom: 70, left: 50, right: 50 } }
     );
 
   const matrixNestedTable = makeFixedTable([2385, 2385, 2385, 2385], [
@@ -1475,22 +1509,22 @@ function buildPlanDocx() {
   ]);
 
   // 活動流程巢狀表（15% / 23% / 62% = 1431 / 2194 / 5915 = 9540 DXA）
-  const tlMargins = { top: 45, bottom: 45, left: 70, right: 70 };
+  const tlMargins = { top: 80, bottom: 80, left: 75, right: 75 };
   const timelineNestedTable = makeFixedTable([1431, 2194, 5915], [
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("時間", { bold: true, size: 23, align: AlignmentType.CENTER, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 1431, margins: tlMargins }),
-        makeTableCell(makeParagraph("階段", { bold: true, size: 23, align: AlignmentType.CENTER, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 2194, margins: tlMargins }),
-        makeTableCell(makeParagraph("執行步驟與引導重點", { bold: true, size: 23, align: AlignmentType.CENTER, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 5915, margins: tlMargins })
+        makeTableCell(makeParagraph("時間", { bold: true, size: 24, align: AlignmentType.CENTER, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 1431, margins: tlMargins }),
+        makeTableCell(makeParagraph("階段", { bold: true, size: 24, align: AlignmentType.CENTER, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 2194, margins: tlMargins }),
+        makeTableCell(makeParagraph("執行步驟與引導重點", { bold: true, size: 24, align: AlignmentType.CENTER, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 5915, margins: tlMargins })
       ]
     }),
     ...(p.timeline || []).map(
       (r) =>
         new TableRow({
           children: [
-            makeTableCell(makeParagraph(r.minutes || "", { bold: true, size: 23, align: AlignmentType.CENTER, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 1431, margins: tlMargins }),
-            makeTableCell(makeParagraph(r.stage || "", { bold: true, size: 23, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 2194, margins: tlMargins }),
-            makeTableCell(makeParagraph(r.steps || "", { size: 23, line: 250, spaceBefore: 4, spaceAfter: 4 }), { widthDxa: 5915, margins: tlMargins })
+            makeTableCell(makeParagraph(r.minutes || "", { bold: true, size: 24, align: AlignmentType.CENTER, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 1431, margins: tlMargins }),
+            makeTableCell(makeParagraph(r.stage || "", { bold: true, size: 24, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 2194, margins: tlMargins }),
+            makeTableCell(makeParagraph(r.steps || "", { size: 24, line: 312, spaceBefore: 16, spaceAfter: 16 }), { widthDxa: 5915, margins: tlMargins })
           ]
         })
     )
@@ -1499,26 +1533,26 @@ function buildPlanDocx() {
   const bodyPlanTable = makeFixedTable([W_7, W_93], [
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("活動\n目的", { bold: true, size: 25, align: AlignmentType.CENTER, line: 250 }), { widthDxa: W_7, margins: p1Margins }),
+        makeTableCell(makeParagraph("活動\n目的", { bold: true, size: 26, align: AlignmentType.CENTER, line: 312 }), { widthDxa: W_7, margins: p1Margins }),
         makeTableCell(makeHangingParagraphs(p.purpose || "", compactOpts), { widthDxa: W_93, margins: p1Margins })
       ]
     }),
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("參與\n要求", { bold: true, size: 25, align: AlignmentType.CENTER, line: 250 }), { widthDxa: W_7, margins: p1Margins }),
-        makeTableCell([matrixNestedTable], { widthDxa: W_93, margins: { top: 40, bottom: 40, left: 60, right: 60 } })
+        makeTableCell(makeParagraph("參與\n要求", { bold: true, size: 26, align: AlignmentType.CENTER, line: 312 }), { widthDxa: W_7, margins: p1Margins }),
+        makeTableCell([matrixNestedTable], { widthDxa: W_93, margins: { top: 60, bottom: 60, left: 60, right: 60 } })
       ]
     }),
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("進行\n方式", { bold: true, size: 25, align: AlignmentType.CENTER, line: 250 }), { widthDxa: W_7, margins: p1Margins }),
+        makeTableCell(makeParagraph("進行\n方式", { bold: true, size: 26, align: AlignmentType.CENTER, line: 312 }), { widthDxa: W_7, margins: p1Margins }),
         makeTableCell(makeHangingParagraphs(p.method || "", compactOpts), { widthDxa: W_93, margins: p1Margins })
       ]
     }),
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("活動\n流程", { bold: true, size: 25, align: AlignmentType.CENTER, line: 250 }), { widthDxa: W_7, margins: p1Margins }),
-        makeTableCell([timelineNestedTable], { widthDxa: W_93, margins: { top: 40, bottom: 40, left: 60, right: 60 } })
+        makeTableCell(makeParagraph("活動\n流程", { bold: true, size: 26, align: AlignmentType.CENTER, line: 312 }), { widthDxa: W_7, margins: p1Margins }),
+        makeTableCell([timelineNestedTable], { widthDxa: W_93, margins: { top: 60, bottom: 60, left: 60, right: 60 } })
       ]
     })
   ]);
@@ -1778,9 +1812,9 @@ function buildConsentDocx() {
   const notices = rawNotices.map((runs) =>
     makeParagraph(runs, {
       indent: { left: 360, hanging: 360 },
-      spaceBefore: 22,
-      spaceAfter: 22,
-      line: 260
+      spaceBefore: 24,
+      spaceAfter: 24,
+      line: 360
     })
   );
 
@@ -1881,15 +1915,21 @@ function buildConsentDocx() {
 }
 
 function buildSurveyDocx() {
-  const { Document, TableRow, AlignmentType, PageBreak, Paragraph, HeightRule } = window.docx;
+  const { Document, TableRow, AlignmentType, HeightRule } = window.docx;
   const s = currentActivity.AI_JSON.survey;
   const atLeastRule = getAtLeastLineRule();
+  const openQs = normalizeOpenQuestions(s.openQuestions || []);
+  const isCompact = openQs.length > 5;
   const likertWidths = [5234, 1046, 1046, 1046, 1047, 1047];
-  const surveyCellMargins = { top: 85, bottom: 85, left: 85, right: 85 };
+  const surveyCellMargins = isCompact
+    ? { top: 45, bottom: 45, left: 85, right: 85 }
+    : { top: 80, bottom: 80, left: 85, right: 85 };
+  const likertHeaderH = isCompact ? 400 : 480;
+  const likertRowH = isCompact ? 440 : 540;
 
   const resourceTable = makeFixedTable(likertWidths, [
     new TableRow({
-      height: { value: 500, rule: HeightRule.ATLEAST },
+      height: { value: likertHeaderH, rule: HeightRule.ATLEAST },
       children: [
         makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: 5234, margins: surveyCellMargins }),
         makeTableCell(makeParagraph("非常同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
@@ -1902,9 +1942,9 @@ function buildSurveyDocx() {
     ...(s.resourceItems || []).map(
       (txt, i) =>
         new TableRow({
-          height: { value: 620, rule: HeightRule.ATLEAST },
+          height: { value: likertRowH, rule: HeightRule.ATLEAST },
           children: [
-            makeTableCell(makeParagraph(`${i + 1}. ${txt}`, { size: 25, line: 320 }), { widthDxa: 5234, margins: surveyCellMargins }),
+            makeTableCell(makeParagraph(`${i + 1}. ${txt}`, { size: 25, line: isCompact ? 280 : 310 }), { widthDxa: 5234, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
@@ -1916,16 +1956,44 @@ function buildSurveyDocx() {
   ]);
 
   const openParagraphs = [];
-  normalizeOpenQuestions(s.openQuestions || []).forEach((q) => {
-    openParagraphs.push(...makeHangingParagraphs(q.text, { size: 26, spaceBefore: 65, spaceAfter: 30, line: 324 }));
+  openQs.forEach((q) => {
+    openParagraphs.push(
+      ...makeHangingParagraphs(q.text, {
+        size: 26,
+        spaceBefore: isCompact ? 35 : 55,
+        spaceAfter: isCompact ? 15 : 25,
+        line: isCompact ? 280 : 320
+      })
+    );
     if (q.type === "single" || q.type === "multi") {
       const sym = q.type === "single" ? "○" : "□";
       const opts = q.options.length > 0 ? q.options : ["選項一", "選項二", "選項三", "選項四"];
-      openParagraphs.push(makeParagraph(opts.map((o) => `${sym} ${o}`).join("　　"), { size: 25, indent: { left: 420 }, spaceBefore: 15, spaceAfter: 75 }));
+      openParagraphs.push(
+        makeParagraph(opts.map((o) => `${sym} ${o}`).join("　　"), {
+          size: 25,
+          indent: { left: 420 },
+          spaceBefore: isCompact ? 10 : 15,
+          spaceAfter: isCompact ? 45 : 70
+        })
+      );
     } else if (q.type === "media") {
-      openParagraphs.push(makeParagraph("[ 圖片提示區 ]　作答：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 25, indent: { left: 420 }, spaceBefore: 30, spaceAfter: 85 }));
+      openParagraphs.push(
+        makeParagraph("[ 圖片提示區 ]　作答：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", {
+          size: 25,
+          indent: { left: 420 },
+          spaceBefore: isCompact ? 15 : 25,
+          spaceAfter: isCompact ? 50 : 80
+        })
+      );
     } else {
-      openParagraphs.push(makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 25, indent: { left: 420 }, spaceBefore: 20, spaceAfter: 75 }));
+      openParagraphs.push(
+        makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", {
+          size: 25,
+          indent: { left: 420 },
+          spaceBefore: isCompact ? 10 : 20,
+          spaceAfter: isCompact ? 45 : 70
+        })
+      );
     }
   });
 
@@ -1944,7 +2012,7 @@ function buildSurveyDocx() {
 
   const satTable = makeFixedTable(likertWidths, [
     new TableRow({
-      height: { value: 500, rule: HeightRule.ATLEAST },
+      height: { value: likertHeaderH, rule: HeightRule.ATLEAST },
       children: [
         makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: 5234, margins: surveyCellMargins }),
         makeTableCell(makeParagraph("非常滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
@@ -1957,9 +2025,9 @@ function buildSurveyDocx() {
     ...satItems.map(
       (txt) =>
         new TableRow({
-          height: { value: 620, rule: HeightRule.ATLEAST },
+          height: { value: likertRowH, rule: HeightRule.ATLEAST },
           children: [
-            makeTableCell(makeParagraph(txt, { size: 25, line: 320 }), { widthDxa: 5234, margins: surveyCellMargins }),
+            makeTableCell(makeParagraph(txt, { size: 25, line: isCompact ? 280 : 310 }), { widthDxa: 5234, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
             makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1046, margins: surveyCellMargins }),
@@ -1970,40 +2038,41 @@ function buildSurveyDocx() {
     )
   ]);
 
+  const boxMargins = isCompact ? { top: 85, bottom: 85, left: 120, right: 120 } : { top: 120, bottom: 120, left: 140, right: 140 };
   const suggestionBox = makeFixedTable([A4_CONTENT_DXA], [
     new TableRow({
-      height: { value: 1950, rule: HeightRule.ATLEAST },
+      height: { value: isCompact ? 1350 : 1700, rule: HeightRule.ATLEAST },
       children: [
         makeTableCell([
-          makeParagraph("針對本次活動可調整的地方或其他建議，以提供活動修正參考：", { bold: true, size: 28, spaceAfter: 90 }),
-          makeParagraph("□沒有　□有，建議及感想：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 28, line: 420 })
-        ], { widthDxa: A4_CONTENT_DXA, margins: { top: 130, bottom: 130, left: 140, right: 140 } })
+          makeParagraph("針對本次活動可調整的地方或其他建議，以提供活動修正參考：", { bold: true, size: 28, spaceAfter: 60 }),
+          makeParagraph("□沒有　□有，建議及感想：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 28, line: isCompact ? 360 : 400 })
+        ], { widthDxa: A4_CONTENT_DXA, margins: boxMargins })
       ]
     })
   ]);
 
   const p2Children = [
-    makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 120, spaceAfter: 80, line: 360, lineRule: atLeastRule }),
+    makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 200, spaceAfter: 70, line: 340 }),
     satTable,
-    makeParagraph("", { size: 8, spaceBefore: 50, spaceAfter: 50 }),
+    makeParagraph("", { size: 6, spaceBefore: 35, spaceAfter: 35 }),
     suggestionBox
   ];
 
   if (!s.festivalDeleted) {
     const festBox = makeFixedTable([A4_CONTENT_DXA], [
       new TableRow({
-        height: { value: 2550, rule: HeightRule.ATLEAST },
+        height: { value: isCompact ? 1850 : 2250, rule: HeightRule.ATLEAST },
         children: [
           makeTableCell([
-            makeParagraph(s.festivalPrompt || "", { bold: true, size: 28, spaceAfter: 80 }),
-            ...makeHangingParagraphs(s.festivalItems || "", { size: 28, line: 400, spaceBefore: 35, spaceAfter: 35 })
-          ], { widthDxa: A4_CONTENT_DXA, margins: { top: 130, bottom: 130, left: 140, right: 140 } })
+            makeParagraph(s.festivalPrompt || "", { bold: true, size: 28, spaceAfter: 60 }),
+            ...makeHangingParagraphs(s.festivalItems || "", { size: 28, line: isCompact ? 340 : 380, spaceBefore: 25, spaceAfter: 25 })
+          ], { widthDxa: A4_CONTENT_DXA, margins: boxMargins })
         ]
       })
     ]);
-    p2Children.push(makeParagraph("", { size: 8, spaceBefore: 50, spaceAfter: 50 }), festBox);
+    p2Children.push(makeParagraph("", { size: 6, spaceBefore: 35, spaceAfter: 35 }), festBox);
   }
-  p2Children.push(makeParagraph("~ 感謝您的參與 ~", { bold: true, size: 32, align: AlignmentType.CENTER, spaceBefore: 200 }));
+  p2Children.push(makeParagraph("~ 感謝您的參與 ~", { bold: true, size: 32, align: AlignmentType.CENTER, spaceBefore: isCompact ? 120 : 180 }));
 
   return new Document({
     sections: [
@@ -2011,17 +2080,16 @@ function buildSurveyDocx() {
         properties: getA4PageSectionConfig(),
         children: [
           makeParagraph("活動滿意度調查表", { bold: true, size: 36, align: AlignmentType.CENTER, spaceBefore: 120, spaceAfter: 160, line: 360, lineRule: atLeastRule }),
-          makeParagraph("　　" + s.greeting, { size: 26, line: 324 }),
-          makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 26, align: AlignmentType.RIGHT, spaceAfter: 70 }),
-          makeParagraph(`一、疾病復元重要性自評${s.importanceExample || ""}：`, { bold: true, size: 28, spaceBefore: 50 }),
-          makeParagraph("(低重要)　1　2　3　4　5　6　7　8　9　10　(高重要)", { bold: true, size: 28, align: AlignmentType.CENTER, spaceAfter: 70 }),
-          makeParagraph(`二、活動投入程度自評${s.engagementExample || ""}：`, { bold: true, size: 28, spaceBefore: 50 }),
-          makeParagraph("(低投入)　1　2　3　4　5　6　7　8　9　10　(高投入)", { bold: true, size: 28, align: AlignmentType.CENTER, spaceAfter: 70 }),
-          makeParagraph("三、社會資源運用自評表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 70, spaceAfter: 50 }),
+          makeParagraph("　　" + s.greeting, { size: 26, line: isCompact ? 290 : 316 }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 26, align: AlignmentType.RIGHT, spaceAfter: isCompact ? 45 : 65 }),
+          makeParagraph(`一、疾病復元重要性自評${s.importanceExample || ""}：`, { bold: true, size: 28, spaceBefore: isCompact ? 35 : 50 }),
+          makeParagraph("(低重要)　1　2　3　4　5　6　7　8　9　10　(高重要)", { bold: true, size: 28, align: AlignmentType.CENTER, spaceAfter: isCompact ? 45 : 65 }),
+          makeParagraph(`二、活動投入程度自評${s.engagementExample || ""}：`, { bold: true, size: 28, spaceBefore: isCompact ? 35 : 50 }),
+          makeParagraph("(低投入)　1　2　3　4　5　6　7　8　9　10　(高投入)", { bold: true, size: 28, align: AlignmentType.CENTER, spaceAfter: isCompact ? 45 : 65 }),
+          makeParagraph("三、社會資源運用自評表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: isCompact ? 45 : 65, spaceAfter: isCompact ? 35 : 50 }),
           resourceTable,
-          makeParagraph("認知與知識面開放問答（請作答）：", { bold: true, size: 28, spaceBefore: 90, spaceAfter: 35 }),
+          makeParagraph("認知與知識面開放問答（請作答）：", { bold: true, size: 28, spaceBefore: isCompact ? 60 : 85, spaceAfter: isCompact ? 25 : 35 }),
           ...openParagraphs,
-          new Paragraph({ children: [new PageBreak()] }),
           ...p2Children
         ]
       }
