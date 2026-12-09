@@ -215,7 +215,7 @@
             奇美醫學中心精神醫學部職能治療室
           </h1>
           <p class="text-sm font-bold text-[#2A6F77]">
-            五合一全自動活動策展與成果串接系統
+            智慧活動策展與成果串接系統
           </p>
         </div>
       </div>
@@ -223,20 +223,12 @@
       <nav class="flex flex-wrap items-center gap-2" aria-label="系統導覽">
         <button id="nav-btn-lobby" type="button" class="top-view-btn px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm cursor-pointer transition">
           <i data-lucide="layout-grid" class="w-4 h-4"></i>
-          <span>1. 活動總覽大廳</span>
+          <span>活動總覽</span>
         </button>
         <button id="nav-btn-editor" type="button" class="top-view-btn px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 cursor-pointer transition">
           <i data-lucide="file-edit" class="w-4 h-4 text-[#0F766E]"></i>
-          <span>2. 新增／編輯五合一企劃</span>
+          <span>新增／編輯</span>
         </button>
-        <a id="nav-promo-link" href="promo.html" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 transition">
-          <i data-lucide="gamepad-2" class="w-4 h-4 text-[#0F766E]"></i>
-          <span>3. 15分鐘互動報名頁</span>
-        </a>
-        <a id="nav-report-link" href="report.html" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 transition">
-          <i data-lucide="file-check-2" class="w-4 h-4 text-[#0F766E]"></i>
-          <span>4. 成果報表結案</span>
-        </a>
         <button id="open-settings-btn" type="button" class="px-4 py-2.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] border border-[#F59E0B] font-bold text-base flex items-center gap-2 cursor-pointer transition">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span>系統設定</span>
@@ -246,39 +238,18 @@
   </header>
 
   <!-- =======================================================================
-       視圖 1：活動總覽大廳（橫向 3 欄正方形卡片網格）
+       視圖 1：活動總覽（橫向 3 欄正方形卡片網格，秒載快取、背景靜默同步）
        ======================================================================= -->
-  <section id="view-lobby" class="no-print max-w-[1440px] mx-auto px-4 py-6 space-y-6">
-    <div class="glass-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-bold text-sm mb-2">
-          <i data-lucide="database" class="w-4 h-4"></i>
-          <span>職能治療活動策展資料庫</span>
-        </span>
-        <h2 class="text-2xl md:text-3xl font-black text-[#132529]">活動總覽大廳</h2>
-        <p class="text-base font-medium text-[#2E575E] mt-1">
-          集中管理所有歷史團體活動、暖身網頁與公文企劃；支援從 GAS 雲端試算表同步最新報名人數。
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-3">
-        <button id="lobby-refresh-btn" type="button" class="px-4 py-3 rounded-2xl bg-white hover:bg-[#E4F2F3] border-2 border-[#88C2C8] text-[#14535B] font-bold text-base flex items-center gap-2 cursor-pointer">
-          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
-          <span>同步雲端活動</span>
-        </button>
-        <button id="lobby-new-event-btn" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-lg shadow-lg flex items-center gap-2 cursor-pointer transition">
-          <i data-lucide="plus-circle" class="w-5 h-5"></i>
-          <span>＋ 新增五合一活動</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 篩選列 -->
+  <section id="view-lobby" class="no-print max-w-[1440px] mx-auto px-4 py-6 space-y-5">
+    <!-- 單列工具列：左搜尋框 ＋ 右顯眼新增／編輯按鈕 -->
     <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <input id="lobby-search-input" type="search" placeholder="🔍 搜尋活動主題、日期或類型..." class="flex-1 min-w-[240px] rounded-xl border-2 border-[#9CCED3] bg-white px-4 py-2.5 text-base font-bold outline-none focus:border-[#0D9488]" />
-      <span id="lobby-sync-badge" class="px-3.5 py-1.5 rounded-full bg-[#E4F2F3] text-[#14535B] font-bold text-sm border border-[#96CDD3]">
-        載入中…
-      </span>
+      <div class="flex-1 min-w-[240px] flex items-center gap-3">
+        <input id="lobby-search-input" type="search" placeholder="🔍 搜尋活動主題、日期或類型..." class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-4 py-2.5 text-base font-bold outline-none focus:border-[#0D9488]" />
+      </div>
+      <button id="lobby-new-event-btn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-base shadow-md flex items-center gap-2 cursor-pointer transition whitespace-nowrap">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+        <span>＋ 新增／編輯活動</span>
+      </button>
     </div>
 
     <!-- 橫向 3 欄正方形卡片網格 -->
@@ -395,6 +366,13 @@
             <i data-lucide="wand-2" class="w-5 h-5"></i>
             <span>AI 一鍵生成五合一企劃</span>
           </button>
+
+          <!-- 即時動態進度條 -->
+          <div id="generate-progress-wrap" class="hidden space-y-1">
+            <div class="w-full h-2.5 rounded-full bg-[#DCECEE] overflow-hidden">
+              <div id="generate-progress-bar" class="h-full bg-gradient-to-r from-[#0D9488] to-[#D97706] transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
 
           <p id="generate-status" class="text-sm font-bold text-[#0F766E] text-center min-h-[20px]"></p>
         </form>
@@ -942,13 +920,13 @@
         </div>
 
         <div>
-          <label for="cfg-gemini-model" class="block text-sm font-bold text-[#132529] mb-1">Gemini 模型選擇（自動優先鎖定或手動切換）</label>
+          <label for="cfg-gemini-model" class="block text-sm font-bold text-[#132529] mb-1">Gemini 模型選擇（優先鎖定極速 Flash，避免思考延遲）</label>
           <select id="cfg-gemini-model" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-bold bg-white">
-            <option value="auto">🤖 自動智慧選模（gemini-4-hydrogen ➔ 3.8-flash ➔ 3.6-flash ➔ 3.5-flash-lite）</option>
-            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+            <option value="auto">⚡ 自動極速選模（gemini-3.8-flash ➔ 3.6-flash ➔ 3.5-flash-lite）</option>
             <option value="gemini-3.8-flash">gemini-3.8-flash</option>
             <option value="gemini-3.6-flash">gemini-3.6-flash</option>
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
           </select>
         </div>
 
