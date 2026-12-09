@@ -26,10 +26,10 @@
     }
 
     .glass-card {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 2px solid rgba(255, 255, 255, 0.94);
+      border: 2px solid rgba(255, 255, 255, 0.95);
       box-shadow: 0 12px 32px rgba(24, 58, 64, 0.09);
     }
 
@@ -97,9 +97,14 @@
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-8">
     <!-- Hero 任務簡介區 -->
     <section class="glass-card rounded-3xl p-6 md:p-9 text-center space-y-4">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#DDF1F3] border border-[#8CC6CC] text-[#14535B] font-black text-base">
-        <i data-lucide="compass" class="w-5 h-5"></i>
-        <span>15 分鐘三關行前暖身任務</span>
+      <div class="flex flex-wrap justify-center gap-2">
+        <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#DDF1F3] border border-[#8CC6CC] text-[#14535B] font-black text-base">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+          <span>15 分鐘三關行前暖身任務</span>
+        </span>
+        <span id="template-badge" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-[#92400E] font-black text-base">
+          🤖 AI 智慧客製模式
+        </span>
       </div>
       <h1 id="hero-title" class="proj-title text-3xl md:text-4xl font-black text-[#132529] leading-tight">
         載入活動主題中…
@@ -109,9 +114,9 @@
       <!-- 進度條 -->
       <div class="max-w-2xl mx-auto pt-2 space-y-2">
         <div class="flex justify-between text-sm font-black text-[#0F766E]">
-          <span>關卡 1：情報解鎖（3分）</span>
-          <span>關卡 2：預算安全（5分）</span>
-          <span>關卡 3：誓師報名（4分）</span>
+          <span id="prog-label-1">關卡 1（3分）</span>
+          <span id="prog-label-2">關卡 2（5分）</span>
+          <span id="prog-label-3">關卡 3：誓師報名（4分）</span>
         </div>
         <div class="w-full h-3.5 rounded-full bg-[#DCECEE] overflow-hidden border border-[#A6D3D8]">
           <div id="progress-bar" class="h-full bg-gradient-to-r from-[#0D9488] to-[#D97706] transition-all duration-500" style="width: 15%;"></div>
@@ -120,54 +125,54 @@
     </section>
 
     <!-- =====================================
-         關卡 1（3 分鐘）：任務情報解鎖
+         關卡 1（3 分鐘）：依模板動態渲染
          ===================================== -->
     <section id="stage-1" class="glass-card rounded-3xl p-6 md:p-8 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="inline-block px-3.5 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-black text-base mb-1">關卡 1｜約 3 分鐘</span>
-          <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🔍 任務情報解鎖（答對翻牌揭曉！）</h2>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-black text-base mb-1">關卡 1｜約 3–5 分鐘</span>
+          <h2 id="stage1-title" class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🔍 任務情報解鎖（答對翻牌揭曉！）</h2>
         </div>
         <span class="px-4 py-1.5 rounded-xl bg-white border-2 border-[#68B0B8] font-black text-lg text-[#0F766E]">
-          已解鎖：<span id="stage1-count">0</span> / 3
+          <span id="stage1-counter-label">已解鎖</span>：<span id="stage1-count">0</span> / <span id="stage1-total">3</span>
         </span>
       </div>
 
-      <div id="stage1-questions" class="space-y-5"></div>
+      <div id="stage1-body" class="space-y-5"></div>
     </section>
 
     <!-- =====================================
-         關卡 2（5 分鐘）：行前預算與安全大挑戰
+         關卡 2（5 分鐘）：依模板動態渲染
          ===================================== -->
     <section id="stage-2" class="glass-card rounded-3xl p-6 md:p-8 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span class="inline-block px-3.5 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] font-black text-base mb-1">關卡 2｜約 5 分鐘</span>
-          <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🛡️ 行前預算與安全大挑戰</h2>
+          <h2 id="stage2-title" class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🛡️ 行前預算與安全大挑戰</h2>
         </div>
         <span class="px-4 py-1.5 rounded-xl bg-white border-2 border-[#D97706] font-black text-lg text-[#92400E]">
-          挑戰完成：<span id="stage2-count">0</span> / 2
+          <span id="stage2-counter-label">挑戰完成</span>：<span id="stage2-count">0</span> / <span id="stage2-total">2</span>
         </span>
       </div>
 
-      <div id="stage2-challenges" class="space-y-5"></div>
+      <div id="stage2-body" class="space-y-5"></div>
     </section>
 
     <!-- =====================================
-         關卡 3（4 分鐘）：勇氣誓師與電子報名
+         關卡 3（4 分鐘）：勇氣誓師／願望卡／分工認領 ＋ 電子報名
          ===================================== -->
     <section id="stage-3" class="glass-card rounded-3xl p-6 md:p-8 space-y-6">
       <div>
         <span class="inline-block px-3.5 py-1 rounded-full bg-[#CCFBF1] text-[#115E59] font-black text-base mb-1">關卡 3｜約 4 分鐘</span>
-        <h2 class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🏅 勇氣誓師與電子報名</h2>
-        <p class="proj-body text-lg text-[#25383C] mt-1">
-          選一個這次外出最想挑戰的小目標，留下你的姓名或代號，就能領取專屬探險通行證並即時加入探險隊！
+        <h2 id="stage3-title" class="proj-heading text-2xl md:text-3xl font-black text-[#132529]">🏅 勇氣誓師與電子報名</h2>
+        <p id="stage3-desc" class="proj-body text-lg text-[#25383C] mt-1">
+          選一個本次活動最想挑戰的小目標，留下你的姓名或代號，就能領取專屬探險通行證並即時加入探險隊！
         </p>
       </div>
 
       <form id="register-form" class="space-y-5">
         <div>
-          <p class="proj-body font-black text-[#132529] mb-2.5">1. 請勾選一個「本次活動最想挑戰的小目標」：</p>
+          <p id="stage3-goal-label" class="proj-body font-black text-[#132529] mb-2.5">1. 請勾選一個「本次活動最想挑戰的小目標」：</p>
           <div id="goal-options" class="grid grid-cols-1 gap-3"></div>
         </div>
 
@@ -190,7 +195,7 @@
         </button>
       </form>
 
-      <!-- 專屬探險通行證卡片（報名成功後顯示） -->
+      <!-- 專屬探險通行證卡片 -->
       <div id="pass-card" class="hidden reveal-anim rounded-3xl p-6 bg-gradient-to-br from-[#14474E] to-[#0B2A2E] text-white border-4 border-[#DFC48D] shadow-xl space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/20 pb-3">
           <span class="px-3 py-1 rounded-full bg-[#C9A86A] text-[#132529] font-black text-sm">VIP 探險通行證</span>
@@ -199,7 +204,7 @@
         <h3 id="pass-member-title" class="proj-heading text-2xl md:text-3xl font-black text-[#FEF3C7]"></h3>
         <p id="pass-event-info" class="proj-body text-base md:text-lg text-[#E4F2F3]"></p>
         <div class="p-3.5 rounded-2xl bg-white/10 border border-white/20">
-          <p class="text-sm font-bold text-[#FDE68A]">🎯 我的本次挑戰小目標：</p>
+          <p class="text-sm font-bold text-[#FDE68A]">🎯 我的本次挑戰／分工目標：</p>
           <p id="pass-goal-text" class="proj-body text-lg font-black text-white mt-1"></p>
         </div>
         <p id="pass-sync-msg" class="text-sm font-bold text-[#99F6E4]"></p>
@@ -232,12 +237,31 @@
     try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"); } catch (e) {}
 
     let activity = null;
-    let stage1Unlocked = new Set();
-    let stage2Solved = new Set();
+    let stage1Done = new Set();
+    let stage2Done = new Set();
+    let stage1TotalCount = 3;
+    let stage2TotalCount = 2;
     let totalQuizScore = 0;
     let isProjectorMode = false;
 
-    // 輕量音效
+    // 模板狀態變數
+    let bingoStamped = new Set();
+    let cartQty = {};
+    let shuffledSteps = [];
+    let selectedOrderIds = [];
+    let safetyChecked = new Set();
+    let selectedStepIdx = null;
+    let pairedSteps = {};
+
+    const TEMPLATE_LABELS = {
+      ai_custom: "🤖 AI 智慧客製模式",
+      museum: "🏛️ 模板 1：博物館／藝文特展導覽版",
+      shopping: "🛍️ 模板 2：購物中心／餐廳消費實戰版",
+      transport: "🚌 模板 3：大眾運輸／戶外踏青安全版",
+      festival: "🏮 模板 4：院內節慶／手作工藝體驗版",
+      charity: "🤝 模板 5：公益義賣／社區服務職能版"
+    };
+
     function playChime(ok = true) {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -272,59 +296,53 @@
         Registrations: [],
         AI_JSON: {
           game: {
+            templateType: "shopping",
             highlights: {
               date: "115年12月20日（日）",
               meetingTime: "13:00",
               location: "MITSUI OUTLET PARK 台南",
               feature: "跟著職能治療師與夥伴搭乘大眾運輸前往社區商場，練習預算規劃與自在社交互動！"
             },
+            budgetLimit: 350,
+            menuItems: [
+              { id: "m1", icon: "🍱", name: "元氣招牌簡餐／便當", price: 160, category: "主餐" },
+              { id: "m2", icon: "🍜", name: "溫暖湯麵套餐", price: 140, category: "主餐" },
+              { id: "m3", icon: "🥗", name: "輕食鮮蔬三明治", price: 95, category: "輕食" },
+              { id: "m4", icon: "🧋", name: "無糖／微糖鮮奶茶", price: 65, category: "飲品" },
+              { id: "m5", icon: "🍵", name: "冰涼無糖綠茶", price: 40, category: "飲品" },
+              { id: "m6", icon: "🧁", name: "小點心伴手禮", price: 110, category: "點心" }
+            ],
             stage1Quiz: [
               {
-                q: "本次「台南三井 Outlet 社區適應外出」預定在哪一天出發呢？",
+                q: "本次活動預定在哪一天出發呢？",
                 options: ["115年12月20日（日）13:00-16:30", "凌晨 03:00 夜襲海邊", "明年愚人節"],
                 answerIdx: 0,
                 revealTitle: "📅 出發日期與時間",
                 revealText: "115年12月20日（日）13:00-16:30，請提前 15 分鐘於門診大廳集合！"
-              },
-              {
-                q: "這次要搭乘什麼交通工具前往哪個地點？",
-                options: ["騎雙人腳踏車去墾丁", "搭乘大台南公車／臺鐵沙崙線前往台南三井 Outlet", "坐潛水艇去澎湖"],
-                answerIdx: 1,
-                revealTitle: "🚌 交通方式與地點",
-                revealText: "搭乘大台南公車／臺鐵沙崙線前往「MITSUI OUTLET PARK 台南」！"
-              },
-              {
-                q: "這次外出建議隨身準備什麼？",
-                options: ["愛心卡、適量零用金（300-500元）、健保卡與開水", "帶十公斤啞鈴去散步", "什麼證件都不帶"],
-                answerIdx: 0,
-                revealTitle: "🎒 行前亮點與準備",
-                revealText: "費用為「午餐自理、車資愛心卡」，輕便裝備帶齊就能安心探索！"
               }
             ],
             stage2Challenges: [
               {
-                title: "情境挑戰 1：車資與零用金預算模擬",
-                scenario: "如果午餐加上飲料預計花費約 250 元，並使用愛心卡搭車，出門前怎麼準備最適合？",
+                title: "突發情境 1：結帳發現店員找錯錢",
+                scenario: "買 140 元餐點付 500 元，店員只找回 260 元，該怎麼禮貌確認？",
                 options: [
-                  { text: "先確認愛心卡餘額足夠，並帶 300–500 元零用金放好", isCorrect: true, feedback: "太聰明了！保留一點備用零錢，輕鬆消費沒壓力。" },
-                  { text: "帶五千元大鈔出門才氣派", isCorrect: false, feedback: "帶太多現金容易遺失，帶適量預算最安全喔！" },
-                  { text: "不帶愛心卡也不帶錢", isCorrect: false, feedback: "出門前先檢查愛心卡與零錢，心情會更踏實！" }
+                  { text: "拿著發票與零錢，禮貌請店員再幫忙核對金額", isCorrect: true, feedback: "太聰明了！冷靜具體說明最有效！" },
+                  { text: "大吼大叫拍桌子", isCorrect: false, feedback: "保持禮貌溝通會更容易解決問題喔！" }
                 ]
               },
               {
-                title: "情境挑戰 2：外出安全與如廁應變",
-                scenario: "逛到一半突然想上廁所或覺得有點頭暈累了，該怎麼做？",
+                title: "突發情境 2：美食街找不到同伴",
+                scenario: "端著餐點卻找不到同組夥伴坐哪一桌，怎麼做最安全？",
                 options: [
-                  { text: "自己默默跑不見，不跟任何人說", isCorrect: false, feedback: "千萬別擅自離隊喔！大家會找不到你。" },
-                  { text: "馬上告訴治療師或工作人員，請夥伴稍等或陪同休息", isCorrect: true, feedback: "100 分！主動告知工作人員就能獲得即時照顧與安全陪伴。" },
-                  { text: "一直忍耐到活動結束", isCorrect: false, feedback: "不要硬撐，隨時說出來就能一起找椅子坐下喝水！" }
+                  { text: "自己走出賣場外面亂跑", isCorrect: false, feedback: "千萬別擅自離開建築物喔！" },
+                  { text: "原地或找明顯地標站定，聯繫治療師會合", isCorrect: true, feedback: "100 分！原地或找地標最安全！" }
                 ]
               }
             ],
             stage3Goals: [
-              "練習自己看樓層圖與指標，順利找到想逛的區域",
-              "在預算內完成一次自己挑選的餐點或小物消費",
-              "主動跟夥伴聊天互動，並適時補充水分照顧體力"
+              "在預算內完成點餐與自己結帳核對找零",
+              "練習向店員說「謝謝」並有禮貌地取餐",
+              "看懂商場樓層圖或指標，順利找到洗手間與集合點"
             ]
           }
         }
@@ -366,25 +384,29 @@
     }
 
     function updateProgressBar() {
-      const totalSteps = 6; // 3 quiz + 2 challenges + 1 registration
-      const done = stage1Unlocked.size + stage2Solved.size;
-      const pct = Math.min(100, Math.max(15, Math.round((done / totalSteps) * 100)));
+      document.getElementById("stage1-count").textContent = stage1Done.size;
+      document.getElementById("stage2-count").textContent = stage2Done.size;
+      const total = Math.max(1, stage1TotalCount + stage2TotalCount);
+      const done = stage1Done.size + stage2Done.size;
+      const pct = Math.min(100, Math.max(15, Math.round((done / total) * 100)));
       document.getElementById("progress-bar").style.width = pct + "%";
     }
 
-    function renderPage() {
-      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
-      document.getElementById("header-act-id").textContent = `活動編號：${activity.Activity_ID}`;
-      document.getElementById("hero-title").textContent = activity.Title || "職能治療外出探索";
-      document.getElementById("hero-subtitle").textContent =
-        g.highlights?.feature || `${activity.Date} ${activity.Time}｜${activity.Location}`;
+    // ------------------------------------------------------------------------
+    // 各模板渲染器
+    // ------------------------------------------------------------------------
+    function renderStandardQuizStage1(g) {
+      const items = g.stage1Quiz || [];
+      stage1TotalCount = items.length || 3;
+      document.getElementById("stage1-total").textContent = stage1TotalCount;
+      document.getElementById("stage1-title").textContent = "🔍 任務情報解鎖（答對翻牌揭曉！）";
+      document.getElementById("stage1-counter-label").textContent = "已解鎖";
+      document.getElementById("prog-label-1").textContent = "關卡 1：情報解鎖";
 
-      // 關卡 1
-      const s1Wrap = document.getElementById("stage1-questions");
-      s1Wrap.innerHTML = (g.stage1Quiz || [])
+      document.getElementById("stage1-body").innerHTML = items
         .map(
           (item, qIdx) => `
-          <div id="s1-card-${qIdx}" class="rounded-2xl bg-white/95 border-2 border-[#B4DADF] p-5 space-y-3">
+          <div class="rounded-2xl bg-white/95 border-2 border-[#B4DADF] p-5 space-y-3">
             <p class="proj-body text-xl font-black text-[#132529]">Q${qIdx + 1}. ${item.q}</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               ${(item.options || [])
@@ -405,10 +427,16 @@
         `
         )
         .join("");
+    }
 
-      // 關卡 2
-      const s2Wrap = document.getElementById("stage2-challenges");
-      s2Wrap.innerHTML = (g.stage2Challenges || [])
+    function renderStandardChallengesStage2(challenges, titleText) {
+      stage2TotalCount = challenges.length || 2;
+      document.getElementById("stage2-total").textContent = stage2TotalCount;
+      document.getElementById("stage2-title").textContent = titleText;
+      document.getElementById("stage2-counter-label").textContent = "挑戰完成";
+      document.getElementById("prog-label-2").textContent = "關卡 2：情境挑戰";
+
+      document.getElementById("stage2-body").innerHTML = challenges
         .map(
           (ch, cIdx) => `
           <div class="rounded-2xl bg-white/95 border-2 border-[#E3C996] p-5 space-y-3">
@@ -430,8 +458,582 @@
         `
         )
         .join("");
+    }
 
-      // 關卡 3：目標選項
+    // 模板 1：博物館／藝文特展導覽版
+    function renderMuseumTemplate(g) {
+      const cards = g.flipCards || [
+        { icon: "🏛️", clue: "展館亮點", title: g.highlights?.location || "展廳巡禮", detail: "跟著導覽老師聽故事、吹冷氣輕鬆逛！" },
+        { icon: "🕒", clue: "集合時間", title: g.highlights?.date || "", detail: "提前 15 分鐘於門診大廳集合出發。" },
+        { icon: "🎒", clue: "必備裝備", title: "輕便出門", detail: "身心障礙手冊、健保卡、開水與愉快心情。" }
+      ];
+      stage1TotalCount = cards.length;
+      document.getElementById("stage1-total").textContent = stage1TotalCount;
+      document.getElementById("stage1-title").textContent = "🏛️ 展品與行前線索翻牌卡（點擊卡片翻面解鎖）";
+      document.getElementById("stage1-counter-label").textContent = "已翻開";
+      document.getElementById("prog-label-1").textContent = "關卡 1：線索翻牌";
+
+      document.getElementById("stage1-body").innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${cards
+            .map(
+              (c, idx) => `
+              <button type="button" onclick="flipMuseumCard(${idx})" id="museum-card-${idx}" class="proj-btn text-left rounded-2xl p-5 bg-[#F4FAFB] hover:bg-[#E4F2F3] border-2 border-[#68B0B8] cursor-pointer transition space-y-2">
+                <div class="text-3xl">${c.icon || "🏺"}</div>
+                <p class="text-sm font-black text-[#0F766E]">線索 ${idx + 1}：${c.clue}</p>
+                <p id="museum-front-${idx}" class="proj-body text-lg font-black text-[#132529]">👆 點擊翻牌揭曉情報</p>
+                <div id="museum-back-${idx}" class="hidden reveal-anim space-y-1 pt-2 border-t border-[#B8DDE1]">
+                  <p class="proj-body text-lg font-black text-[#0F524C]">${c.title}</p>
+                  <p class="proj-body text-base font-bold text-[#132529]">${c.detail}</p>
+                </div>
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+      `;
+
+      // Stage 2: 3x3 參觀禮儀賓果
+      const bingo = g.bingoItems || [
+        "輕聲細語不喧嘩", "雙手不碰展品", "關掉閃光燈",
+        "聽完 1 個故事", "喝水休息一次", "找最愛展品",
+        "跟夥伴聊心得", "離隊先報備", "團體合照留念"
+      ];
+      bingoStamped = new Set();
+      stage2TotalCount = 1; // 蓋滿至少 3 格連線即達標
+      document.getElementById("stage2-total").textContent = "1 條連線";
+      document.getElementById("stage2-title").textContent = "🎯 參觀禮儀 3×3 互動賓果卡（點擊蓋印）";
+      document.getElementById("stage2-counter-label").textContent = "連線進度";
+      document.getElementById("prog-label-2").textContent = "關卡 2：禮儀賓果";
+
+      document.getElementById("stage2-body").innerHTML = `
+        <div class="grid grid-cols-3 gap-3">
+          ${bingo
+            .slice(0, 9)
+            .map(
+              (txt, idx) => `
+              <button type="button" onclick="toggleBingoCell(${idx})" id="bingo-cell-${idx}" class="proj-btn p-4 rounded-2xl bg-white hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-bold text-base text-[#132529] cursor-pointer transition min-h-[96px] flex flex-col items-center justify-center text-center gap-1">
+                <span>${txt}</span>
+                <span id="bingo-mark-${idx}" class="text-xs font-black text-[#92400E]">點擊蓋章</span>
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+        <div id="bingo-banner" class="hidden reveal-anim rounded-2xl bg-[#DDF4F1] border-2 border-[#0D9488] p-4 text-center font-black text-lg text-[#0F524C]">
+          🎉 恭喜完成參觀禮儀賓果連線！你已是超棒的藝文小達人！
+        </div>
+      `;
+    }
+
+    window.flipMuseumCard = function (idx) {
+      document.getElementById(`museum-front-${idx}`).classList.add("hidden");
+      document.getElementById(`museum-back-${idx}`).classList.remove("hidden");
+      document.getElementById(`museum-card-${idx}`).className =
+        "proj-btn text-left rounded-2xl p-5 bg-[#DDF4F1] border-2 border-[#0D9488] cursor-pointer transition space-y-2";
+      if (!stage1Done.has(idx)) {
+        playChime(true);
+        stage1Done.add(idx);
+        totalQuizScore++;
+        updateProgressBar();
+      }
+    };
+
+    window.toggleBingoCell = function (idx) {
+      const btn = document.getElementById(`bingo-cell-${idx}`);
+      const mark = document.getElementById(`bingo-mark-${idx}`);
+      if (bingoStamped.has(idx)) {
+        bingoStamped.delete(idx);
+        btn.className = "proj-btn p-4 rounded-2xl bg-white hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-bold text-base text-[#132529] cursor-pointer transition min-h-[96px] flex flex-col items-center justify-center text-center gap-1";
+        mark.textContent = "點擊蓋章";
+      } else {
+        bingoStamped.add(idx);
+        playChime(true);
+        btn.className = "proj-btn p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base cursor-pointer transition min-h-[96px] flex flex-col items-center justify-center text-center gap-1";
+        mark.textContent = "✅ 已承諾遵守";
+        mark.className = "text-xs font-black text-[#FEF3C7]";
+      }
+      const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const hasLine = lines.some((l) => l.every((cell) => bingoStamped.has(cell)));
+      document.getElementById("bingo-banner").classList.toggle("hidden", !hasLine);
+      if (hasLine && !stage2Done.has(0)) {
+        stage2Done.add(0);
+        totalQuizScore += 2;
+        updateProgressBar();
+      }
+    };
+
+    // 模板 2：購物中心／餐廳消費實戰版
+    function renderShoppingTemplate(g) {
+      const limit = Number(g.budgetLimit || 350);
+      const items = g.menuItems || getFallbackActivity().AI_JSON.game.menuItems;
+      cartQty = {};
+      stage1TotalCount = 1;
+      document.getElementById("stage1-total").textContent = "1 次預算模擬";
+      document.getElementById("stage1-title").textContent = `🛍️ 模擬點餐與預算計算器（預算上限：$${limit} 元）`;
+      document.getElementById("stage1-counter-label").textContent = "預算演習";
+      document.getElementById("prog-label-1").textContent = "關卡 1：模擬點餐";
+
+      document.getElementById("stage1-body").innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          ${items
+            .map(
+              (m) => `
+              <div class="rounded-2xl bg-white border-2 border-[#9CCED3] p-4 flex flex-col justify-between gap-2">
+                <div>
+                  <span class="text-xs font-black px-2 py-0.5 rounded bg-[#E4F2F3] text-[#14535B]">${m.category}</span>
+                  <p class="proj-body font-black text-lg text-[#132529] mt-1">${m.icon || "🍽️"} ${m.name}</p>
+                  <p class="text-base font-black text-[#0F766E]">$${m.price} 元</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#E4F2F3]">
+                  <button type="button" onclick="adjustCart('${m.id}', -1, ${limit})" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-xl cursor-pointer">－</button>
+                  <span id="cart-qty-${m.id}" class="font-black text-lg">0</span>
+                  <button type="button" onclick="adjustCart('${m.id}', 1, ${limit})" class="w-10 h-10 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-black text-xl cursor-pointer">＋</button>
+                </div>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+        <div id="budget-summary-box" class="rounded-2xl bg-[#F0F9FA] border-2 border-[#0D9488] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="proj-body font-black text-lg">
+            目前點餐總額：<span id="cart-total-amt" class="text-2xl text-[#0F766E]">$0</span> 元 ｜ 剩餘零用金：<span id="cart-remain-amt" class="text-2xl text-[#D97706]">$${limit}</span> 元
+          </div>
+          <span id="cart-advice" class="text-sm font-black text-[#14535B]">👆 點擊「＋」挑選今日想吃的餐點組合！</span>
+        </div>
+      `;
+
+      renderStandardChallengesStage2(
+        g.stage2Challenges || getFallbackActivity().AI_JSON.game.stage2Challenges,
+        "🛡️ 消費突發狀況大挑戰"
+      );
+    }
+
+    window.adjustCart = function (itemId, delta, limit) {
+      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
+      const items = g.menuItems || getFallbackActivity().AI_JSON.game.menuItems;
+      cartQty[itemId] = Math.max(0, (cartQty[itemId] || 0) + delta);
+      document.getElementById(`cart-qty-${itemId}`).textContent = cartQty[itemId];
+
+      let sum = 0;
+      items.forEach((m) => { sum += (cartQty[m.id] || 0) * m.price; });
+      const remain = limit - sum;
+      document.getElementById("cart-total-amt").textContent = `$${sum}`;
+      document.getElementById("cart-remain-amt").textContent = `$${remain}`;
+
+      const box = document.getElementById("budget-summary-box");
+      const adv = document.getElementById("cart-advice");
+      if (sum === 0) {
+        box.className = "rounded-2xl bg-[#F0F9FA] border-2 border-[#0D9488] p-4 flex flex-wrap items-center justify-between gap-3";
+        adv.textContent = "👆 點擊「＋」挑選今日想吃的餐點組合！";
+      } else if (remain >= 0) {
+        playChime(true);
+        box.className = "rounded-2xl bg-[#DDF4F1] border-2 border-[#0D9488] p-4 flex flex-wrap items-center justify-between gap-3";
+        adv.textContent = `✅ 精打細算滿分！還在 $${limit} 預算內，還留有 $${remain} 備用零錢！`;
+        if (!stage1Done.has(0)) {
+          stage1Done.add(0);
+          totalQuizScore++;
+          updateProgressBar();
+        }
+      } else {
+        playChime(false);
+        box.className = "rounded-2xl bg-[#FEE2E2] border-2 border-[#EF4444] p-4 flex flex-wrap items-center justify-between gap-3";
+        adv.textContent = `⚠️ 超出預算 $${Math.abs(remain)} 元囉！試著調整飲料或點心練習分配預算。`;
+      }
+    };
+
+    // 模板 3：大眾運輸／戶外踏青安全版
+    function renderTransportTemplate(g) {
+      const steps = g.transportSteps || [
+        { id: "t1", label: "① 檢查證件、愛心卡與開水", correctOrder: 1 },
+        { id: "t2", label: "② 門診大廳準時集合報到", correctOrder: 2 },
+        { id: "t3", label: "③ 排隊搭車並刷愛心卡", correctOrder: 3 },
+        { id: "t4", label: "④ 抵達園區每半小時補水休息", correctOrder: 4 }
+      ];
+      // 固定交錯排列以便排序體驗
+      shuffledSteps = [steps[2], steps[0], steps[3], steps[1], ...(steps[4] ? [steps[4]] : [])].filter(Boolean);
+      selectedOrderIds = [];
+      stage1TotalCount = shuffledSteps.length;
+      document.getElementById("stage1-total").textContent = stage1TotalCount;
+      document.getElementById("stage1-title").textContent = "🚌 公車／外出步驟排序小遊戲（請依「從第 1 步到最後」依序點擊）";
+      document.getElementById("stage1-counter-label").textContent = "已排對步驟";
+      document.getElementById("prog-label-1").textContent = "關卡 1：轉乘排序";
+
+      document.getElementById("stage1-body").innerHTML = `
+        <div class="space-y-3" id="transport-steps-list">
+          ${shuffledSteps
+            .map(
+              (st) => `
+              <button type="button" onclick="pickTransportStep('${st.id}', ${st.correctOrder})" id="tr-btn-${st.id}" class="proj-btn w-full text-left p-4 rounded-2xl bg-white hover:bg-[#E4F2F3] border-2 border-[#88C2C8] font-bold text-base text-[#132529] cursor-pointer transition flex items-center justify-between gap-3">
+                <span>${st.label}</span>
+                <span id="tr-badge-${st.id}" class="px-3 py-1 rounded-full bg-slate-100 text-xs font-black">點我排序</span>
+              </button>
+            `
+            )
+            .join("")}
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <p id="transport-fb" class="text-base font-black text-[#0F766E]">請先點選「出發前最先要做」的第 1 個步驟！</p>
+          <button type="button" onclick="resetTransportSort()" class="px-3 py-1.5 rounded-xl bg-white border border-[#88C2C8] text-sm font-bold text-[#14535B] cursor-pointer">🔄 重新排序</button>
+        </div>
+      `;
+
+      // Stage 2: 防曬補水安全檢核
+      const checks = g.safetyChecklist || [
+        "已準備遮陽帽／防曬乳／防蚊液",
+        "已備妥個人開水並記得每半小時補水",
+        "已確認愛心卡餘額或搭車零錢",
+        "已攜帶健保卡、手冊與隨身藥物",
+        "遇身體不適或如廁一定先告知治療師"
+      ];
+      safetyChecked = new Set();
+      stage2TotalCount = checks.length;
+      document.getElementById("stage2-total").textContent = stage2TotalCount;
+      document.getElementById("stage2-title").textContent = "☀️ 戶外防曬補水與安全檢核清單（逐項點擊打勾）";
+      document.getElementById("stage2-counter-label").textContent = "已檢核";
+      document.getElementById("prog-label-2").textContent = "關卡 2：安全檢核";
+
+      document.getElementById("stage2-body").innerHTML = checks
+        .map(
+          (txt, idx) => `
+          <button type="button" onclick="toggleSafetyCheck(${idx})" id="safe-btn-${idx}" class="proj-btn w-full text-left p-4 rounded-2xl bg-white hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-bold text-base text-[#132529] cursor-pointer transition flex items-center gap-3">
+            <span id="safe-ico-${idx}" class="text-2xl">⬜</span>
+            <span>${txt}</span>
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    window.pickTransportStep = function (id, correctOrder) {
+      if (selectedOrderIds.includes(id)) return;
+      const expectedOrder = selectedOrderIds.length + 1;
+      const fb = document.getElementById("transport-fb");
+      const btn = document.getElementById(`tr-btn-${id}`);
+      const badge = document.getElementById(`tr-badge-${id}`);
+
+      if (correctOrder === expectedOrder) {
+        playChime(true);
+        selectedOrderIds.push(id);
+        stage1Done.add(id);
+        totalQuizScore++;
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#DDF4F1] border-2 border-[#0D9488] font-black text-base text-[#0F524C] flex items-center justify-between gap-3";
+        badge.className = "px-3 py-1 rounded-full bg-[#0D9488] text-white text-xs font-black";
+        badge.textContent = `✅ 第 ${expectedOrder} 步`;
+        fb.textContent = expectedOrder >= stage1TotalCount
+          ? "🎉 全部順序完全正確！你已經完全掌握外出動線囉！"
+          : `👍 答對第 ${expectedOrder} 步！接著請點選第 ${expectedOrder + 1} 步。`;
+        updateProgressBar();
+      } else {
+        playChime(false);
+        fb.textContent = `💡 再想一下喔～現在要找的是「第 ${expectedOrder} 步」應該做什麼？`;
+      }
+    };
+
+    window.resetTransportSort = function () {
+      stage1Done.clear();
+      renderTransportTemplate(activity.AI_JSON?.game || {});
+      updateProgressBar();
+    };
+
+    window.toggleSafetyCheck = function (idx) {
+      const btn = document.getElementById(`safe-btn-${idx}`);
+      const ico = document.getElementById(`safe-ico-${idx}`);
+      if (safetyChecked.has(idx)) {
+        safetyChecked.delete(idx);
+        stage2Done.delete(idx);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-white hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-bold text-base text-[#132529] cursor-pointer transition flex items-center gap-3";
+        ico.textContent = "⬜";
+      } else {
+        safetyChecked.add(idx);
+        stage2Done.add(idx);
+        totalQuizScore++;
+        playChime(true);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#DDF4F1] border-2 border-[#0D9488] font-black text-base text-[#0F524C] cursor-pointer transition flex items-center gap-3";
+        ico.textContent = "✅";
+      }
+      updateProgressBar();
+    };
+
+    // 模板 4：院內節慶／手作工藝體驗版
+    function renderFestivalTemplate(g) {
+      const riddles = g.riddleCards || [
+        { icon: "🏮", question: "活動小提示 1：團體最需要攜帶的物品？", answer: "開水、衛生紙與開心好心情！", funFact: "保持舒適最重要！" },
+        { icon: "🎨", question: "活動小提示 2：如果手作遇到困難怎麼辦？", answer: "隨時舉手請教治療師或夥伴互相幫忙！", funFact: "一起完成最有成就感！" }
+      ];
+      stage1TotalCount = riddles.length;
+      document.getElementById("stage1-total").textContent = stage1TotalCount;
+      document.getElementById("stage1-title").textContent = "🏮 節慶趣味猜燈謎／冷知識翻牌卡";
+      document.getElementById("stage1-counter-label").textContent = "已翻開";
+      document.getElementById("prog-label-1").textContent = "關卡 1：燈謎翻牌";
+
+      document.getElementById("stage1-body").innerHTML = riddles
+        .map(
+          (r, idx) => `
+          <div class="rounded-2xl bg-white border-2 border-[#9CCED3] p-5 space-y-3">
+            <p class="proj-body text-xl font-black text-[#132529]">${r.icon || "🏮"} ${r.question}</p>
+            <button type="button" onclick="revealRiddle(${idx})" id="riddle-btn-${idx}" class="proj-btn px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-black text-base cursor-pointer">
+              🔍 點擊翻開謎底與小知識
+            </button>
+            <div id="riddle-ans-${idx}" class="hidden reveal-anim rounded-xl bg-[#DDF4F1] border border-[#0D9488] p-4 space-y-1">
+              <p class="proj-body text-lg font-black text-[#0F524C]">答案：${r.answer}</p>
+              <p class="text-sm font-bold text-[#14535B]">💡 ${r.funFact}</p>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      const pairs = g.toolPairs || [
+        { step: "步驟 A：裁剪材料", tool: "安全剪刀" },
+        { step: "步驟 B：固定黏合", tool: "白膠／雙面膠" },
+        { step: "步驟 C：裝飾畫圖", tool: "彩色筆／貼紙" },
+        { step: "步驟 D：整理桌面", tool: "抹布／收納籃" }
+      ];
+      selectedStepIdx = null;
+      pairedSteps = {};
+      const shuffledTools = pairs.map((p, i) => ({ tool: p.tool, idx: i })).reverse();
+      stage2TotalCount = pairs.length;
+      document.getElementById("stage2-total").textContent = stage2TotalCount;
+      document.getElementById("stage2-title").textContent = "✂️ 手作步驟與工具配對挑戰（先點左邊步驟，再點右邊工具）";
+      document.getElementById("stage2-counter-label").textContent = "配對完成";
+      document.getElementById("prog-label-2").textContent = "關卡 2：工具配對";
+
+      document.getElementById("stage2-body").innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2.5">
+            ${pairs
+              .map(
+                (p, i) => `
+                <button type="button" onclick="selectCraftStep(${i})" id="craft-step-${i}" class="proj-btn w-full text-left p-4 rounded-2xl bg-white border-2 border-[#88C2C8] font-bold text-base cursor-pointer transition">
+                  ${p.step}
+                </button>
+              `
+              )
+              .join("")}
+          </div>
+          <div class="space-y-2.5">
+            ${shuffledTools
+              .map(
+                (t) => `
+                <button type="button" onclick="selectCraftTool(${t.idx})" id="craft-tool-${t.idx}" class="proj-btn w-full text-left p-4 rounded-2xl bg-[#FFFDF8] border-2 border-[#DFC48D] font-bold text-base cursor-pointer transition">
+                  🛠️ ${t.tool}
+                </button>
+              `
+              )
+              .join("")}
+          </div>
+        </div>
+        <p id="craft-fb" class="text-base font-black text-[#92400E]">👆 先點左側一個步驟，再點右側對應的工具！</p>
+      `;
+
+      document.getElementById("stage3-title").textContent = "🎁 我的作品願望卡與報名";
+      document.getElementById("stage3-goal-label").textContent = "1. 請勾選一張「今天想完成的作品願望卡」：";
+    }
+
+    window.revealRiddle = function (idx) {
+      document.getElementById(`riddle-ans-${idx}`).classList.remove("hidden");
+      document.getElementById(`riddle-btn-${idx}`).classList.add("hidden");
+      if (!stage1Done.has(idx)) {
+        playChime(true);
+        stage1Done.add(idx);
+        totalQuizScore++;
+        updateProgressBar();
+      }
+    };
+
+    window.selectCraftStep = function (idx) {
+      if (pairedSteps[idx]) return;
+      selectedStepIdx = idx;
+      document.querySelectorAll("[id^='craft-step-']").forEach((b, i) => {
+        if (!pairedSteps[i]) b.classList.remove("ring-4", "ring-[#0D9488]");
+      });
+      document.getElementById(`craft-step-${idx}`).classList.add("ring-4", "ring-[#0D9488]");
+      document.getElementById("craft-fb").textContent = "👉 很好！現在請點選右邊最適合的工具！";
+    };
+
+    window.selectCraftTool = function (toolIdx) {
+      if (selectedStepIdx === null) {
+        document.getElementById("craft-fb").textContent = "請先點選左邊的「活動步驟」喔！";
+        return;
+      }
+      if (selectedStepIdx === toolIdx) {
+        playChime(true);
+        pairedSteps[toolIdx] = true;
+        stage2Done.add(toolIdx);
+        totalQuizScore++;
+        document.getElementById(`craft-step-${toolIdx}`).className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base";
+        document.getElementById(`craft-tool-${toolIdx}`).className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base";
+        selectedStepIdx = null;
+        document.getElementById("craft-fb").textContent = stage2Done.size >= stage2TotalCount
+          ? "🎉 太厲害了！所有工具都配對成功囉！"
+          : "✅ 配對正確！請繼續配對下一組。";
+        updateProgressBar();
+      } else {
+        playChime(false);
+        document.getElementById("craft-fb").textContent = "💡 這個工具好像用在別的步驟喔，再試一次！";
+      }
+    };
+
+    // 模板 5：公益義賣／社區服務職能版
+    function renderCharityTemplate(g) {
+      const custs = g.customerChallenges || [
+        {
+          title: "顧客應對情境 1：客人詢問商品特色",
+          scenario: "民眾在攤位前看商品，怎麼親切介紹？",
+          options: [
+            { text: "微笑打招呼並介紹這是職能治療團體用心製作的義賣品！", isCorrect: true, feedback: "親切又專業，給你 100 分！" },
+            { text: "低頭完全不說話", isCorrect: false, feedback: "抬頭微笑就能給客人好印象喔！" }
+          ]
+        }
+      ];
+      stage1TotalCount = custs.length;
+      document.getElementById("stage1-total").textContent = stage1TotalCount;
+      document.getElementById("stage1-title").textContent = "🤝 顧客應對實戰情境模擬";
+      document.getElementById("stage1-counter-label").textContent = "情境過關";
+      document.getElementById("prog-label-1").textContent = "關卡 1：顧客應對";
+
+      document.getElementById("stage1-body").innerHTML = custs
+        .map(
+          (ch, cIdx) => `
+          <div class="rounded-2xl bg-white border-2 border-[#9CCED3] p-5 space-y-3">
+            <p class="text-base font-black text-[#0F766E]">${ch.title}</p>
+            <p class="proj-body text-xl font-bold text-[#132529]">${ch.scenario}</p>
+            <div class="space-y-2.5">
+              ${(ch.options || [])
+                .map(
+                  (opt, oIdx) => `
+                  <button type="button" onclick="answerCharityCust(${cIdx}, ${oIdx})" id="ch-s1-${cIdx}-opt-${oIdx}" class="proj-btn w-full text-left p-4 rounded-2xl bg-[#F7FBFC] hover:bg-[#E4F2F3] border-2 border-[#88C2C8] font-bold text-base cursor-pointer transition">
+                    ${opt.text}
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+            <div id="ch-s1-fb-${cIdx}" class="hidden reveal-anim rounded-2xl p-4 font-bold text-base"></div>
+          </div>
+        `
+        )
+        .join("");
+
+      const cash = g.cashChallenges || [
+        { itemCost: 120, paidAmount: 500, changeAnswer: 380, options: [280, 380, 420], hint: "500 - 120 = 380 元" },
+        { itemCost: 65, paidAmount: 100, changeAnswer: 35, options: [25, 35, 45], hint: "100 - 65 = 35 元" }
+      ];
+      stage2TotalCount = cash.length;
+      document.getElementById("stage2-total").textContent = stage2TotalCount;
+      document.getElementById("stage2-title").textContent = "💰 義賣收銀與找零計算挑戰";
+      document.getElementById("stage2-counter-label").textContent = "答對題數";
+      document.getElementById("prog-label-2").textContent = "關卡 2：找零計算";
+
+      document.getElementById("stage2-body").innerHTML = cash
+        .map(
+          (q, qIdx) => `
+          <div class="rounded-2xl bg-white border-2 border-[#E3C996] p-5 space-y-3">
+            <p class="proj-body text-xl font-black text-[#132529]">題目 ${qIdx + 1}：商品共 <span class="text-[#0F766E]">$${q.itemCost} 元</span>，客人拿了 <span class="text-[#D97706]">$${q.paidAmount} 元</span> 給你，請問要找回多少元？</p>
+            <div class="grid grid-cols-3 gap-3">
+              ${(q.options || [])
+                .map(
+                  (amt, oIdx) => `
+                  <button type="button" onclick="answerCash(${qIdx}, ${amt}, ${q.changeAnswer}, '${q.hint}')" id="cash-${qIdx}-${amt}" class="proj-btn p-4 rounded-2xl bg-[#FFFDF8] hover:bg-[#FEF3C7] border-2 border-[#DFC48D] font-black text-xl text-center cursor-pointer transition">
+                    $${amt} 元
+                  </button>
+                `
+                )
+                .join("")}
+            </div>
+            <div id="cash-fb-${qIdx}" class="hidden reveal-anim rounded-2xl p-4 font-bold text-base"></div>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("stage3-title").textContent = "🎖️ 義賣攤位任務分工認領與報名";
+      document.getElementById("stage3-goal-label").textContent = "1. 請認領一個「本次你想擔任的任務角色」：";
+    }
+
+    window.answerCharityCust = function (cIdx, oIdx) {
+      const custs = activity.AI_JSON?.game?.customerChallenges || [];
+      const opt = custs[cIdx]?.options?.[oIdx];
+      if (!opt) return;
+      const btn = document.getElementById(`ch-s1-${cIdx}-opt-${oIdx}`);
+      const fb = document.getElementById(`ch-s1-fb-${cIdx}`);
+      fb.classList.remove("hidden");
+      if (opt.isCorrect) {
+        playChime(true);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#DDF4F1] text-[#0F524C] border-2 border-[#0D9488]";
+        fb.textContent = "🎉 " + opt.feedback;
+        if (!stage1Done.has(cIdx)) {
+          stage1Done.add(cIdx);
+          totalQuizScore++;
+          updateProgressBar();
+        }
+      } else {
+        playChime(false);
+        btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#F87171] font-bold text-base";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#FEF3C7] text-[#92400E] border-2 border-[#F59E0B]";
+        fb.textContent = "💡 " + opt.feedback;
+      }
+    };
+
+    window.answerCash = function (qIdx, picked, ans, hint) {
+      const btn = document.getElementById(`cash-${qIdx}-${picked}`);
+      const fb = document.getElementById(`cash-fb-${qIdx}`);
+      fb.classList.remove("hidden");
+      if (picked === ans) {
+        playChime(true);
+        btn.className = "proj-btn p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-xl text-center";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#DDF4F1] text-[#0F524C] border-2 border-[#0D9488]";
+        fb.textContent = `🎉 算對了！${hint}，收銀超精準！`;
+        if (!stage2Done.has(qIdx)) {
+          stage2Done.add(qIdx);
+          totalQuizScore++;
+          updateProgressBar();
+        }
+      } else {
+        playChime(false);
+        btn.className = "proj-btn p-4 rounded-2xl bg-[#FEE2E2] text-[#991B1B] border-2 border-[#F87171] font-black text-xl text-center";
+        fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#FEF3C7] text-[#92400E] border-2 border-[#F59E0B]";
+        fb.textContent = "💡 再算算看：用客人給的錢減掉商品金額喔！";
+      }
+    };
+
+    function renderPage() {
+      const g = activity.AI_JSON?.game || getFallbackActivity().AI_JSON.game;
+      const tpl = g.templateType || "ai_custom";
+      stage1Done.clear();
+      stage2Done.clear();
+      totalQuizScore = 0;
+
+      document.getElementById("header-act-id").textContent = `活動編號：${activity.Activity_ID}`;
+      document.getElementById("template-badge").textContent = TEMPLATE_LABELS[tpl] || TEMPLATE_LABELS.ai_custom;
+      document.getElementById("hero-title").textContent = activity.Title || "職能治療探索任務";
+      document.getElementById("hero-subtitle").textContent =
+        g.highlights?.feature || `${activity.Date} ${activity.Time}｜${activity.Location}`;
+
+      // 重設 Stage 3 預設標題
+      document.getElementById("stage3-title").textContent = "🏅 勇氣誓師與電子報名";
+      document.getElementById("stage3-goal-label").textContent = "1. 請勾選一個「本次活動最想挑戰的小目標」：";
+
+      if (tpl === "museum") {
+        renderMuseumTemplate(g);
+      } else if (tpl === "shopping") {
+        renderShoppingTemplate(g);
+      } else if (tpl === "transport") {
+        renderTransportTemplate(g);
+      } else if (tpl === "festival") {
+        renderFestivalTemplate(g);
+      } else if (tpl === "charity") {
+        renderCharityTemplate(g);
+      } else {
+        renderStandardQuizStage1(g);
+        renderStandardChallengesStage2(g.stage2Challenges || [], "🛡️ 行前預算與安全大挑戰");
+      }
+
+      updateProgressBar();
+
+      // 關卡 3：目標 / 願望 / 分工選項
       const goalsWrap = document.getElementById("goal-options");
       goalsWrap.innerHTML = (g.stage3Goals || [])
         .map(
@@ -458,10 +1060,9 @@
         playChime(true);
         btn.className = "proj-btn text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base cursor-pointer";
         reveal.classList.remove("hidden");
-        if (!stage1Unlocked.has(qIdx)) {
-          stage1Unlocked.add(qIdx);
+        if (!stage1Done.has(qIdx)) {
+          stage1Done.add(qIdx);
           totalQuizScore++;
-          document.getElementById("stage1-count").textContent = stage1Unlocked.size;
           updateProgressBar();
         }
       } else {
@@ -483,10 +1084,9 @@
         btn.className = "proj-btn w-full text-left p-4 rounded-2xl bg-[#0D9488] text-white border-2 border-[#0F766E] font-black text-base cursor-pointer";
         fb.className = "reveal-anim rounded-2xl p-4 font-bold text-base bg-[#DDF4F1] text-[#0F524C] border-2 border-[#0D9488]";
         fb.textContent = "🎉 " + opt.feedback;
-        if (!stage2Solved.has(cIdx)) {
-          stage2Solved.add(cIdx);
+        if (!stage2Done.has(cIdx)) {
+          stage2Done.add(cIdx);
           totalQuizScore++;
-          document.getElementById("stage2-count").textContent = stage2Solved.size;
           updateProgressBar();
         }
       } else {
@@ -541,18 +1141,16 @@
       const btn = document.getElementById("submit-reg-btn");
       btn.disabled = true;
 
-      // 儲存至本機名單備援
       let localMap = {};
       try { localMap = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || "{}"); } catch (err) {}
       if (!localMap[activity.Activity_ID]) localMap[activity.Activity_ID] = [];
-      const newEntry = {
+      localMap[activity.Activity_ID].push({
         timestamp: new Date().toISOString(),
         memberName,
         goalSelected,
         quizScore: totalQuizScore,
         source: isProjectorMode ? "projector" : "mobile"
-      };
-      localMap[activity.Activity_ID].push(newEntry);
+      });
       localStorage.setItem(LOCAL_REG_KEY, JSON.stringify(localMap));
 
       let syncMsg = "✅ 已儲存本機通行證（若要跨裝置同步至試算表，請於主控台設定 GAS URL）";
@@ -597,7 +1195,6 @@
 
     document.getElementById("refresh-roster-btn").addEventListener("click", loadActivity);
 
-    // 投影模式 vs 手機模式切換
     document.getElementById("mode-toggle-btn").addEventListener("click", () => {
       isProjectorMode = !isProjectorMode;
       document.body.classList.toggle("projector-mode", isProjectorMode);

@@ -227,6 +227,13 @@
         outline: none !important;
         background: transparent !important;
       }
+
+      /* 滿意度啟用第 3 頁圖文評量附頁時，於第七大題前自動換頁至第 3 頁正面 */
+      #sheet-survey-p1.survey-page3-mode #survey-sec7-heading {
+        break-before: page !important;
+        page-break-before: always !important;
+        margin-top: 0 !important;
+      }
     }
   </style>
 </head>
@@ -330,6 +337,18 @@
               <option value="社區適應外出">社區適應外出（含公車/大眾運輸與外出同意條款）</option>
               <option value="院內節慶與公益活動">院內節慶與公益活動（自動移除外出交通與原地解散條款）</option>
               <option value="義賣與復健市集">義賣與復健市集（含攤位互動與金錢/服務訓練）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="inp-promo-template" class="block text-base font-bold text-[#132529] mb-1">15 分鐘互動網頁模板（6 選 1）*</label>
+            <select id="inp-promo-template" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none">
+              <option value="ai_custom">【AI 智慧客製模式】依主題自動生成專屬翻牌與闖關題（需 API Key）</option>
+              <option value="museum">模板 1：博物館／藝文特展導覽版（展品線索翻牌＋禮儀賓果）</option>
+              <option value="shopping">模板 2：購物中心／餐廳消費實戰版（模擬點餐預算計算＋突發狀況）</option>
+              <option value="transport">模板 3：大眾運輸／戶外踏青安全版（公車轉乘排序＋防曬補水檢核）</option>
+              <option value="festival">模板 4：院內節慶／手作工藝體驗版（燈謎冷知識翻牌＋步驟工具配對）</option>
+              <option value="charity">模板 5：公益義賣／社區服務職能版（顧客應對＋找零計算＋分工認領）</option>
             </select>
           </div>
 
@@ -762,9 +781,19 @@
           </article>
         </div>
 
-        <!-- ==================== 頁籤 4：活動滿意度調查表（雙面 2 頁 A4，14pt） ==================== -->
+        <!-- ==================== 頁籤 4：活動滿意度調查表（雙面 2 頁 / 圖文評量 3 頁切換，14pt） ==================== -->
         <div id="tab-survey" class="tab-pane hidden">
-          <!-- 第 1 頁（正面） -->
+          <div class="no-print mb-3 rounded-2xl bg-[#F0F9FA] border-2 border-[#9CCED3] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2.5 cursor-pointer font-black text-base text-[#132529]">
+              <input id="survey-page3-toggle" type="checkbox" class="w-5 h-5 accent-[#0F766E] cursor-pointer" />
+              <span>啟用第 3 頁圖文評量附頁（適合含圖片認知測驗時使用）</span>
+            </label>
+            <span id="survey-page-mode-badge" class="px-3 py-1 rounded-full bg-white border border-[#88C2C8] text-xs font-black text-[#0F766E]">
+              目前：標準雙面 2 頁模式
+            </span>
+          </div>
+
+          <!-- 滿意度問卷預覽本體 -->
           <article class="a4-sheet" id="sheet-survey-p1" style="font-size:14pt; line-height:1.38;">
             <h2 style="text-align:center; font-size:18pt; font-weight:bold; margin:0 0 8px 0;">
               活動滿意度調查表
@@ -821,8 +850,12 @@
             </div>
             <div id="survey-open-questions" style="display:flex; flex-direction:column; gap:8px; font-size:13.5pt;"></div>
 
-            <!-- 第七大題直接緊接在開放問答後方自然接續排版（不強制分頁，避免空白半頁與跨成 3 頁） -->
-            <p style="font-weight:bold; margin:12px 0 6px 0;">七、疾病復元助益與整體滿意度表（請勾選 ✓）：</p>
+            <div id="survey-page3-divider" class="no-print hidden my-4 py-2 px-3 rounded-xl border-2 border-dashed border-[#D97706] bg-[#FEF3C7]/70 text-center text-xs font-black text-[#92400E]" style="font-family:sans-serif;">
+              ✂️ 已啟用第 3 頁圖文評量附頁：以下第七大題與節慶許願池將於列印／Word 匯出時獨立排在第 3 頁正面
+            </div>
+
+            <!-- 第七大題：未勾選第 3 頁時緊接自然排列；勾選第 3 頁時自動換頁獨立成第 3 頁正面 -->
+            <p id="survey-sec7-heading" style="font-weight:bold; margin:12px 0 6px 0;">七、疾病復元助益與整體滿意度表（請勾選 ✓）：</p>
             <table style="font-size:13pt; margin-bottom:12px;">
               <colgroup>
                 <col style="width:50%;" />
@@ -966,12 +999,12 @@
         </div>
 
         <div>
-          <label for="cfg-webhook-url" class="block text-sm font-bold text-[#132529] mb-1">現有成果報表系統 Webhook URL（ngrok 外部網址）</label>
-          <input id="cfg-webhook-url" type="url" placeholder="https://unshaken-plentiful-such.ngrok-free.dev/" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-mono" />
+          <label for="cfg-webhook-url" class="block text-sm font-bold text-[#132529] mb-1">Power Automate HTTP Webhook 網址（直連 SharePoint 成果庫）</label>
+          <input id="cfg-webhook-url" type="url" placeholder="https://prod-xx.southeastasia.logic.azure.com:443/workflows/.../triggers/manual/paths/invoke?..." class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-mono" />
         </div>
 
         <div>
-          <label for="cfg-webhook-fallback" class="block text-sm font-bold text-[#132529] mb-1">備援本機 Webhook URL</label>
+          <label for="cfg-webhook-fallback" class="block text-sm font-bold text-[#132529] mb-1">選用備援 Webhook URL（本機測試或內部端點）</label>
           <input id="cfg-webhook-fallback" type="url" placeholder="http://127.0.0.1:8080/" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-mono" />
         </div>
 

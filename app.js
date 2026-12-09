@@ -14,7 +14,7 @@ const DEFAULT_SETTINGS = {
   resolvedGeminiModel: "",
   availableGeminiModels: [],
   gasUrl: "",
-  webhookUrl: "https://unshaken-plentiful-such.ngrok-free.dev/",
+  webhookUrl: "",
   webhookFallbackUrl: "http://127.0.0.1:8080/",
   docxFont: "標楷體"
 };
@@ -83,7 +83,13 @@ let customGoalChips = loadCustomGoals();
 function loadSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) {
+      const merged = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      if (merged.webhookUrl === "https://unshaken-plentiful-such.ngrok-free.dev/") {
+        merged.webhookUrl = "";
+      }
+      return merged;
+    }
   } catch (e) {}
   return { ...DEFAULT_SETTINGS };
 }
@@ -304,6 +310,7 @@ function inferLocationAndTransport(title, category) {
 
 function readFormInputs() {
   const category = document.getElementById("inp-category").value || "社區適應外出";
+  const promoTemplate = document.getElementById("inp-promo-template")?.value || "ai_custom";
   const title = document.getElementById("inp-title").value.trim() || "社區適應外出活動";
   const inferred = inferLocationAndTransport(title, category);
 
@@ -312,6 +319,7 @@ function readFormInputs() {
 
   return {
     category,
+    promoTemplate,
     title,
     date: document.getElementById("inp-date").value.trim() || "115年12月20日",
     time: document.getElementById("inp-time").value.trim() || "13:00-16:30",
@@ -344,6 +352,204 @@ function normalizeOpenQuestions(rawQuestions) {
       options: []
     };
   });
+}
+
+function buildPromoTemplateGameData(input) {
+  const tpl = input.promoTemplate || "ai_custom";
+  const dateObj = parseActivityDate(input.date);
+  const wd = getWeekdayZh(dateObj);
+  const shortLoc = (input.location || "").split("（")[0].split("(")[0].trim() || "活動場地";
+  const goalsText = input.goals && input.goals.length > 0 ? input.goals.join("、") : "人際互動、社區適應、生活技能";
+  const firstGoal = input.goals?.[0] || "人際互動";
+  const secondGoal = input.goals?.[1] || "生活技能";
+
+  const baseGame = {
+    templateType: tpl,
+    highlights: {
+      date: `${input.date}（${wd}）`,
+      meetingTime: (input.time || "13:00").split("-")[0] || "13:00",
+      location: shortLoc,
+      feature: `跟著治療師與夥伴一起參與「${input.title}」，輕鬆體驗${goalsText}！`
+    },
+    stage1Quiz: [
+      {
+        q: `本次「${input.title}」預定舉行的日期與時間是什麼時候呢？`,
+        options: [`${input.date}（${wd}）${input.time}`, "凌晨 04:00 摸黑集合", "週三半夜 11:30"],
+        answerIdx: 0,
+        revealTitle: "📅 任務日期與時間解鎖",
+        revealText: `沒錯！就是 ${input.date}（${wd}）${input.time}，請準時集合喔！`
+      },
+      {
+        q: `這次活動地點在哪裡？主要練習哪些能力？`,
+        options: ["搭火箭飛去月球", `${shortLoc}（練習：${firstGoal}、${secondGoal}）`, "騎單車環島 7 天"],
+        answerIdx: 1,
+        revealTitle: "📍 地點與挑戰目標解鎖",
+        revealText: `答對了！我們將在「${shortLoc}」輕鬆練習${goalsText}！`
+      },
+      {
+        q: `關於本次活動的費用與隨身準備，下列哪一項最正確？`,
+        options: [`${input.cost}，並帶好手冊／愛心卡／開水`, "要帶十萬元現金在身上", "什麼都不用帶"],
+        answerIdx: 0,
+        revealTitle: "🎒 裝備與費用解鎖",
+        revealText: `太棒了！費用說明：「${input.cost}」，帶齊物品就能開心出發！`
+      }
+    ],
+    stage2Challenges: [
+      {
+        title: "情境挑戰 1：行前準備與預算模擬",
+        scenario: `本次費用須知為「${input.cost}」，出發前檢查隨身包包時，哪一種準備最妥當？`,
+        options: [
+          { text: "確認身心障礙手冊、愛心卡或適量零錢已放進隨身包，並帶開水與藥物", isCorrect: true, feedback: "100 分！準備周全最安心！" },
+          { text: "把全部存摺跟幾萬元現金拿在手上", isCorrect: false, feedback: "帶太多財物容易遺失，適量準備就好喔！" },
+          { text: "不帶手冊也不帶愛心卡或零錢", isCorrect: false, feedback: "提醒搭公車需要愛心卡或零錢（車上不找零），先檢查好最安心！" }
+        ]
+      },
+      {
+        title: "情境挑戰 2：活動安全與身體覺察",
+        scenario: "在活動過程中如果突然覺得頭暈、肚子不舒服或想上廁所，應該怎麼做？",
+        options: [
+          { text: "自己默默離開不告訴任何人", isCorrect: false, feedback: "千萬別擅自離隊喔！大家會找不到你而著急。" },
+          { text: "馬上告訴旁邊的治療師或工作人員，請大家陪同休息或如廁", isCorrect: true, feedback: "完全正確！主動告知工作人員就能獲得即時照顧與安全陪伴！" },
+          { text: "忍耐到回家都不說", isCorrect: false, feedback: "身體不舒服別硬撐，隨時告訴治療師就會協助你休息！" }
+        ]
+      }
+    ],
+    stage3Goals: [
+      `在活動中主動練習「${firstGoal}」一次以上`,
+      `挑戰自己完成「${secondGoal}」並與夥伴分享心得`,
+      "全程留意自己體力與補水，遇到需要時主動向治療師表達"
+    ]
+  };
+
+  if (tpl === "museum") {
+    baseGame.flipCards = [
+      { icon: "🏛️", clue: "展館地點與亮點", title: `${shortLoc} 導覽亮點`, detail: `本次前往「${shortLoc}」，跟著專業導覽與治療師看故事、吹冷氣輕鬆逛！` },
+      { icon: "🎧", clue: "時間與集合情報", title: `${input.date}（${wd}）${input.time}`, detail: "請於門診大廳準時集合，隨身攜帶健保卡、身心障礙手冊與輕便水壺。" },
+      { icon: "🎫", clue: "門票與交通提示", title: `${input.transport}`, detail: `費用說明：「${input.cost}」，進出展廳記得跟緊隊伍、輕聲細語欣賞展品。` }
+    ];
+    baseGame.bingoItems = [
+      "進入展廳保持輕聲細語",
+      "雙手不隨意觸摸展品",
+      "拍照先確認是否禁用閃光燈",
+      "找到 1 件最喜歡的展品",
+      "中途記得喝水休息一下",
+      "仔細聽導覽老師講 1 個故事",
+      "跟 1 位夥伴分享你的參觀心得",
+      "想去洗手間先告訴治療師",
+      "快樂跟團體拍一張大合照"
+    ];
+    baseGame.stage3Goals = [
+      "專心聽 1 個展覽故事並記下最有印象的展品名稱",
+      "全程遵守展館禮儀（輕聲細語、不觸摸展品）",
+      "主動和 1 位夥伴分享自己最喜歡的展覽亮點"
+    ];
+  } else if (tpl === "shopping") {
+    baseGame.budgetLimit = 350;
+    baseGame.menuItems = [
+      { id: "m1", icon: "🍱", name: "元氣招牌簡餐／便當", price: 160, category: "主餐" },
+      { id: "m2", icon: "🍜", name: "溫暖湯麵套餐", price: 140, category: "主餐" },
+      { id: "m3", icon: "🥗", name: "輕食鮮蔬三明治", price: 95, category: "輕食" },
+      { id: "m4", icon: "🧋", name: "無糖／微糖鮮奶茶", price: 65, category: "飲品" },
+      { id: "m5", icon: "🍵", name: "冰涼無糖綠茶", price: 40, category: "飲品" },
+      { id: "m6", icon: "🧁", name: "小點心伴手禮", price: 110, category: "點心" }
+    ];
+    baseGame.stage2Challenges = [
+      {
+        title: "突發情境 1：結帳發現店員找錯錢",
+        scenario: "買 140 元的餐點並付了 500 元，店員只找回 260 元（少了 100 元），這時怎麼做最有禮貌又有效？",
+        options: [
+          { text: "站在櫃檯大吼大叫責罵店員", isCorrect: false, feedback: "保持冷靜與禮貌溝通，問題會更容易解決喔！" },
+          { text: "拿著發票與零錢，禮貌地說：「不好意思，我剛付 500 元，好像少找 100 元，麻煩幫我確認一下。」", isCorrect: true, feedback: "太棒了！有禮貌又具體說明金額，店員會立刻幫你核對！" },
+          { text: "算了不敢說，直接走掉", isCorrect: false, feedback: "維護自己的權益很重要，也可以請旁邊的治療師陪你一起確認！" }
+        ]
+      },
+      {
+        title: "突發情境 2：美食街找不到空位或同行夥伴",
+        scenario: "端著餐點卻突然看不到同組夥伴坐哪一桌，該怎麼處理最安全？",
+        options: [
+          { text: "端著熱湯到處跑來跑去", isCorrect: false, feedback: "端熱食跑動很危險！先在原地或安全處看清楚再移動。" },
+          { text: "先原地找明顯地標站定，或打電話／請工作人員協助聯繫治療師", isCorrect: true, feedback: "100 分！原地或找固定地標會合最安全！" },
+          { text: "自己一個人走出賣場去馬路上找", isCorrect: false, feedback: "切勿擅自離開建築物或隊伍，治療師都會在約定區域留意大家！" }
+        ]
+      }
+    ];
+    baseGame.stage3Goals = [
+      "在預設零用金預算內完成點餐與自己結帳核對找零",
+      "練習向店員說「謝謝」並有禮貌地取餐",
+      "看懂商場樓層圖或指標，順利找到洗手間與集合點"
+    ];
+  } else if (tpl === "transport") {
+    baseGame.transportSteps = [
+      { id: "t1", label: "① 檢查隨身物品：健保卡、身心障礙手冊、愛心卡、開水與防曬用品", correctOrder: 1 },
+      { id: "t2", label: "② 於本院門診大廳集合清點人數，聆聽治療師行前安全叮嚀", correctOrder: 2 },
+      { id: "t3", label: `③ 依序排隊搭乘「${input.transport}」，上下車記得刷愛心卡並扶好扶手`, correctOrder: 3 },
+      { id: "t4", label: `④ 抵達「${shortLoc}」分組探索，每 30 分鐘記得主動補水休息`, correctOrder: 4 },
+      { id: "t5", label: "⑤ 依約定時間回到集合點清點人數，安全返院並填寫回饋", correctOrder: 5 }
+    ];
+    baseGame.safetyChecklist = [
+      "已準備遮陽帽／防曬乳／防蚊液",
+      "已備妥個人隨身開水與定時補水提醒",
+      "已確認愛心卡餘額（或備妥搭車零錢）",
+      "已攜帶身分證、健保卡、身心障礙手冊與隨身藥物",
+      "牢記原則：想上廁所或身體不適先告訴治療師，絕不脫隊"
+    ];
+    baseGame.stage3Goals = [
+      "自己完成公車／捷運上下車刷卡並記住下車站名",
+      "活動中每半小時主動喝水並留意自身體力",
+      "全程配合團體節奏，與夥伴互相照應不脫隊"
+    ];
+  } else if (tpl === "festival") {
+    baseGame.riddleCards = [
+      { icon: "🏮", question: "節慶趣味題 1：團體活動「最怕忘記帶」的三樣小法寶是？", answer: "水壺、衛生紙、開心好心情（以及隨身藥物）！", funFact: "保持身心舒適，才能專心享受手作與互動喔！" },
+      { icon: "🎨", question: `節慶趣味題 2：這次「${input.title}」什麼時候舉行？`, answer: `${input.date}（${wd}）${input.time}｜地點：${shortLoc}`, funFact: "於院內安全場域輕鬆進行，還能把成果帶回家或分享！" },
+      { icon: "🤝", question: "節慶趣味題 3：如果手作步驟卡關了，最棒的做法是？", answer: "舉手請教治療師，或跟旁邊的夥伴互相幫忙！", funFact: "互助合作是團體裡最溫暖的風景！" }
+    ];
+    baseGame.toolPairs = [
+      { step: "步驟 A：裁剪或整形材料", tool: "安全剪刀／造型模具" },
+      { step: "步驟 B：固定與黏合作品", tool: "白膠／雙面膠／固定夾" },
+      { step: "步驟 C：裝飾美化與寫祝福", tool: "彩色筆／裝飾貼紙" },
+      { step: "步驟 D：清潔桌面與收納", tool: "抹布／工具收納籃" }
+    ];
+    baseGame.stage3Goals = [
+      "專心完成屬於自己獨一無二的節慶／手作作品",
+      "把成品或一句祝福的話分享給身邊的夥伴或家人",
+      "體驗完畢主動幫忙整理桌面工具與環境"
+    ];
+  } else if (tpl === "charity") {
+    baseGame.customerChallenges = [
+      {
+        title: "顧客應對情境 1：客人詢問商品特色",
+        scenario: "有民眾停在義賣攤位前看著大家做的商品，略顯猶豫，這時如何開啟親切對話？",
+        options: [
+          { text: "低頭不看客人也不講話", isCorrect: false, feedback: "抬頭微笑就能給人好印象，不用緊張！" },
+          { text: "微笑點頭說：「您好！歡迎參觀看看，這是我們職能治療團體用心製作的義賣品喔！」", isCorrect: true, feedback: "太讚了！親切自然又不給人壓力，最受歡迎！" },
+          { text: "一直強迫客人一定要買三個", isCorrect: false, feedback: "自在介紹特色就好，讓客人輕鬆挑選最棒！" }
+        ]
+      },
+      {
+        title: "顧客應對情境 2：同時有兩位客人要結帳",
+        scenario: "前面客人還在找零錢時，另一位客人也拿著東西想問價錢，怎麼應對最從容？",
+        options: [
+          { text: "慌張到兩邊都不理", isCorrect: false, feedback: "深呼吸慢慢來，一次處理一件事就好，也能隨時請旁邊夥伴支援！" },
+          { text: "先向第二位客人微笑說：「請稍等一下喔，馬上為您服務！」或請同組夥伴先協助招呼", isCorrect: true, feedback: "滿分！懂得禮貌安撫客人又懂得團隊補位分工！" },
+          { text: "叫第二位客人自己拿走不用給錢", isCorrect: false, feedback: "先請夥伴幫忙招呼或請客人稍候 10 秒鐘即可！" }
+        ]
+      }
+    ];
+    baseGame.cashChallenges = [
+      { itemCost: 120, paidAmount: 500, changeAnswer: 380, options: [280, 380, 420], hint: "500 - 120 = 380 元（三張百元＋八十元）" },
+      { itemCost: 65, paidAmount: 100, changeAnswer: 35, options: [25, 35, 45], hint: "100 - 65 = 35 元（三個十元＋一個五元）" }
+    ];
+    baseGame.serviceRoles = [
+      "🌟 熱情迎賓小天使（負責微笑打招呼與發簡介）",
+      "📣 親切商品介紹員（負責介紹作品由來與價錢）",
+      "💰 細心收銀小幫手（負責點收金額與禮貌找零）",
+      "🎁 精美包裝整理師（負責裝袋遞給客人與整理桌面）"
+    ];
+    baseGame.stage3Goals = baseGame.serviceRoles;
+  }
+
+  return baseGame;
 }
 
 function buildSmartTemplate(input) {
@@ -456,68 +662,14 @@ function buildSmartTemplate(input) {
         social: `（例：主動跟同學打招呼聊天、遵守規範與互相照應）`
       },
       festivalDeleted: false,
+      enablePage3: false,
       festivalPrompt: "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：",
       festivalItems:
         "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
         "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
         "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿"
     },
-    game: {
-      highlights: {
-        date: `${input.date}（${wd}）`,
-        meetingTime: input.time.split("-")[0] || "13:00",
-        location: shortLoc,
-        feature: `跟著治療師與夥伴一起參與「${input.title}」，輕鬆體驗${goalsText}！`
-      },
-      stage1Quiz: [
-        {
-          q: `本次「${input.title}」預定舉行的日期與時間是什麼時候呢？`,
-          options: [`${input.date}（${wd}）${input.time}`, "凌晨 04:00 摸黑集合", "週三半夜 11:30"],
-          answerIdx: 0,
-          revealTitle: "📅 任務日期與時間解鎖",
-          revealText: `沒錯！就是 ${input.date}（${wd}）${input.time}，請準時集合喔！`
-        },
-        {
-          q: `這次活動地點在哪裡？主要練習哪些能力？`,
-          options: ["搭火箭飛去月球", `${shortLoc}（練習：${firstGoal}、${secondGoal}）`, "騎單車環島 7 天"],
-          answerIdx: 1,
-          revealTitle: "📍 地點與挑戰目標解鎖",
-          revealText: `答對了！我們將在「${shortLoc}」輕鬆練習${goalsText}！`
-        },
-        {
-          q: `關於本次活動的費用與隨身準備，下列哪一項最正確？`,
-          options: [`${input.cost}，並帶好手冊／愛心卡／開水`, "要帶十萬元現金在身上", "什麼都不用帶"],
-          answerIdx: 0,
-          revealTitle: "🎒 裝備與費用解鎖",
-          revealText: `太棒了！費用說明：「${input.cost}」，帶齊物品就能開心出發！`
-        }
-      ],
-      stage2Challenges: [
-        {
-          title: "情境挑戰 1：行前準備與預算模擬",
-          scenario: `本次費用須知為「${input.cost}」，出發前檢查隨身包包時，哪一種準備最妥當？`,
-          options: [
-            { text: "確認身心障礙手冊、愛心卡或適量零錢已放進隨身包，並帶開水與藥物", isCorrect: true, feedback: "100 分！準備周全最安心！" },
-            { text: "把全部存摺跟幾萬元現金拿在手上", isCorrect: false, feedback: "帶太多財物容易遺失，適量準備就好喔！" },
-            { text: "不帶手冊也不帶愛心卡或零錢", isCorrect: false, feedback: "提醒搭公車需要愛心卡或零錢（車上不找零），先檢查好最安心！" }
-          ]
-        },
-        {
-          title: "情境挑戰 2：活動安全與身體覺察",
-          scenario: `在活動過程中如果突然覺得頭暈、肚子不舒服或想上廁所，應該怎麼做？`,
-          options: [
-            { text: "自己默默離開不告訴任何人", isCorrect: false, feedback: "千萬別擅自離隊喔！大家會找不到你而著急。" },
-            { text: "立刻主動告訴旁邊的治療師或工作人員，請大家陪同休息或如廁", isCorrect: true, feedback: "完全正確！主動告知工作人員是保護自己最棒的做法！" },
-            { text: "忍耐到回家都不說", isCorrect: false, feedback: "身體不舒服別硬撐，隨時告訴治療師就會協助你休息！" }
-          ]
-        }
-      ],
-      stage3Goals: [
-        `在活動中主動練習「${firstGoal}」一次以上`,
-        `挑戰自己完成「${secondGoal}」並與夥伴分享心得`,
-        `全程留意自己體力與補水，遇到需要時主動向治療師表達`
-      ]
-    }
+    game: buildPromoTemplateGameData(input)
   };
 }
 
@@ -725,11 +877,33 @@ async function generateWithGemini(input) {
   if (parsed.survey) {
     parsed.survey.openQuestions = normalizeOpenQuestions(parsed.survey.openQuestions);
     parsed.survey.festivalDeleted = false;
+    parsed.survey.enablePage3 = false;
     parsed.survey.festivalPrompt = parsed.survey.festivalPrompt || "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：";
     parsed.survey.festivalItems = parsed.survey.festivalItems ||
       "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
       "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
       "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿";
+  }
+
+  // 依所選互動網頁模板整合遊戲關卡設定
+  const tplInput = {
+    ...input,
+    location: parsed.autoLocation || input.location,
+    transport: parsed.autoTransport || input.transport
+  };
+  const tplGame = buildPromoTemplateGameData(tplInput);
+  if ((input.promoTemplate || "ai_custom") === "ai_custom") {
+    parsed.game = {
+      ...tplGame,
+      ...(parsed.game || {}),
+      templateType: "ai_custom"
+    };
+  } else {
+    parsed.game = {
+      ...tplGame,
+      highlights: parsed.game?.highlights || tplGame.highlights,
+      templateType: input.promoTemplate
+    };
   }
   return parsed;
 }
@@ -841,15 +1015,35 @@ function renderNumberedListIntoCell(el, text) {
   el.innerHTML = lines.map((line) => `<p>${escapeHtmlText(line)}</p>`).join("");
 }
 
+function applySurveyPageModeUI() {
+  const enablePage3 = Boolean(currentActivity?.AI_JSON?.survey?.enablePage3);
+  const toggleEl = document.getElementById("survey-page3-toggle");
+  const badgeEl = document.getElementById("survey-page-mode-badge");
+  const dividerEl = document.getElementById("survey-page3-divider");
+  const surveySheet = document.getElementById("sheet-survey-p1");
+  const openCount = currentActivity?.AI_JSON?.survey?.openQuestions?.length || 0;
+
+  if (toggleEl) toggleEl.checked = enablePage3;
+  if (dividerEl) dividerEl.classList.toggle("hidden", !enablePage3);
+  if (badgeEl) {
+    badgeEl.textContent = enablePage3 ? "目前：3 頁圖文評量擴充模式" : "目前：標準雙面 2 頁模式";
+    badgeEl.className = enablePage3
+      ? "px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B] text-xs font-black text-[#92400E]"
+      : "px-3 py-1 rounded-full bg-white border border-[#88C2C8] text-xs font-black text-[#0F766E]";
+  }
+  if (surveySheet) {
+    surveySheet.classList.toggle("survey-page3-mode", enablePage3);
+    surveySheet.classList.toggle("survey-compact", !enablePage3 && openCount > 5);
+  }
+}
+
 function renderSurveyOpenQuestions() {
   const openWrap = document.getElementById("survey-open-questions");
   const openQs = normalizeOpenQuestions(currentActivity.AI_JSON.survey?.openQuestions || []);
   currentActivity.AI_JSON.survey.openQuestions = openQs;
+  const enablePage3 = Boolean(currentActivity.AI_JSON.survey?.enablePage3);
 
-  const surveySheet = document.getElementById("sheet-survey-p1");
-  if (surveySheet) {
-    surveySheet.classList.toggle("survey-compact", openQs.length > 5);
-  }
+  applySurveyPageModeUI();
 
   openWrap.innerHTML = openQs
     .map((q, idx) => {
@@ -865,10 +1059,15 @@ function renderSurveyOpenQuestions() {
           opts.map((o, oi) => `<span contenteditable="true" data-oq-opt="${idx}-${oi}">□ ${o}</span>`).join("") +
           `</div>`;
       } else if (q.type === "media") {
+        const boxW = enablePage3 ? "220px" : "120px";
+        const boxH = enablePage3 ? "115px" : "58px";
         bodyHtml = `
-          <div style="display:flex; gap:10px; align-items:center; margin-top:4px;">
-            <div style="width:120px; height:58px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; font-size:10.5pt; flex-shrink:0;">預留圖片框</div>
-            <div style="flex:1; border-bottom:1px solid #000; height:26px;"></div>
+          <div style="display:flex; gap:12px; align-items:center; margin-top:6px;">
+            <div style="width:${boxW}; height:${boxH}; border:1.5px dashed #000; display:flex; align-items:center; justify-content:center; font-size:11pt; flex-shrink:0;">預留圖文評量圖片框</div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:18px;">
+              <div style="border-bottom:1px solid #000; height:24px;"></div>
+              ${enablePage3 ? '<div style="border-bottom:1px solid #000; height:24px;"></div>' : ""}
+            </div>
           </div>`;
       } else {
         bodyHtml = `<div style="border-bottom:1px solid #000; height:22px; margin-top:2px;"></div>`;
@@ -1246,6 +1445,8 @@ function renderLobbyCards() {
 
 function loadActivityIntoEditor(act) {
   document.getElementById("inp-category").value = act.AI_JSON?.category || "社區適應外出";
+  const tplSel = document.getElementById("inp-promo-template");
+  if (tplSel) tplSel.value = act.AI_JSON?.game?.templateType || "ai_custom";
   document.getElementById("inp-title").value = act.Title || "";
   document.getElementById("inp-date").value = act.Date || "";
   document.getElementById("inp-time").value = act.Time || "";
@@ -1915,11 +2116,12 @@ function buildConsentDocx() {
 }
 
 function buildSurveyDocx() {
-  const { Document, TableRow, AlignmentType, HeightRule } = window.docx;
+  const { Document, TableRow, AlignmentType, PageBreak, Paragraph, BorderStyle, HeightRule } = window.docx;
   const s = currentActivity.AI_JSON.survey;
   const atLeastRule = getAtLeastLineRule();
   const openQs = normalizeOpenQuestions(s.openQuestions || []);
-  const isCompact = openQs.length > 5;
+  const enablePage3 = Boolean(s.enablePage3);
+  const isCompact = !enablePage3 && openQs.length > 5;
   const likertWidths = [5234, 1046, 1046, 1046, 1047, 1047];
   const surveyCellMargins = isCompact
     ? { top: 45, bottom: 45, left: 85, right: 85 }
@@ -1955,6 +2157,7 @@ function buildSurveyDocx() {
     )
   ]);
 
+  const dashedBorder = { style: BorderStyle.DASHED, size: 8, color: "444444" };
   const openParagraphs = [];
   openQs.forEach((q) => {
     openParagraphs.push(
@@ -1977,14 +2180,39 @@ function buildSurveyDocx() {
         })
       );
     } else if (q.type === "media") {
-      openParagraphs.push(
-        makeParagraph("[ 圖片提示區 ]　作答：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", {
-          size: 25,
-          indent: { left: 420 },
-          spaceBefore: isCompact ? 15 : 25,
-          spaceAfter: isCompact ? 50 : 80
-        })
-      );
+      if (enablePage3) {
+        const mediaBoxTable = makeFixedTable([4200, 6266], [
+          new TableRow({
+            height: { value: 2100, rule: HeightRule.ATLEAST },
+            children: [
+              makeTableCell(
+                makeParagraph("【預留圖文評量圖片框】\n（請插入或貼上測驗圖片）", { size: 22, align: AlignmentType.CENTER, line: 280 }),
+                { widthDxa: 4200, margins: { top: 100, bottom: 100, left: 100, right: 100 } }
+              ),
+              makeTableCell(
+                [
+                  makeParagraph("作答欄：", { bold: true, size: 25, spaceAfter: 120 }),
+                  makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 25, spaceAfter: 140 }),
+                  makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 25 })
+                ],
+                { widthDxa: 6266, margins: { top: 100, bottom: 100, left: 120, right: 120 } }
+              )
+            ]
+          })
+        ], {
+          borders: { top: dashedBorder, bottom: dashedBorder, left: dashedBorder, right: dashedBorder, insideVertical: dashedBorder, insideHorizontal: dashedBorder }
+        });
+        openParagraphs.push(mediaBoxTable, makeParagraph("", { size: 6, spaceBefore: 30, spaceAfter: 30 }));
+      } else {
+        openParagraphs.push(
+          makeParagraph("[ 圖片提示區 ]　作答：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", {
+            size: 25,
+            indent: { left: 420 },
+            spaceBefore: 15,
+            spaceAfter: 70
+          })
+        );
+      }
     } else {
       openParagraphs.push(
         makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", {
@@ -2041,7 +2269,7 @@ function buildSurveyDocx() {
   const boxMargins = isCompact ? { top: 85, bottom: 85, left: 120, right: 120 } : { top: 120, bottom: 120, left: 140, right: 140 };
   const suggestionBox = makeFixedTable([A4_CONTENT_DXA], [
     new TableRow({
-      height: { value: isCompact ? 1350 : 1700, rule: HeightRule.ATLEAST },
+      height: { value: isCompact ? 1350 : 1850, rule: HeightRule.ATLEAST },
       children: [
         makeTableCell([
           makeParagraph("針對本次活動可調整的地方或其他建議，以提供活動修正參考：", { bold: true, size: 28, spaceAfter: 60 }),
@@ -2051,17 +2279,29 @@ function buildSurveyDocx() {
     })
   ]);
 
-  const p2Children = [
-    makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 200, spaceAfter: 70, line: 340 }),
+  const p2Children = [];
+  if (enablePage3) {
+    // 勾選第 3 頁圖文評量附頁時，第七大題強制換頁獨立成第 3 頁正面
+    p2Children.push(new Paragraph({ children: [new PageBreak()] }));
+  }
+  p2Children.push(
+    makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", {
+      bold: true,
+      size: 28,
+      spaceBefore: enablePage3 ? 120 : 200,
+      spaceAfter: 70,
+      line: enablePage3 ? 360 : 340,
+      lineRule: enablePage3 ? atLeastRule : undefined
+    }),
     satTable,
     makeParagraph("", { size: 6, spaceBefore: 35, spaceAfter: 35 }),
     suggestionBox
-  ];
+  );
 
   if (!s.festivalDeleted) {
     const festBox = makeFixedTable([A4_CONTENT_DXA], [
       new TableRow({
-        height: { value: isCompact ? 1850 : 2250, rule: HeightRule.ATLEAST },
+        height: { value: isCompact ? 1850 : 2400, rule: HeightRule.ATLEAST },
         children: [
           makeTableCell([
             makeParagraph(s.festivalPrompt || "", { bold: true, size: 28, spaceAfter: 60 }),
@@ -2407,6 +2647,22 @@ document.getElementById("confirm-sq-btn").addEventListener("click", () => {
   closeSqModal();
 });
 
+document.getElementById("survey-page3-toggle").addEventListener("change", (e) => {
+  if (!currentActivity) return;
+  if (!currentActivity.AI_JSON.survey) currentActivity.AI_JSON.survey = {};
+  currentActivity.AI_JSON.survey.enablePage3 = Boolean(e.target.checked);
+  renderSurveyOpenQuestions();
+  upsertCache(currentActivity);
+});
+
+document.getElementById("inp-promo-template").addEventListener("change", () => {
+  if (!currentActivity) return;
+  const input = readFormInputs();
+  currentActivity.AI_JSON.game = buildPromoTemplateGameData(input);
+  upsertCache(currentActivity);
+  document.getElementById("generate-status").textContent = "✅ 已切換 15 分鐘互動網頁模板！點選「儲存線上微調」或重新生成即可同步雲端。";
+});
+
 // 滿意度第 2 頁節慶許願池快速編輯與刪除／恢復
 document.getElementById("edit-festival-btn").addEventListener("click", () => {
   const currentText = currentActivity.AI_JSON.survey.festivalItems || "";
@@ -2452,7 +2708,7 @@ function openSettingsModal() {
   document.getElementById("cfg-gemini-key").value = settings.geminiKey || "";
   populateGeminiModelSelect(settings.availableGeminiModels, settings.geminiModel, settings.resolvedGeminiModel);
   document.getElementById("cfg-gas-url").value = settings.gasUrl || "";
-  document.getElementById("cfg-webhook-url").value = settings.webhookUrl || DEFAULT_SETTINGS.webhookUrl;
+  document.getElementById("cfg-webhook-url").value = settings.webhookUrl || "";
   document.getElementById("cfg-webhook-fallback").value = settings.webhookFallbackUrl || DEFAULT_SETTINGS.webhookFallbackUrl;
   document.getElementById("cfg-docx-font").value = settings.docxFont || "標楷體";
   document.getElementById("gas-test-result").textContent = "";
@@ -2510,7 +2766,7 @@ document.getElementById("save-settings-btn").addEventListener("click", async () 
     resolvedGeminiModel: resolvedBest,
     availableGeminiModels: modelList,
     gasUrl: document.getElementById("cfg-gas-url").value.trim(),
-    webhookUrl: document.getElementById("cfg-webhook-url").value.trim() || DEFAULT_SETTINGS.webhookUrl,
+    webhookUrl: document.getElementById("cfg-webhook-url").value.trim(),
     webhookFallbackUrl: document.getElementById("cfg-webhook-fallback").value.trim() || DEFAULT_SETTINGS.webhookFallbackUrl,
     docxFont: document.getElementById("cfg-docx-font").value
   });
