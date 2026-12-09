@@ -32,14 +32,14 @@
     }
 
     .glass-card {
-      background: rgba(255, 255, 255, 0.86);
+      background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1.5px solid rgba(255, 255, 255, 0.94);
       box-shadow: 0 10px 30px rgba(32, 68, 74, 0.08);
     }
 
-    /* A4 紙張擬真預覽容器（嚴格上下左右 1.2cm 邊界、標楷體 14pt） */
+    /* A4 紙張擬真預覽容器（統一標楷體、內文 14pt、上下左右 1.2cm 邊界） */
     .a4-sheet {
       width: 210mm;
       min-height: 297mm;
@@ -49,7 +49,7 @@
       color: #000000;
       font-family: "DFKai-SB", "標楷體", "BiauKai", serif;
       font-size: 14pt;
-      line-height: 1.42;
+      line-height: 1.4;
       box-shadow: 0 12px 32px rgba(19, 37, 41, 0.14);
       border: 1px solid #CBD5E1;
       box-sizing: border-box;
@@ -90,39 +90,60 @@
       outline-color: #0D9488;
     }
 
-    /* 預覽區可水平捲動（手機／窄螢幕） */
     .sheet-viewport {
       overflow-x: auto;
       padding: 12px 4px;
     }
 
-    .req-pill {
-      display: inline-block;
-      min-width: 34px;
-      text-align: center;
-      padding: 2px 6px;
-      border-radius: 6px;
-      border: 1px solid #0F766E;
+    /* 治療目標標籤 Chip */
+    .goal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid #9CCED3;
+      background: #FFFFFF;
+      color: #132529;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       user-select: none;
-      background: #F0FDFA;
-      color: #0F766E;
+      transition: all 0.15s ease;
     }
 
-    .req-pill[data-level="高"] {
-      background: #FEF3C7;
-      border-color: #B45309;
-      color: #92400E;
+    .goal-chip.selected {
+      background: #0F766E;
+      border-color: #0F766E;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
     }
 
-    .req-pill[data-level="低"] {
-      background: #F1F5F9;
-      border-color: #64748B;
-      color: #334155;
+    .goal-chip .del-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 12px;
+      line-height: 1;
+      background: rgba(0, 0, 0, 0.14);
     }
 
-    /* 列印設定：嚴格只列印當前顯示的頁籤，且確保單面/雙面分頁不跑版 */
+    .goal-chip.selected .del-chip {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* 活動總覽大廳正方形卡片 */
+    .lobby-square-card {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 列印設定：嚴格只列印當前顯示頁籤 */
     @media print {
       @page {
         size: A4 portrait;
@@ -140,6 +161,7 @@
       }
 
       main,
+      #view-editor,
       #preview-column,
       .sheet-viewport {
         display: block !important;
@@ -177,16 +199,34 @@
         outline: none !important;
         background: transparent !important;
       }
-
-      .req-pill {
-        border: 1px solid #000000 !important;
-        background: #FFFFFF !important;
-        color: #000000 !important;
-      }
     }
   </style>
 </head>
 <body>
+  <!-- 簡易後台權限鎖遮罩（支援 ?auth=8888 自動放行） -->
+  <div id="auth-gate-modal" class="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#132529]/75 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-md w-full p-7 bg-white space-y-5 text-center border-2 border-[#68B0B8]">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-[#68B0B8] to-[#0F766E] text-white flex items-center justify-center shadow-lg">
+        <i data-lucide="lock" class="w-8 h-8"></i>
+      </div>
+      <div>
+        <h2 class="text-2xl font-black text-[#132529]">治療師後台權限驗證</h2>
+        <p class="text-sm font-bold text-[#2A6F77] mt-1">奇美醫學中心精神醫學部職能治療室</p>
+      </div>
+      <form id="auth-gate-form" class="space-y-3 text-left">
+        <label for="auth-pass-input" class="block text-sm font-bold text-[#132529]">請輸入治療師通行密碼（預設 8888）</label>
+        <input id="auth-pass-input" type="password" inputmode="numeric" placeholder="請輸入密碼" class="w-full rounded-xl border-2 border-[#88C2C8] px-4 py-3 text-lg font-bold tracking-widest text-center outline-none focus:border-[#0D9488]" />
+        <p id="auth-error-msg" class="text-xs font-bold text-rose-600 min-h-[16px] text-center"></p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] text-white font-black text-lg shadow cursor-pointer">
+          🔓 驗證並進入系統
+        </button>
+      </form>
+      <p class="text-xs text-[#476268]">
+        學員公開報名頁 <a href="promo.html" class="underline font-bold text-[#0F766E]">promo.html</a> 維持免密碼開放使用
+      </p>
+    </div>
+  </div>
+
   <!-- 頂部導覽列 -->
   <header class="no-print sticky top-0 z-40 px-4 pt-3">
     <div class="max-w-[1440px] mx-auto glass-card rounded-2xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -205,21 +245,21 @@
       </div>
 
       <nav class="flex flex-wrap items-center gap-2" aria-label="系統導覽">
-        <a href="index.html" class="px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-          <span>1. 活動全自動策展（本頁）</span>
-        </a>
+        <button id="nav-btn-lobby" type="button" class="top-view-btn px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm cursor-pointer transition">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>1. 活動總覽大廳</span>
+        </button>
+        <button id="nav-btn-editor" type="button" class="top-view-btn px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 cursor-pointer transition">
+          <i data-lucide="file-edit" class="w-4 h-4 text-[#0F766E]"></i>
+          <span>2. 新增／編輯五合一企劃</span>
+        </button>
         <a id="nav-promo-link" href="promo.html" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 transition">
           <i data-lucide="gamepad-2" class="w-4 h-4 text-[#0F766E]"></i>
-          <span>2. 15分鐘互動報名頁預覽 (promo.html)</span>
+          <span>3. 15分鐘互動報名頁</span>
         </a>
-        <a href="report.html" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 transition">
+        <a id="nav-report-link" href="report.html" class="px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 transition">
           <i data-lucide="file-check-2" class="w-4 h-4 text-[#0F766E]"></i>
-          <span>3. 成果報表結案拋轉 (report.html)</span>
-        </a>
-        <a href="events/2026-12-chimei-pharaoh/index.html" class="px-3 py-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE0CE] text-[#5C4318] border border-[#D4BA88] font-bold text-sm flex items-center gap-1.5 transition" title="開啟已建置的奇美博物館法老特展暖身網頁">
-          <i data-lucide="landmark" class="w-4 h-4"></i>
-          <span>法老特展專頁</span>
+          <span>4. 成果報表結案</span>
         </a>
         <button id="open-settings-btn" type="button" class="px-4 py-2.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] border border-[#F59E0B] font-bold text-base flex items-center gap-2 cursor-pointer transition">
           <i data-lucide="settings" class="w-4 h-4"></i>
@@ -229,16 +269,58 @@
     </div>
   </header>
 
-  <!-- 主工作區 -->
-  <main class="max-w-[1440px] mx-auto px-4 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+  <!-- =======================================================================
+       視圖 1：活動總覽大廳（橫向 3 欄正方形卡片網格）
+       ======================================================================= -->
+  <section id="view-lobby" class="no-print max-w-[1440px] mx-auto px-4 py-6 space-y-6">
+    <div class="glass-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-bold text-sm mb-2">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>職能治療活動策展資料庫</span>
+        </span>
+        <h2 class="text-2xl md:text-3xl font-black text-[#132529]">活動總覽大廳</h2>
+        <p class="text-base font-medium text-[#2E575E] mt-1">
+          集中管理所有歷史團體活動、暖身網頁與公文企劃；支援從 GAS 雲端試算表同步最新報名人數。
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="lobby-refresh-btn" type="button" class="px-4 py-3 rounded-2xl bg-white hover:bg-[#E4F2F3] border-2 border-[#88C2C8] text-[#14535B] font-bold text-base flex items-center gap-2 cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+          <span>同步雲端活動</span>
+        </button>
+        <button id="lobby-new-event-btn" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-lg shadow-lg flex items-center gap-2 cursor-pointer transition">
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          <span>＋ 新增五合一活動</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 篩選列 -->
+    <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <input id="lobby-search-input" type="search" placeholder="🔍 搜尋活動主題、日期或類型..." class="flex-1 min-w-[240px] rounded-xl border-2 border-[#9CCED3] bg-white px-4 py-2.5 text-base font-bold outline-none focus:border-[#0D9488]" />
+      <span id="lobby-sync-badge" class="px-3.5 py-1.5 rounded-full bg-[#E4F2F3] text-[#14535B] font-bold text-sm border border-[#96CDD3]">
+        載入中…
+      </span>
+    </div>
+
+    <!-- 橫向 3 欄正方形卡片網格 -->
+    <div id="lobby-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- =======================================================================
+       視圖 2：新增／編輯五合一企劃（主編輯與四件套預覽）
+       ======================================================================= -->
+  <main id="view-editor" class="hidden max-w-[1440px] mx-auto px-4 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
     <!-- 左側：極簡活動輸入與籌備檢核區 -->
     <aside class="no-print xl:col-span-4 space-y-5">
-      <!-- 活動資料庫快速載入與狀態 -->
+      <!-- 雲端載入 -->
       <section class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h2 class="text-lg font-black text-[#132529] flex items-center gap-2">
             <i data-lucide="database" class="w-5 h-5 text-[#0F766E]"></i>
-            <span>雲端／本機活動載入</span>
+            <span>切換歷史活動</span>
           </h2>
           <span id="sync-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#E4F2F3] text-[#14535B] border border-[#96CDD3]">
             準備就緒
@@ -268,8 +350,17 @@
 
         <form id="activity-form" class="space-y-3.5">
           <div>
+            <label for="inp-category" class="block text-base font-bold text-[#132529] mb-1">活動類型 *</label>
+            <select id="inp-category" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none">
+              <option value="社區適應外出">社區適應外出（含公車/大眾運輸與外出同意條款）</option>
+              <option value="院內節慶與公益活動">院內節慶與公益活動（自動移除外出交通與原地解散條款）</option>
+              <option value="義賣與復健市集">義賣與復健市集（含攤位互動與金錢/服務訓練）</option>
+            </select>
+          </div>
+
+          <div>
             <label for="inp-title" class="block text-base font-bold text-[#132529] mb-1">活動主題 *</label>
-            <input id="inp-title" type="text" required value="台南三井 Outlet 社區適應外出" placeholder="例如：台南三井 Outlet 社區適應外出" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            <input id="inp-title" type="text" required value="台南三井 Outlet 社區適應外出" placeholder="例如：奇美博物館埃及展（地點交通可留白由 AI 補全）" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -284,18 +375,33 @@
           </div>
 
           <div>
-            <label for="inp-location" class="block text-base font-bold text-[#132529] mb-1">活動地點與地址 *</label>
-            <input id="inp-location" type="text" required value="MITSUI OUTLET PARK 台南（台南市歸仁區歸仁大道101號）" placeholder="請輸入地點名稱與完整地址" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            <label for="inp-location" class="block text-base font-bold text-[#132529] mb-1">活動地點與地址（選填，留白將由 AI 自動補全）</label>
+            <input id="inp-location" type="text" value="MITSUI OUTLET PARK 台南（台南市歸仁區歸仁大道101號）" placeholder="留白可由 AI 依活動主題自動帶出精準地址" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="inp-cost" class="block text-base font-bold text-[#132529] mb-1">費用明細 *</label>
-              <input id="inp-cost" type="text" required value="午餐自理、車資使用愛心卡（建議帶 300-500 元零用金）" placeholder="例如：午餐自理、車資愛心卡" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-cost" class="block text-base font-bold text-[#132529] mb-1">費用明細</label>
+              <input id="inp-cost" type="text" value="午餐自理、車資使用愛心卡（建議帶 300-500 元零用金）" placeholder="例如：午餐自理、車資愛心卡" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
             </div>
             <div>
-              <label for="inp-transport" class="block text-base font-bold text-[#132529] mb-1">交通方式 *</label>
-              <input id="inp-transport" type="text" required value="大台南公車 / 臺鐵沙崙線" placeholder="例如：公車" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-transport" class="block text-base font-bold text-[#132529] mb-1">交通方式（選填，留白由 AI 補全）</label>
+              <input id="inp-transport" type="text" value="大台南公車 / 臺鐵沙崙線" placeholder="留白可由 AI 自動建議公車路線" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            </div>
+          </div>
+
+          <!-- 核心治療目標多選 Chips ＋ 自訂新增 -->
+          <div class="rounded-xl bg-[#F4FAFB] border border-[#B5DDE1] p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-black text-[#132529]">🎯 治療目標標籤（可複選，AI 生成將精準扣合）</span>
+              <span id="selected-goals-count" class="text-xs font-bold text-[#0F766E]">已選 0 項</span>
+            </div>
+            <div id="goal-chips-container" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="custom-goal-input" type="text" maxlength="20" placeholder="輸入自訂治療目標..." class="flex-1 rounded-lg border border-[#88C2C8] bg-white px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#0D9488]" />
+              <button id="add-custom-goal-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-sm cursor-pointer whitespace-nowrap">
+                ＋ 新增目標
+              </button>
             </div>
           </div>
 
@@ -362,9 +468,13 @@
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#D3E7E9]">
           <p class="text-sm font-bold text-[#2A6F77] flex items-center gap-1.5">
             <i data-lucide="pencil" class="w-4 h-4"></i>
-            <span>提示：右側文件文字皆可直接點擊修改（微調後匯出 Word / PDF 會一併套用）</span>
+            <span>提示：右側文件文字皆可直接點擊修改；匯出 Word 已修復固定欄寬比例</span>
           </p>
           <div class="flex flex-wrap items-center gap-2">
+            <button id="clear-pii-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-sm flex items-center gap-1.5 cursor-pointer" title="清空第2頁課後觀察紀錄與檢討欄位，避免個資殘留">
+              <i data-lucide="eraser" class="w-4 h-4"></i>
+              <span>一鍵清空個資欄位</span>
+            </button>
             <button id="save-edits-btn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#59A5AE] text-[#14535B] font-bold text-sm flex items-center gap-1.5 cursor-pointer">
               <i data-lucide="save" class="w-4 h-4"></i>
               <span>儲存微調</span>
@@ -389,12 +499,12 @@
       <div class="sheet-viewport">
         <!-- ==================== 頁籤 1：活動企劃書與紀錄（2 頁 A4） ==================== -->
         <div id="tab-plan" class="tab-pane">
-          <!-- 第 1 頁：活動企劃書（標題 20pt、緊湊雙欄表頭、左側 7% 極窄標題欄） -->
+          <!-- 第 1 頁：活動企劃書 -->
           <article class="a4-sheet" id="sheet-plan-p1" style="font-size:14pt; line-height:1.38;">
             <h2 style="text-align:center; font-size:20pt; font-weight:bold; margin:0 0 8px 0; letter-spacing:0.5px;">
               奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄
             </h2>
-            <!-- 緊湊雙欄表頭（非對稱合併 42% / 58%） -->
+            <!-- 緊湊雙欄表頭（左 42% / 右 58%） -->
             <table style="font-size:14pt; line-height:1.35;">
               <colgroup>
                 <col style="width:42%;" />
@@ -462,9 +572,9 @@
             </table>
           </article>
 
-          <!-- 第 2 頁：課後紀錄與照片拼貼區（延續完全一致之 20pt 標題，不加彩色底框） -->
-          <article class="a4-sheet" id="sheet-plan-p2" style="font-size:14pt; line-height:1.42;">
-            <h2 style="text-align:center; font-size:20pt; font-weight:bold; margin:0 0 8px 0; letter-spacing:0.5px;">
+          <!-- 第 2 頁：課後紀錄（去照片化與隱私防呆，供下載 Word 後於院內電腦填寫） -->
+          <article class="a4-sheet" id="sheet-plan-p2" style="font-size:14pt; line-height:1.5;">
+            <h2 style="text-align:center; font-size:20pt; font-weight:bold; margin:0 0 12px 0; letter-spacing:0.5px;">
               奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄
             </h2>
             <table style="font-size:14pt;">
@@ -474,33 +584,12 @@
               </colgroup>
               <tbody>
                 <tr>
-                  <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">觀察<br/>記錄</td>
-                  <td style="height:230px; vertical-align:top;" contenteditable="true" data-bind="plan.observation">
-                    <strong>活動觀察記錄或特殊表現：</strong><br/>
-                    【出席狀況】應到 ___ 人，實到 ___ 人。<br/>
-                    【團體觀察與個案表現】（供院內電腦填寫）：<br/><br/>
-                  </td>
+                  <td style="text-align:center; font-weight:bold; padding:6px 2px; line-height:1.3;">觀察<br/>記錄</td>
+                  <td style="height:460px; vertical-align:top; padding:10px;" contenteditable="true" data-bind="plan.observation"></td>
                 </tr>
                 <tr>
-                  <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">檢討<br/>回饋</td>
-                  <td style="height:170px; vertical-align:top;" contenteditable="true" data-bind="plan.reflection">
-                    <strong>檢討建議與回饋：</strong><br/>
-                    1. 動線與時間掌控：<br/>
-                    2. 安全與突發狀況處理：<br/>
-                    3. 下次活動調整建議：<br/>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="text-align:center; font-weight:bold; padding:4px 2px; line-height:1.25;">活動<br/>照片</td>
-                  <td style="padding:8px;">
-                    <p style="margin:0 0 6px 0; font-weight:bold; text-align:center;">活動照片拼貼格（已去識別化／打碼 2×2）</p>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                      <div style="height:195px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; color:#475569; font-size:13pt;">照片 1</div>
-                      <div style="height:195px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; color:#475569; font-size:13pt;">照片 2</div>
-                      <div style="height:195px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; color:#475569; font-size:13pt;">照片 3</div>
-                      <div style="height:195px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; color:#475569; font-size:13pt;">照片 4</div>
-                    </div>
-                  </td>
+                  <td style="text-align:center; font-weight:bold; padding:6px 2px; line-height:1.3;">檢討<br/>回饋</td>
+                  <td style="height:360px; vertical-align:top; padding:10px;" contenteditable="true" data-bind="plan.reflection"></td>
                 </tr>
               </tbody>
             </table>
@@ -509,13 +598,13 @@
 
         <!-- ==================== 頁籤 2：活動意向書（單面 1 張 A4，14pt） ==================== -->
         <div id="tab-intent" class="tab-pane hidden">
-          <article class="a4-sheet" id="sheet-intent" style="font-size:14pt; line-height:1.34;">
+          <article class="a4-sheet" id="sheet-intent" style="font-size:14pt; line-height:1.32;">
             <p style="margin:0; font-size:13pt; font-weight:bold; text-align:center;">奇美醫學中心精神醫學部職能治療室</p>
             <h2 style="margin:2px 0 8px 0; font-size:18pt; font-weight:bold; text-align:center;" contenteditable="true" data-bind="intent.title">
               台南三井 Outlet 社區適應外出 意向書
             </h2>
 
-            <!-- 頂部左右平行對齊：左側基本資料表（75%）＋ 右側 QR Code 掃碼框（25%），高度對齊 -->
+            <!-- 頂部左右平行對齊：左側基本資料表 ＋ 右側 QR Code 掃碼框 -->
             <div style="display:flex; align-items:stretch; gap:8px; margin-bottom:6px;">
               <div style="flex:1;">
                 <table style="font-size:13.5pt; height:100%;">
@@ -526,7 +615,7 @@
                   <tbody>
                     <tr>
                       <td style="font-weight:bold;">日期／時間</td>
-                      <td contenteditable="true" data-bind="intent.dateTime">115年12月20日（日）13:00-16:30</td>
+                      <td contenteditable="true" data-bind="intent.dateTime"></td>
                     </tr>
                     <tr>
                       <td style="font-weight:bold;">活動內容</td>
@@ -550,13 +639,25 @@
               </div>
             </div>
 
-            <!-- 獨立增設：行程說明與注意事項欄位（全橫跨） -->
+            <!-- 上方獨立方框：行程說明 -->
+            <table style="font-size:13.5pt; margin-bottom:4px;">
+              <tbody>
+                <tr>
+                  <td style="padding:4px 8px;">
+                    <strong>行程說明：</strong>
+                    <span contenteditable="true" data-bind="intent.itinerary"></span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- 下方獨立方框：注意事項 -->
             <table style="font-size:13.5pt; margin-bottom:6px;">
               <tbody>
                 <tr>
-                  <td style="padding:5px 8px;">
-                    <strong>行程說明與注意事項：</strong>
-                    <span contenteditable="true" data-bind="intent.itineraryNotice"></span>
+                  <td style="padding:4px 8px;">
+                    <strong>注意事項：</strong>
+                    <span contenteditable="true" data-bind="intent.precautions"></span>
                   </td>
                 </tr>
               </tbody>
@@ -581,18 +682,19 @@
               <tbody id="intent-sign-rows"></tbody>
             </table>
 
-            <!-- 底部固定出席狀況篩選註記 -->
-            <p style="margin:6px 0 0 0; font-size:12.5pt; font-weight:bold; line-height:1.3;">
-              *報名後會參酌平日活動出席、參與狀況&lt;例：是否準時出席、上廁所頻率、體耐力、報名動機&gt;人數超過或不足會評估適合的人選參與
-            </p>
+            <!-- 底部固定兩行置中 12pt 標楷體聲明 -->
+            <div style="margin:6px 0 0 0; font-size:12pt; font-weight:bold; text-align:center; line-height:1.35;">
+              <p style="margin:0;">*報名後會參酌平日活動出席、參與狀況&lt;例：是否準時出席、上廁所頻率、體耐力、報名動機&gt;</p>
+              <p style="margin:0;">*人數超過或不足會評估適合的人選參與</p>
+            </div>
           </article>
         </div>
 
-        <!-- ==================== 頁籤 3：外出活動家屬同意書（雙面四象限嚴格排版 2 頁 A4） ==================== -->
+        <!-- ==================== 頁籤 3：外出活動家屬同意書（雙面 2 頁 A4） ==================== -->
         <div id="tab-consent" class="tab-pane hidden">
-          <!-- 第 1 頁（正面）：正面上方標題 + 活動資訊；正面下方保留乾淨空白區 -->
+          <!-- 第 1 頁（正面）：正面上方標題 + 活動資訊；下方乾淨留白 -->
           <article class="a4-sheet" id="sheet-consent-p1" style="font-size:15pt; line-height:1.6;">
-            <p style="text-align:center; font-size:15pt; font-weight:bold; margin:0 0 4px 0;">
+            <p id="consent-header-sub" style="text-align:center; font-size:15pt; font-weight:bold; margin:0 0 4px 0;">
               奇美醫學中心精神醫學部職能治療外出活動
             </p>
             <h2 style="text-align:center; font-size:20pt; font-weight:bold; margin:0 0 16px 0;">
@@ -626,40 +728,31 @@
                 </tr>
               </tbody>
             </table>
-            <!-- 正面下方故意保留乾淨空白區，確保正面絕不溢出第 2 頁 -->
           </article>
 
-          <!-- 第 2 頁（背面）：背面上方 8 條安全注意事項；背面下方撕線＋粗框雙欄回條 -->
+          <!-- 第 2 頁（背面）：清楚條列 1.~8. 安全事項 ＋ 沿線撕下 ＋ 上下垂直排列解散選項 ＋ 雙欄對齊回條 -->
           <article class="a4-sheet" id="sheet-consent-p2" style="font-size:14pt; line-height:1.34;">
             <div>
-              <p style="font-weight:bold; font-size:15pt; margin:0 0 6px 0;">【外出活動安全與注意事項（請詳閱）】</p>
-              <ol style="margin:0; padding-left:24px; display:flex; flex-direction:column; gap:4px; font-size:13.5pt; line-height:1.35;">
-                <li>當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：<strong style="text-decoration:underline;">06-2228116 轉 58211/58212</strong> 醫院工作人員。</li>
-                <li>訓練過程中<strong style="text-decoration:underline;">治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)</strong>，同時需遵守團體規範和治療師的指示以維護自身安全。</li>
-                <li>活動過程中應遵守大會規定和工作人員指示，<strong style="text-decoration:underline;">不可擅自離隊，切勿脫隊</strong>，欲離開團體請先告知。</li>
-                <li>活動結束後若有其他事情，<strong style="text-decoration:underline;">請自行告知家屬個人動向</strong>。</li>
-                <li id="consent-notice-5">請自備<strong style="text-decoration:underline;">遮陽帽、防蚊液</strong>等防曬、防蚊措施，請穿著<strong style="text-decoration:underline;">寬鬆、排汗</strong>的衣物並穿著<strong style="text-decoration:underline;">運動鞋</strong>以便於行動（<span contenteditable="true" data-bind="consent.uniformNote">依團體服規定穿著</span>）。</li>
-                <li>隨身裝備應<strong style="text-decoration:underline;">簡單、方便</strong>，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。</li>
-                <li>若有中暑前兆或身體不適者應<strong style="text-decoration:underline;">主動</strong>告知工作人員。</li>
-                <li>現場備有醫護及警消人員，並已投保公共意外險，故若有任何<strong style="text-decoration:underline;">醫護問題，治療師會協助送至緊急救護站和後送</strong>。</li>
-              </ol>
+              <p id="consent-notices-heading" style="font-weight:bold; font-size:15pt; margin:0 0 6px 0;">【外出活動安全與注意事項（請詳閱）】</p>
+              <div id="consent-notices-list" style="display:flex; flex-direction:column; gap:4px; font-size:13.5pt; line-height:1.35;"></div>
             </div>
 
-            <div style="text-align:center; font-weight:bold; letter-spacing:1px; margin:14px 0 10px 0; font-size:14pt;">
+            <div style="text-align:center; font-weight:bold; letter-spacing:1px; margin:12px 0 8px 0; font-size:14pt;">
               ---------------------請沿線撕下---------------------
             </div>
 
             <div style="border:2.5px solid #000000; padding:12px 16px;">
-              <h2 style="text-align:center; font-size:17pt; font-weight:bold; margin:0 0 8px 0;">
+              <h2 id="consent-slip-heading" style="text-align:center; font-size:17pt; font-weight:bold; margin:0 0 8px 0;">
                 外出活動家屬同意書
               </h2>
-              <p style="margin:0 0 8px 0; font-size:14pt; line-height:1.5;">
+              <p style="margin:0 0 8px 0; font-size:14pt; line-height:1.48;">
                 □同意　□不同意，並了解＿＿＿＿＿＿＿＿貴子女參加「<strong contenteditable="true" data-bind="consent.slipTitle"></strong>」相關事宜，且在外期間應聽從工作人員一切指示。
               </p>
-              <p style="margin:0 0 10px 0; font-size:14pt; line-height:1.5;">
-                □同意自行解散，自負個人交通與安全　□不同意原地解散，需與治療師一同返回樹林院區。
-              </p>
-              <table style="width:100%; border-collapse:collapse; font-size:14pt; line-height:1.75;">
+              <div id="consent-dismissal-wrap" style="margin:0 0 10px 0; font-size:14pt; line-height:1.55;">
+                <p style="margin:0;">□ 同意自行解散，自負個人交通與安全</p>
+                <p style="margin:0;">□ 不同意原地解散，需與治療師一同返回樹林院區</p>
+              </div>
+              <table style="width:100%; border-collapse:collapse; font-size:14pt; line-height:1.72;">
                 <colgroup>
                   <col style="width:48%;" />
                   <col style="width:52%;" />
@@ -690,62 +783,83 @@
         <!-- ==================== 頁籤 4：活動滿意度調查表（雙面 2 頁 A4，14pt） ==================== -->
         <div id="tab-survey" class="tab-pane hidden">
           <!-- 第 1 頁（正面） -->
-          <article class="a4-sheet" id="sheet-survey-p1" style="font-size:14pt; line-height:1.4;">
-            <h2 style="text-align:center; font-size:18pt; font-weight:900; margin:0 0 8px 0;">
+          <article class="a4-sheet" id="sheet-survey-p1" style="font-size:14pt; line-height:1.38;">
+            <h2 style="text-align:center; font-size:18pt; font-weight:bold; margin:0 0 8px 0;">
               活動滿意度調查表
             </h2>
-            <p style="margin:0 0 10px 0; text-indent:2em;" contenteditable="true" data-bind="survey.greeting"></p>
-            <p style="text-align:right; font-weight:bold; margin:0 0 10px 0;">奇美醫學中心精神醫學部職能治療室</p>
+            <p style="margin:0 0 8px 0; text-indent:2em;" contenteditable="true" data-bind="survey.greeting"></p>
+            <p style="text-align:right; font-weight:bold; margin:0 0 8px 0;">奇美醫學中心精神醫學部職能治療室</p>
 
-            <div style="margin-bottom:10px;">
+            <div style="margin-bottom:8px;">
               <p style="font-weight:bold; margin:0 0 4px 0;">
                 一、疾病復元重要性自評<span contenteditable="true" data-bind="survey.importanceExample"></span>：
               </p>
-              <p style="margin:0; letter-spacing:2px; font-weight:bold; text-align:center; font-size:14.5pt;">
+              <p style="margin:0; letter-spacing:2px; font-weight:bold; text-align:center; font-size:14pt;">
                 (低重要)　1　2　3　4　5　6　7　8　9　10　(高重要)
               </p>
             </div>
 
-            <div style="margin-bottom:12px;">
+            <div style="margin-bottom:10px;">
               <p style="font-weight:bold; margin:0 0 4px 0;">
                 二、活動投入程度自評<span contenteditable="true" data-bind="survey.engagementExample"></span>：
               </p>
-              <p style="margin:0; letter-spacing:2px; font-weight:bold; text-align:center; font-size:14.5pt;">
+              <p style="margin:0; letter-spacing:2px; font-weight:bold; text-align:center; font-size:14pt;">
                 (低投入)　1　2　3　4　5　6　7　8　9　10　(高投入)
               </p>
             </div>
 
-            <p style="font-weight:bold; margin:0 0 5px 0;">三、社會資源運用自評表（請勾選 ✓）：</p>
-            <table style="font-size:13pt; margin-bottom:12px;">
+            <p style="font-weight:bold; margin:0 0 4px 0;">三、社會資源運用自評表（請勾選 ✓）：</p>
+            <table style="font-size:13pt; margin-bottom:10px;">
+              <colgroup>
+                <col style="width:50%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+              </colgroup>
               <thead>
-                <tr style="background:#F1F5F9;">
-                  <th style="width:50%;">內　　容</th>
-                  <th style="width:10%;">非常同意</th>
-                  <th style="width:10%;">同意</th>
-                  <th style="width:10%;">無意見</th>
-                  <th style="width:10%;">不同意</th>
-                  <th style="width:10%;">非常不同意</th>
+                <tr>
+                  <th>內　　容</th>
+                  <th>非常同意</th>
+                  <th>同意</th>
+                  <th>無意見</th>
+                  <th>不同意</th>
+                  <th>非常不同意</th>
                 </tr>
               </thead>
               <tbody id="survey-resource-body"></tbody>
             </table>
 
-            <p style="font-weight:bold; margin:0 0 6px 0;">認知與知識面開放問答（請簡答）：</p>
-            <div id="survey-open-questions" style="display:flex; flex-direction:column; gap:10px; font-size:13.5pt;"></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px 0;">
+              <p style="font-weight:bold; margin:0;">認知與知識面開放問答（請作答）：</p>
+              <button id="add-survey-q-btn" type="button" class="no-print px-3 py-1 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold cursor-pointer" style="font-family:sans-serif;">
+                ＋ 新增自訂題目
+              </button>
+            </div>
+            <div id="survey-open-questions" style="display:flex; flex-direction:column; gap:8px; font-size:13.5pt;"></div>
           </article>
 
           <!-- 第 2 頁（背面） -->
-          <article class="a4-sheet" id="sheet-survey-p2" style="font-size:14pt; line-height:1.45;">
+          <article class="a4-sheet" id="sheet-survey-p2" style="font-size:14pt; line-height:1.42;">
             <p style="font-weight:bold; margin:0 0 6px 0;">七、疾病復元助益與整體滿意度表（請勾選 ✓）：</p>
             <table style="font-size:13pt; margin-bottom:14px;">
+              <colgroup>
+                <col style="width:50%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+                <col style="width:10%;" />
+              </colgroup>
               <thead>
-                <tr style="background:#F1F5F9;">
-                  <th style="width:50%;">內　　容</th>
-                  <th style="width:10%;">非常滿意</th>
-                  <th style="width:10%;">滿意</th>
-                  <th style="width:10%;">尚可</th>
-                  <th style="width:10%;">不滿意</th>
-                  <th style="width:10%;">非常不滿意</th>
+                <tr>
+                  <th>內　　容</th>
+                  <th>非常滿意</th>
+                  <th>滿意</th>
+                  <th>尚可</th>
+                  <th>不滿意</th>
+                  <th>非常不滿意</th>
                 </tr>
               </thead>
               <tbody id="survey-satisfaction-body"></tbody>
@@ -761,15 +875,27 @@
               </p>
             </div>
 
-            <div style="border:1px solid #000; padding:10px 12px; margin-bottom:14px;">
-              <p style="margin:0 0 8px 0; font-weight:bold;">
-                設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：
-              </p>
-              <p style="margin:0; line-height:1.9;">
-                • 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
-                • 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
-                • 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿
-              </p>
+            <!-- 可編輯／可刪除的未來節慶許願池區塊 -->
+            <div id="survey-festival-box" style="border:1px solid #000; padding:10px 12px; margin-bottom:14px; position:relative;">
+              <div class="no-print" style="display:flex; justify-content:flex-end; gap:6px; margin-bottom:4px; font-family:sans-serif;">
+                <button id="edit-festival-btn" type="button" class="px-2.5 py-0.5 rounded bg-[#E4F2F3] text-[#14535B] text-xs font-bold cursor-pointer">✏️ 快速修改節慶名稱</button>
+                <button id="toggle-festival-btn" type="button" class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">🗑️ 刪除此題</button>
+              </div>
+              <div id="survey-festival-content">
+                <p style="margin:0 0 8px 0; font-weight:bold;" contenteditable="true" data-bind="survey.festivalPrompt">
+                  設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：
+                </p>
+                <div contenteditable="true" data-bind="survey.festivalItems" style="line-height:1.9;">
+                  • 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
+                  • 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿<br/>
+                  • 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿
+                </div>
+              </div>
+            </div>
+            <div id="survey-festival-restore-bar" class="no-print hidden text-center mb-3" style="font-family:sans-serif;">
+              <button id="restore-festival-btn" type="button" class="px-3 py-1 rounded-lg bg-[#E4F2F3] text-[#14535B] text-xs font-bold cursor-pointer">
+                ➕ 恢復節慶許願池題目
+              </button>
             </div>
 
             <p style="text-align:center; font-size:16pt; font-weight:bold; margin:16px 0 0 0;">
@@ -780,6 +906,41 @@
       </div>
     </section>
   </main>
+
+  <!-- 新增滿意度自訂題目彈窗 -->
+  <div id="survey-q-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="glass-card rounded-3xl max-w-lg w-full p-6 bg-white space-y-4">
+      <div class="flex items-center justify-between border-b border-[#D9ECEE] pb-2">
+        <h3 class="text-xl font-black text-[#132529]">＋ 新增滿意度自訂題目</h3>
+        <button id="close-sq-modal-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="sq-type" class="block text-sm font-bold text-[#132529] mb-1">題型選擇</label>
+          <select id="sq-type" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-bold bg-white">
+            <option value="short">簡答題（題目＋作答橫線）</option>
+            <option value="single">單選題（自動產生 4 個單選選項格）</option>
+            <option value="multi">多選題（自動產生複選方框）</option>
+            <option value="media">圖文提示題（預留圖片框＋問題與作答線）</option>
+          </select>
+        </div>
+        <div>
+          <label for="sq-title" class="block text-sm font-bold text-[#132529] mb-1">題目內容</label>
+          <input id="sq-title" type="text" placeholder="例如：今天搭公車時，你印象最深刻的一個站名是什麼？" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-bold" />
+        </div>
+        <div id="sq-options-wrap" class="hidden">
+          <label for="sq-options" class="block text-sm font-bold text-[#132529] mb-1">選項（用逗號或換行分隔，留空則自動產生預設 4 格）</label>
+          <textarea id="sq-options" rows="2" placeholder="選項一, 選項二, 選項三, 選項四" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-sm font-medium"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[#D9ECEE]">
+        <button id="cancel-sq-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-700 cursor-pointer">取消</button>
+        <button id="confirm-sq-btn" type="button" class="px-5 py-2 rounded-xl bg-[#0F766E] text-white font-bold cursor-pointer">加入問卷</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 系統連線設定彈窗 -->
   <div id="settings-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
@@ -816,7 +977,7 @@
         </div>
 
         <div>
-          <label for="cfg-gas-url" class="block text-sm font-bold text-[#132529] mb-1">GAS Web App URL（Google Apps Script 部署網址）</label>
+          <label for="cfg-gas-url" class="block text-sm font-bold text-[#132529] mb-1">GAS Web App URL（獨立專案 OT_Activity_API 部署網址）</label>
           <div class="flex gap-2">
             <input id="cfg-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-mono" />
             <button id="test-gas-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#E4F2F3] hover:bg-[#CFE9EC] text-[#14535B] font-bold text-sm cursor-pointer">測試連線</button>

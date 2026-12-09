@@ -6,6 +6,9 @@
 const SETTINGS_KEY = "ot_system_settings_v1";
 const CACHE_KEY = "ot_activities_cache_v1";
 const CHECKLIST_KEY = "ot_checklist_state_v1";
+const CUSTOM_GOALS_KEY = "ot_custom_goal_chips";
+const AUTH_SESSION_KEY = "ot_therapist_auth";
+const THERAPIST_PASSCODE = "8888";
 
 const DEFAULT_SETTINGS = {
   geminiKey: "",
@@ -36,13 +39,70 @@ const MATRIX_DIMENSIONS = [
   "人際互動"
 ];
 
+const DEFAULT_GOAL_CHIPS = [
+  "人際互動",
+  "社區適應",
+  "生活技能",
+  "休閒娛樂",
+  "社交禮儀",
+  "藝術文化",
+  "認知強化",
+  "體能訓練",
+  "大眾運輸",
+  "情緒釋放",
+  "購票與金錢訓練",
+  "執行功能規劃",
+  "手部精細與手作",
+  "家事處理技巧"
+];
+
+const DEFAULT_INTENT_PRECAUTIONS =
+  "1. 請務必攜帶身心障礙手冊、愛心卡。 2. 搭乘公車若無愛心卡，請自備零錢（車上不找零）。";
+
+const DEFAULT_INDOOR_PRECAUTIONS =
+  "1. 請準時於院內活動室報到集合，並攜帶個人水壺與隨身藥物。 2. 活動過程中若有身體不適請主動告知治療師。";
+
 let settings = loadSettings();
 let currentActivity = null;
 let cachedActivities = loadCache();
+let registryEvents = [];
 let activeTab = "plan";
+let selectedGoals = new Set(["人際互動", "社區適應", "購票與金錢訓練"]);
+let customGoalChips = loadCustomGoals();
 
 // ============================================================================
-// 1. 設定與本地儲存管理
+// 0. 簡易後台權限鎖（預設密碼 8888，支援 ?auth=8888 自動登入放行）
+// ============================================================================
+function initAuthGate() {
+  const modal = document.getElementById("auth-gate-modal");
+  const params = new URLSearchParams(window.location.search);
+  const urlAuth = params.get("auth");
+
+  if (urlAuth === THERAPIST_PASSCODE || sessionStorage.getItem(AUTH_SESSION_KEY) === THERAPIST_PASSCODE) {
+    sessionStorage.setItem(AUTH_SESSION_KEY, THERAPIST_PASSCODE);
+    modal.classList.add("hidden");
+    const repLink = document.getElementById("nav-report-link");
+    if (repLink) repLink.href = `report.html?auth=${THERAPIST_PASSCODE}`;
+    return;
+  }
+
+  document.getElementById("auth-gate-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = document.getElementById("auth-pass-input").value.trim();
+    const errEl = document.getElementById("auth-error-msg");
+    if (val === THERAPIST_PASSCODE) {
+      sessionStorage.setItem(AUTH_SESSION_KEY, THERAPIST_PASSCODE);
+      modal.classList.add("hidden");
+      const repLink = document.getElementById("nav-report-link");
+      if (repLink) repLink.href = `report.html?auth=${THERAPIST_PASSCODE}`;
+    } else {
+      errEl.textContent = "密碼錯誤，請重新輸入治療師通行密碼（預設 8888）";
+    }
+  });
+}
+
+// ============================================================================
+// 1. 設定、快取與自訂治療目標管理
 // ============================================================================
 function loadSettings() {
   try {
@@ -75,12 +135,71 @@ function upsertCache(activityObj) {
   } else {
     cachedActivities.unshift(activityObj);
   }
-  localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 40)));
+  localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
   renderHistorySelect();
+  renderLobbyCards();
+}
+
+function loadCustomGoals() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_GOALS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveCustomGoals() {
+  localStorage.setItem(CUSTOM_GOALS_KEY, JSON.stringify(customGoalChips));
+}
+
+function renderGoalChips() {
+  const container = document.getElementById("goal-chips-container");
+  if (!container) return;
+
+  const allChips = [
+    ...DEFAULT_GOAL_CHIPS.map((label) => ({ label, isCustom: false })),
+    ...customGoalChips.map((label) => ({ label, isCustom: true }))
+  ];
+
+  container.innerHTML = allChips
+    .map(({ label, isCustom }) => {
+      const isSel = selectedGoals.has(label);
+      return `
+        <span class="goal-chip ${isSel ? "selected" : ""}" data-goal="${label}">
+          <span>${isSel ? "✓ " : ""}${label}</span>
+          ${isCustom ? `<span class="del-chip" data-del-goal="${label}" title="刪除此自訂目標">×</span>` : ""}
+        </span>
+      `;
+    })
+    .join("");
+
+  container.querySelectorAll(".goal-chip").forEach((chip) => {
+    chip.addEventListener("click", (e) => {
+      const delTarget = e.target.closest("[data-del-goal]");
+      if (delTarget) {
+        const g = delTarget.getAttribute("data-del-goal");
+        customGoalChips = customGoalChips.filter((item) => item !== g);
+        selectedGoals.delete(g);
+        saveCustomGoals();
+        renderGoalChips();
+        return;
+      }
+      const g = chip.getAttribute("data-goal");
+      if (selectedGoals.has(g)) selectedGoals.delete(g);
+      else selectedGoals.add(g);
+      renderGoalChips();
+    });
+  });
+
+  const countEl = document.getElementById("selected-goals-count");
+  if (countEl) countEl.textContent = `已選 ${selectedGoals.size} 項`;
 }
 
 // ============================================================================
-// 2. 日期解析（支援民國年 e.g. 115年12月20日）與 D-14 ~ D+1 計算
+// 2. 日期解析（支援民國年）與 D-14 ~ D+1 計算
 // ============================================================================
 function parseActivityDate(dateStr) {
   const s = (dateStr || "").trim();
@@ -88,9 +207,7 @@ function parseActivityDate(dateStr) {
   if (rocMatch) {
     let year = parseInt(rocMatch[1], 10);
     if (year < 1911) year += 1911;
-    const month = parseInt(rocMatch[2], 10) - 1;
-    const day = parseInt(rocMatch[3], 10);
-    const d = new Date(year, month, day);
+    const d = new Date(year, parseInt(rocMatch[2], 10) - 1, parseInt(rocMatch[3], 10));
     if (!Number.isNaN(d.getTime())) return d;
   }
   const adMatch = s.match(/(20\d{2})\s*[年\/\-\.]\s*(\d{1,2})\s*[月\/\-\.]\s*(\d{1,2})/);
@@ -102,8 +219,7 @@ function parseActivityDate(dateStr) {
 }
 
 function getWeekdayZh(dateObj) {
-  const names = ["日", "一", "二", "三", "四", "五", "六"];
-  return names[dateObj.getDay()] || "";
+  return ["日", "一", "二", "三", "四", "五", "六"][dateObj.getDay()] || "";
 }
 
 function formatRocDate(dateObj) {
@@ -119,19 +235,17 @@ function renderChecklist(activityId, dateStr) {
   const steps = [
     { offset: -14, tag: "D-14", label: "張貼意向書（報名表）於病房公布欄" },
     { offset: -7, tag: "D-7", label: "截止報名與評估適合參與名單" },
-    { offset: -5, tag: "D-5", label: "發放外出活動家屬同意書" },
-    { offset: -2, tag: "D-2", label: "彙整保險名冊與確認車輛／交通" },
-    { offset: 1, tag: "D+1", label: "回收滿意度調查表與成果結案拋轉" }
+    { offset: -5, tag: "D-5", label: "發放活動家屬同意書" },
+    { offset: -2, tag: "D-2", label: "彙整保險名冊與確認車輛／場地" },
+    { offset: 1, tag: "D+1", label: "回收滿意度調查表與成果結案" }
   ];
 
   let stateMap = {};
-  try {
-    stateMap = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}");
-  } catch (e) {}
+  try { stateMap = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}"); } catch (e) {}
   const checkedSet = new Set(stateMap[activityId] || []);
 
   container.innerHTML = steps
-    .map((step, i) => {
+    .map((step) => {
       const target = new Date(baseDate.getTime());
       target.setDate(target.getDate() + step.offset);
       const isChecked = checkedSet.has(step.tag);
@@ -154,9 +268,7 @@ function renderChecklist(activityId, dateStr) {
     cb.addEventListener("change", () => {
       const tag = cb.getAttribute("data-step-tag");
       let map = {};
-      try {
-        map = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}");
-      } catch (e) {}
+      try { map = JSON.parse(localStorage.getItem(CHECKLIST_KEY) || "{}"); } catch (e) {}
       const arr = new Set(map[activityId] || []);
       if (cb.checked) arr.add(tag);
       else arr.delete(tag);
@@ -168,70 +280,174 @@ function renderChecklist(activityId, dateStr) {
 }
 
 // ============================================================================
-// 3. 預設智慧臨床範本與 Gemini API（自動選模）生成
+// 3. 智慧地點／交通補全、臨床範本與 Gemini Auto-Model Discovery
 // ============================================================================
-function readFormInputs() {
+function inferLocationAndTransport(title, category) {
+  const t = title || "";
+  if (category === "院內節慶與公益活動") {
+    return {
+      location: "奇美醫學中心樹林院區（台南市南區樹林街二段442號）",
+      transport: "院內步行集合（無須搭乘外部交通工具）"
+    };
+  }
+  if (/奇美博物館|埃及|法老/.test(t)) {
+    return {
+      location: "奇美博物館（台南市仁德區文華路二段66號）",
+      transport: "大台南公車 紅3 / 紅4 或 臺鐵保安站轉乘接駁公車"
+    };
+  }
+  if (/三井|Outlet/i.test(t)) {
+    return {
+      location: "MITSUI OUTLET PARK 台南（台南市歸仁區歸仁大道101號）",
+      transport: "大台南公車 H31 / 紅3 或 臺鐵沙崙線"
+    };
+  }
+  if (/美術館/.test(t)) {
+    return {
+      location: "臺南市美術館二館（台南市中西區忠義路二段1號）",
+      transport: "大台南公車 1 路 / 2 路 / 6 路至美術館站"
+    };
+  }
+  if (/安平|老街|古堡/.test(t)) {
+    return {
+      location: "安平老街與古堡園區（台南市安平區延平街）",
+      transport: "大台南公車 2 路 / 99 路台灣好行"
+    };
+  }
+  if (category === "義賣與復健市集") {
+    return {
+      location: "奇美醫學中心樹林院區一樓大廳／社區市集廣場",
+      transport: "院內集合步行（或大台南公車接駁）"
+    };
+  }
   return {
-    title: document.getElementById("inp-title").value.trim() || "社區適應外出活動",
+    location: `${t.slice(0, 12)}（台南市社區活動場域）`,
+    transport: "大台南公車（使用愛心卡或零錢）"
+  };
+}
+
+function readFormInputs() {
+  const category = document.getElementById("inp-category").value || "社區適應外出";
+  const title = document.getElementById("inp-title").value.trim() || "社區適應外出活動";
+  const inferred = inferLocationAndTransport(title, category);
+
+  const rawLoc = document.getElementById("inp-location").value.trim();
+  const rawTrans = document.getElementById("inp-transport").value.trim();
+
+  return {
+    category,
+    title,
     date: document.getElementById("inp-date").value.trim() || "115年12月20日",
     time: document.getElementById("inp-time").value.trim() || "13:00-16:30",
-    location: document.getElementById("inp-location").value.trim() || "社區活動場所",
-    cost: document.getElementById("inp-cost").value.trim() || "午餐自理、車資愛心卡",
-    transport: document.getElementById("inp-transport").value.trim() || "公車",
+    location: rawLoc || inferred.location,
+    locationWasBlank: !rawLoc,
+    cost: document.getElementById("inp-cost").value.trim() || (category === "院內節慶與公益活動" ? "免費參加" : "午餐自理、車資愛心卡"),
+    transport: rawTrans || inferred.transport,
+    transportWasBlank: !rawTrans,
     leader: document.getElementById("inp-leader").value.trim() || "李宜峰職能治療師",
-    notes: document.getElementById("inp-notes").value.trim()
+    notes: document.getElementById("inp-notes").value.trim(),
+    goals: Array.from(selectedGoals)
   };
+}
+
+function normalizeOpenQuestions(rawQuestions) {
+  const prefixes = ["四、", "五、", "五-1、", "六、", "六-1、"];
+  return (rawQuestions || []).map((q, idx) => {
+    if (typeof q === "object" && q !== null && q.text) {
+      return {
+        id: q.id || `oq-${idx}`,
+        type: q.type || "short",
+        text: q.text,
+        options: Array.isArray(q.options) ? q.options : []
+      };
+    }
+    return {
+      id: `oq-${idx}`,
+      type: "short",
+      text: String(q || `${prefixes[idx] || ""}請簡述您的想法：`),
+      options: []
+    };
+  });
 }
 
 function buildSmartTemplate(input) {
   const dateObj = parseActivityDate(input.date);
   const wd = getWeekdayZh(dateObj);
   const shortLoc = input.location.split("（")[0].split("(")[0].trim();
+  const isIndoor = input.category === "院內節慶與公益活動";
+  const isMarket = input.category === "義賣與復健市集";
+  const goalsText = input.goals && input.goals.length > 0 ? input.goals.join("、") : "人際互動、社區適應、生活技能";
+  const firstGoal = input.goals?.[0] || "人際互動";
+  const secondGoal = input.goals?.[1] || "生活技能";
+
   const hasUniform = /團服|團體服|制服/.test(input.notes);
-  const uniformNote = hasUniform
-    ? input.notes
-    : "如團體無特別指定團服，請穿著寬鬆舒適之便服與運動鞋";
+  const uniformNote = hasUniform ? input.notes : "請穿著寬鬆舒適衣物與運動鞋（依團體規範穿著）";
+
+  const purposeText = isIndoor
+    ? `1. 結合「${goalsText}」等核心職能治療目標，透過「${input.title}」院內節慶與團體體驗提升日常參與動機。\n2. 增進同儕正向交流、合作分工與情緒紓壓，營造溫暖支持性的復元氛圍。\n3. 強化專注力、手部操作或活動步驟執行等實際生活功能。`
+    : isMarket
+      ? `1. 扣合「${goalsText}」等治療目標，透過「${input.title}」實作訓練攤位陳列、商品介紹與金錢找零計算能力。\n2. 提升與社會大眾及同儕互動之自信心與合宜社交禮儀。\n3. 練習團隊分工、物品整理與體耐力調節技巧。`
+      : `1. 扣合「${goalsText}」等職能治療目標，透過「${input.title}」實地社區情境練習自主規劃與生活技能。\n2. 促進同儕團體合作與合宜社交互動技巧，增強社區適應自信心與疾病復元動機。\n3. 練習活動中之體耐力調節、自我生心理狀態監測與安全規範遵守。`;
+
+  const methodText = isIndoor
+    ? `1. 行前說明：由治療師說明「${input.title}」活動流程與分組任務。\n2. 團體體驗：於院內活動空間採分組合作進行操作與互動（扣合${firstGoal}與${secondGoal}）。\n3. 分享總結：活動後進行同儕作品欣賞、心得分享與填寫滿意度調查表。`
+    : `1. 行前暖身：出發前由治療師進行 15 分鐘路線說明、安全規範與預算模擬練習。\n2. 分組實作：抵達${shortLoc}後採小組結伴探索，依序完成${firstGoal}、${secondGoal}等任務。\n3. 回饋總結：返院前安排休憩補水與同儕分享，引導學員覺察自我表現並填寫滿意度問卷。`;
 
   return {
+    category: input.category,
+    goals: input.goals,
+    autoLocation: input.location,
+    autoTransport: input.transport,
     plan: {
-      groupName: "社區適應與生活功能訓練團體",
-      leaders: `${input.leader}`,
+      groupName: isIndoor ? "節慶與生活功能訓練團體" : isMarket ? "復健市集與工作社交訓練團體" : "社區適應與生活功能訓練團體",
+      leaders: input.leader,
       dateTime: `${input.date}（${wd}）${input.time}`,
       location: shortLoc,
       topic: input.title,
-      purpose: `1. 透過「${input.title}」實地社區情境練習，提升學員交通搭乘、金錢預算規劃及自主消費決策能力。\n2. 促進同儕團體合作與合宜社交互動技巧，增強社區適應自信心與疾病復元動機。\n3. 練習戶外活動中之體耐力調節、自我生心理狀態監測與安全規範遵守。`,
+      purpose: purposeText,
       matrix: {
         主動性: "低-中",
-        體力: "中",
+        體力: isIndoor ? "低-中" : "中",
         注意力: "中",
-        粗動作: "低-中",
-        精細動作: "低",
+        粗動作: isIndoor ? "低" : "低-中",
+        精細動作: isMarket ? "中" : "低-中",
         知覺動作: "中",
         認知: "中-高",
         人際互動: "中-高"
       },
-      method: `1. 行前暖身：出發前由治療師進行 15 分鐘互動式路線導覽、安全規範說明與預算模擬練習。\n2. 分組實作：抵達${shortLoc}後採小組結伴探索，依序完成交通感應、標示辨識與自主消費任務。\n3. 回饋總結：返院前安排休憩補水與同儕分享，引導學員覺察自我表現並填寫滿意度問卷。`,
-      timeline: [
-        { minutes: "20 分", stage: "報到集合與行前檢核", steps: `確認應到人數、檢查隨身證件與藥物、發放識別名牌與任務卡，重申安全規範（不可擅自脫隊）。` },
-        { minutes: "40 分", stage: "交通轉乘實務體驗", steps: `搭乘「${input.transport}」，引導學員實際操作愛心卡感應、辨識站牌與乘車禮儀。` },
-        { minutes: "90 分", stage: "社區場域探索與預算練習", steps: `於「${shortLoc}」分組進行定向尋寶、價格比對與自主餐飲／購物消費練習（${input.cost}）。` },
-        { minutes: "25 分", stage: "同儕休憩與情緒分享", steps: `於休憩區補充水分、自我覺察體力負荷，並與同儕分享今日最滿意之體驗或戰利品。` },
-        { minutes: "35 分", stage: "返程與賦歸總結", steps: `整隊清點人數搭車返院，引導學員填寫滿意度回饋並向家屬報平安。` }
-      ],
-      observation: "活動觀察記錄或特殊表現：\n【出席狀況】應到 ___ 人，實到 ___ 人。\n【團體觀察與個案表現】（供院內電腦填寫）：\n\n",
+      method: methodText,
+      timeline: isIndoor
+        ? [
+            { minutes: "15 分", stage: "報到暖身", steps: "確認應到人數、破冰暖身並介紹今日活動主題與規則。" },
+            { minutes: "60 分", stage: "主題實作體驗", steps: `分組進行「${input.title}」核心活動操作，治療師引導${firstGoal}與互助合作。` },
+            { minutes: "25 分", stage: "作品／心得交流", steps: `鼓勵學員向同儕介紹成果或感受，練習表達與正向回饋。` },
+            { minutes: "20 分", stage: "整理賦歸", steps: "共同收拾場地工具、填寫活動滿意度調查表並獎勵回饋。" }
+          ]
+        : [
+            { minutes: "20 分", stage: "報到檢核", steps: "確認應到人數、檢查證件藥物與愛心卡，重申不可擅自離隊。" },
+            { minutes: "40 分", stage: "交通移動", steps: `搭乘「${input.transport}」前往${shortLoc}，練習看站牌與乘車禮儀。` },
+            { minutes: "90 分", stage: "主題實作", steps: `於${shortLoc}分組進行「${firstGoal}」與「${secondGoal}」情境任務（${input.cost}）。` },
+            { minutes: "25 分", stage: "休憩分享", steps: "補充水分、自我覺察體力負荷並與同儕分享心得。" },
+            { minutes: "35 分", stage: "返程賦歸", steps: "清點人數返院，填寫滿意度調查表並向家屬報平安。" }
+          ],
+      observation: "活動觀察記錄或特殊表現：\n【出席狀況】應到 ___ 人，實到 ___ 人。\n（此欄位保留供下載 Word 後於院內電腦填寫個案表現，不在公開網頁儲存個資）\n\n",
       reflection: "檢討建議與回饋：\n1. 動線與時間掌控：\n2. 安全與突發狀況處理：\n3. 下次活動調整建議："
     },
     intent: {
       title: `${input.title} 意向書`,
       dateTime: `${input.date}（${wd}）${input.time}`,
-      content: `前往${shortLoc}進行社區生活適應、交通搭乘練習及團體社交互動體驗。`,
+      content: `辦理「${input.title}」，練習${goalsText}。`,
       cost: input.cost,
       transport: input.transport,
-      itineraryNotice: `集合出發 ➔ 搭乘${input.transport}前往${shortLoc} ➔ 社區探索與餐飲預算實作 ➔ 返院總結。${input.notes ? "提醒：" + input.notes : "請自備水壺、健保卡、愛心卡與隨身藥物，並穿著輕便服裝與運動鞋。"}`
+      itinerary: isIndoor
+        ? `院內報到集合 ➔ 主題團體體驗與分組互動 ➔ 心得分享與滿意度填寫`
+        : `準時集合出發 ➔ 搭乘${input.transport}前往${shortLoc} ➔ 社區探索與實作練習 ➔ 返院總結。${input.notes ? "（" + input.notes + "）" : ""}`,
+      precautions: isIndoor ? DEFAULT_INDOOR_PRECAUTIONS : DEFAULT_INTENT_PRECAUTIONS
     },
     consent: {
+      category: input.category,
       title: input.title,
-      purpose: `本活動旨在協助學員透過「${input.title}」的實地社區體驗，練習規劃個人預算、使用大眾運輸工具及與同儕友善互動，培養獨立生活能力與正向復元信心，讓學員在安全、支持性的團體氛圍中享受社區生活。`,
+      purpose: `本活動旨在協助學員透過「${input.title}」之團體體驗，練習「${goalsText}」，培養獨立生活功能、同儕友善互動與正向復元信心，在安全支持性的環境下提升日常參與感。`,
       time: `${input.date}（${wd}）${input.time}`,
       meetingPlace: "奇美醫學中心精神醫學部門診大廳（請提前 15 分鐘報到）",
       location: input.location,
@@ -241,113 +457,104 @@ function buildSmartTemplate(input) {
     },
     survey: {
       greeting: `您好，感謝您參加職能治療師 ${input.date}(${wd})${input.time} 帶領的「${input.title}」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。`,
-      importanceExample: `（例：練習外出搭車、看懂商品價格與規劃預算對我恢復正常生活的重要性）`,
-      engagementExample: `（例：在「${input.title}」中我主動看路標、配合團體行動與和夥伴互動的程度）`,
+      importanceExample: `（例：練習「${firstGoal}」與「${secondGoal}」對我恢復正常生活的重要性）`,
+      engagementExample: `（例：在「${input.title}」中我主動參與討論、配合團體與練習${firstGoal}的程度）`,
       resourceItems: [
-        `我學會並更熟悉前往「${shortLoc}」所需的交通工具（${input.transport}）搭乘方式`,
-        `我能在活動中清楚掌握本次預算（${input.cost}）並妥善分配零用金`,
-        `我知道外出遇身體不適、想上廁所或有疑問時，如何主動向治療師或工作人員求助`,
-        `我能看懂場地內的指標、樓層導覽或消費標價等生活資訊`,
-        `未來若自己或與家人再次前往類似社區場所，我更有信心運用今天的經驗`
+        `透過本次活動，我對「${firstGoal}」的實際應用更有把握`,
+        `我能在活動中適切練習「${secondGoal}」並完成小組任務`,
+        `我知道活動中遇身體不適或有疑問時，如何主動向治療師或工作人員求助`,
+        `我能清楚理解場地動線、時間規劃或相關生活資訊`,
+        `未來再次參與「${input.title}」類似活動時，我更有信心運用今天學到的經驗`
       ],
-      openQuestions: [
-        `四、請回想今天前往「${shortLoc}」時，我們搭乘了什麼交通工具或經過了哪個重要地標？＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿`,
-        `五、今天在活動中，你如何規劃與使用你的隨身零用金（或愛心卡）？請寫下一個你的聰明消費小撇步：＿＿＿＿＿＿＿＿＿＿＿＿＿`,
-        `五-1、如果下次外出突然想上廁所或覺得有點累，應該要先怎麼做才最安全？＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿`,
-        `六、今天在「${input.title}」活動裡，你最喜歡或印象最深刻的一個時刻是什麼？＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿`,
-        `六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿`
-      ],
+      openQuestions: normalizeOpenQuestions([
+        `四、請回想今天在「${shortLoc}」參與活動時，印象最深刻的一個場景或流程是什麼？`,
+        `五、針對今天練習的「${firstGoal}」，你覺得自己做得最棒的地方是什麼？`,
+        `五-1、如果下次參與活動時突然覺得累了或不舒服，應該先怎麼做才最安全？`,
+        `六、關於今天活動中的「${secondGoal}」，下次你最想再挑戰什麼小目標？`,
+        `六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點：`
+      ]),
       benefitExamples: {
-        cognitive: "（例：記住集合時間與地點、計算零用金餘額）",
-        lifeSkill: "（例：使用愛心卡搭車、自己點餐付款與整理隨身物品）",
-        leisure: "（例：認識社區休閒去處、享受戶外逛街放鬆心情）",
-        social: "（例：主動跟同學聊天、遵守團體規範與互相照應）"
-      }
+        cognitive: `（例：記住活動流程順序、練習${firstGoal}步驟規劃）`,
+        lifeSkill: `（例：練習${secondGoal}、整理隨身物品與時間掌控）`,
+        leisure: `（例：體驗多元社區／團體休閒活動、放鬆心情）`,
+        social: `（例：主動跟同學打招呼聊天、遵守規範與互相照應）`
+      },
+      festivalDeleted: false,
+      festivalPrompt: "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：",
+      festivalItems:
+        "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+        "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+        "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿"
     },
     game: {
       highlights: {
         date: `${input.date}（${wd}）`,
         meetingTime: input.time.split("-")[0] || "13:00",
         location: shortLoc,
-        feature: `跟著治療師與夥伴一起搭乘「${input.transport}」前往${shortLoc}，練習自主規劃預算（${input.cost}）並享受自在的社區適應時光！`
+        feature: `跟著治療師與夥伴一起參與「${input.title}」，輕鬆體驗${goalsText}！`
       },
       stage1Quiz: [
         {
-          q: `本次「${input.title}」預定出發的日期與時間是什麼時候呢？`,
-          options: [
-            `${input.date}（${wd}）${input.time}`,
-            `下個月凌晨 04:00 摸黑出發`,
-            `週三半夜 11:30 集合`
-          ],
+          q: `本次「${input.title}」預定舉行的日期與時間是什麼時候呢？`,
+          options: [`${input.date}（${wd}）${input.time}`, "凌晨 04:00 摸黑集合", "週三半夜 11:30"],
           answerIdx: 0,
           revealTitle: "📅 任務日期與時間解鎖",
-          revealText: `沒錯！就是 ${input.date}（${wd}）${input.time}，記得提前 15 分鐘到大廳集合喔！`
+          revealText: `沒錯！就是 ${input.date}（${wd}）${input.time}，請準時集合喔！`
         },
         {
-          q: `這次我們的目的地是哪裡？將搭乘什麼交通工具前往？`,
-          options: [
-            `搭熱氣球飛去阿里山`,
-            `前往 ${shortLoc}（交通：${input.transport}）`,
-            `騎腳踏車去台北 101`
-          ],
+          q: `這次活動地點在哪裡？主要練習哪些能力？`,
+          options: ["搭火箭飛去月球", `${shortLoc}（練習：${firstGoal}、${secondGoal}）`, "騎單車環島 7 天"],
           answerIdx: 1,
-          revealTitle: "📍 目的地與交通解鎖",
-          revealText: `賓果！我們要一起搭乘「${input.transport}」前往「${shortLoc}」，沿途輕鬆看風景！`
+          revealTitle: "📍 地點與挑戰目標解鎖",
+          revealText: `答對了！我們將在「${shortLoc}」輕鬆練習${goalsText}！`
         },
         {
           q: `關於本次活動的費用與隨身準備，下列哪一項最正確？`,
-          options: [
-            `${input.cost}，並帶好健保卡與開水`,
-            `要帶十萬元現金在身上`,
-            `什麼證件和藥物都不用帶`
-          ],
+          options: [`${input.cost}，並帶好手冊／愛心卡／開水`, "要帶十萬元現金在身上", "什麼都不用帶"],
           answerIdx: 0,
-          revealTitle: "🎒 活動亮點與裝備解鎖",
-          revealText: `太棒了！費用為「${input.cost}」，輕便裝備帶齊，就能安心出發！`
+          revealTitle: "🎒 裝備與費用解鎖",
+          revealText: `太棒了！費用說明：「${input.cost}」，帶齊物品就能開心出發！`
         }
       ],
       stage2Challenges: [
         {
-          title: "情境挑戰 1：車資與零用金預算模擬",
-          scenario: `本次活動須知為「${input.cost}」，出門前檢查錢包時，以下哪一種準備方式最適合？`,
+          title: "情境挑戰 1：行前準備與預算模擬",
+          scenario: `本次費用須知為「${input.cost}」，出發前檢查隨身包包時，哪一種準備最妥當？`,
           options: [
-            { text: "確認愛心卡／零錢足夠，帶適量預算（約 300–500 元）並把貴重證件放進內袋", isCorrect: true, feedback: "完全正確！先確認車資與適量零用金，既能自主購物又安全無負擔。" },
-            { text: "把全部存款提領出來帶在手上逛街", isCorrect: false, feedback: "帶太多現金容易遺失或增加心理壓力，建議帶適量零用金就好喔！" },
-            { text: "不帶錢也不帶卡，到現場再說", isCorrect: false, feedback: "沒有車資或水錢會讓自己緊張，出發前先檢查錢包最安心！" }
+            { text: "確認身心障礙手冊、愛心卡或適量零錢已放進隨身包，並帶開水與藥物", isCorrect: true, feedback: "100 分！準備周全最安心！" },
+            { text: "把全部存摺跟幾萬元現金拿在手上", isCorrect: false, feedback: "帶太多財物容易遺失，適量準備就好喔！" },
+            { text: "不帶手冊也不帶愛心卡或零錢", isCorrect: false, feedback: "提醒搭公車需要愛心卡或零錢（車上不找零），先檢查好最安心！" }
           ]
         },
         {
-          title: "情境挑戰 2：外出安全與自我照顧應變",
-          scenario: `在「${shortLoc}」逛到一半時，如果突然覺得肚子不舒服、很想上廁所或有點頭暈，應該怎麼做？`,
+          title: "情境挑戰 2：活動安全與身體覺察",
+          scenario: `在活動過程中如果突然覺得頭暈、肚子不舒服或想上廁所，應該怎麼做？`,
           options: [
-            { text: "自己默默跑掉去別的樓層躲起來", isCorrect: false, feedback: "千萬不可以擅自脫隊！這樣治療師和夥伴會找不到你而很擔心喔。" },
-            { text: "馬上跟旁邊的治療師、工作人員或組長說一聲，請大家稍等或陪同前往休息／廁所", isCorrect: true, feedback: "答對了！主動告知工作人員是保護自己安全最棒的做法，大家都會互相照應！" },
-            { text: "硬撐著不說，忍耐到回醫院為止", isCorrect: false, feedback: "身體不舒服千萬別硬撐，隨時舉手說出來，我們會立刻協助你休息！" }
+            { text: "自己默默離開不告訴任何人", isCorrect: false, feedback: "千萬別擅自離隊喔！大家會找不到你而著急。" },
+            { text: "立刻主動告訴旁邊的治療師或工作人員，請大家陪同休息或如廁", isCorrect: true, feedback: "完全正確！主動告知工作人員是保護自己最棒的做法！" },
+            { text: "忍耐到回家都不說", isCorrect: false, feedback: "身體不舒服別硬撐，隨時告訴治療師就會協助你休息！" }
           ]
         }
       ],
       stage3Goals: [
-        `練習自己看路標／樓層圖，順利找到目的地`,
-        `在預算內完成一次自己挑選的餐點或小物消費`,
-        `主動跟至少兩位夥伴聊天互動，並隨時照顧自己的體力`
+        `在活動中主動練習「${firstGoal}」一次以上`,
+        `挑戰自己完成「${secondGoal}」並與夥伴分享心得`,
+        `全程留意自己體力與補水，遇到需要時主動向治療師表達`
       ]
     }
   };
 }
 
 // ============================================================================
-// 3-B. Gemini 模型自動偵測與智慧選模 (Auto-Model Discovery)
+// 3-B. Gemini Auto-Model Discovery
 // ============================================================================
 function pickBestGeminiModel(modelIds) {
   if (!Array.isArray(modelIds) || modelIds.length === 0) return "";
-
   const isLegacyOrNonText = (id) =>
     /embedding|aqa|imagen|veo|tts|native-audio|robotics|computer-use|gemini-1\.|gemini-2\.0|gemini-2\.5/i.test(id);
+  const modernText = modelIds.filter((id) => /^gemini-/i.test(id) && !isLegacyOrNonText(id));
+  const pool = modernText.length > 0 ? modernText : modelIds.filter((id) => /^gemini-/i.test(id));
 
-  const modernTextModels = modelIds.filter((id) => /^gemini-/i.test(id) && !isLegacyOrNonText(id));
-  const pool = modernTextModels.length > 0 ? modernTextModels : modelIds.filter((id) => /^gemini-/i.test(id));
-
-  // 1. 依優先順序尋找：gemini-4-hydrogen -> 3.8-flash -> 3.6-flash -> 3.5-flash-lite
   for (const pref of PREFERRED_GEMINI_MODELS) {
     const exact = pool.find((id) => id === pref);
     if (exact) return exact;
@@ -355,7 +562,6 @@ function pickBestGeminiModel(modelIds) {
     if (prefixed) return prefixed;
   }
 
-  // 2. 若無精確命中，優先挑選列表中最新的 hydrogen 或 flash 系列
   const extractVer = (id) => {
     const m = id.match(/gemini-(\d+(?:\.\d+)?)/i);
     return m ? parseFloat(m[1]) : 0;
@@ -366,13 +572,9 @@ function pickBestGeminiModel(modelIds) {
       const va = extractVer(a);
       const vb = extractVer(b);
       if (vb !== va) return vb - va;
-      const aH = /hydrogen/i.test(a) ? 1 : 0;
-      const bH = /hydrogen/i.test(b) ? 1 : 0;
-      return bH - aH;
+      return (/hydrogen/i.test(b) ? 1 : 0) - (/hydrogen/i.test(a) ? 1 : 0);
     });
-
-  if (hydrogenOrFlash.length > 0) return hydrogenOrFlash[0];
-  return pool[0] || modelIds[0];
+  return hydrogenOrFlash[0] || pool[0] || modelIds[0];
 }
 
 async function discoverGeminiModels(apiKey) {
@@ -394,9 +596,7 @@ async function discoverGeminiModels(apiKey) {
   if (ids.length === 0) {
     throw new Error("此 API Key 帳號目前沒有支援 generateContent 的模型");
   }
-
-  const best = pickBestGeminiModel(ids);
-  return { best, models: ids };
+  return { best: pickBestGeminiModel(ids), models: ids };
 }
 
 function populateGeminiModelSelect(models, currentSelection, resolvedBest) {
@@ -418,51 +618,51 @@ function populateGeminiModelSelect(models, currentSelection, resolvedBest) {
 
 async function resolveActiveGeminiModel(forceRefresh = false) {
   const mode = settings.geminiModel || "auto";
-  if (mode !== "auto") {
-    return mode;
-  }
-  if (!forceRefresh && settings.resolvedGeminiModel) {
-    return settings.resolvedGeminiModel;
-  }
+  if (mode !== "auto") return mode;
+  if (!forceRefresh && settings.resolvedGeminiModel) return settings.resolvedGeminiModel;
   const { best, models } = await discoverGeminiModels(settings.geminiKey);
-  saveSettings({
-    ...settings,
-    availableGeminiModels: models,
-    resolvedGeminiModel: best
-  });
+  saveSettings({ ...settings, availableGeminiModels: models, resolvedGeminiModel: best });
   return best;
 }
 
 async function generateWithGemini(input) {
   const modelId = await resolveActiveGeminiModel(false);
   const statusEl = document.getElementById("generate-status");
-  if (statusEl) {
-    statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）生成五合一臨床企劃…`;
-  }
+  if (statusEl) statusEl.textContent = `⏳ 正在呼叫自動鎖定模型（${modelId}）生成五合一臨床企劃…`;
 
   const dateObj = parseActivityDate(input.date);
   const wd = getWeekdayZh(dateObj);
-  const shortLoc = input.location.split("（")[0].split("(")[0].trim();
+  const goalsListStr = input.goals.length > 0 ? input.goals.join("、") : "人際互動、社區適應、生活技能";
+  const isIndoor = input.category === "院內節慶與公益活動";
 
-  const prompt = `你是奇美醫學中心精神醫學部資深職能治療師，請根據以下活動資訊，為我一次生成「五合一臨床活動策展 JSON」，語氣需專業、溫暖、具精神復健與去汙名化復元觀點，繁體中文輸出：
+  const prompt = `你是奇美醫學中心精神醫學部資深職能治療師，請根據以下活動資訊，為我一次生成「五合一臨床活動策展 JSON」（繁體中文、溫暖去汙名化且具復健專業）：
+- 活動類型：${input.category}
 - 活動主題：${input.title}
 - 活動日期：${input.date}（星期${wd}）
 - 活動時間：${input.time}
-- 活動地點與地址：${input.location}
+- 活動地點與地址：${input.locationWasBlank ? "（使用者留白，請依台南在地實際地點精準補全完整地址）" : input.location}
 - 費用明細：${input.cost}
-- 交通方式：${input.transport}
+- 交通方式：${input.transportWasBlank ? "（使用者留白，請依台南實際大台南公車或院內交通補全）" : input.transport}
+- 選定治療目標標籤：${goalsListStr}
 - 帶領者：${input.leader}
 - 補充備註：${input.notes || "無"}
 
-請嚴格回傳一個 JSON 物件（不要 markdown 圍欄），結構如下：
+重要指令：
+1. 「活動目的」與「進行方式」必須嚴格以 1. 2. 3. 條列式換行分段，並精準扣合「${goalsListStr}」。
+2. 滿意度調查表的「三、社會資源運用自評表(5題)」與「認知開放問答(5題)」與「七、助益括號舉例」必須扣合這些選定的治療目標。
+3. 若活動類型為「院內節慶與公益活動」，則行程與同意書不需寫外出公車交通，注意事項請改為院內安全規範。
+4. 請回傳嚴格 JSON（無 markdown 圍欄），結構如下：
 {
+  "category": "${input.category}",
+  "autoLocation": "精準補全後的地點與完整地址",
+  "autoTransport": "精準補全後的交通方式",
   "plan": {
-    "groupName": "團體名稱（例如：社區適應與生活功能訓練團體）",
+    "groupName": "團體名稱",
     "leaders": "${input.leader}",
     "dateTime": "${input.date}（${wd}）${input.time}",
-    "location": "${shortLoc}",
+    "location": "精簡地點名稱",
     "topic": "${input.title}",
-    "purpose": "1. 臨床目的1\\n2. 臨床目的2\\n3. 臨床目的3（必須以 1. 2. 3. 條列式分段呈現）",
+    "purpose": "1. ...\\n2. ...\\n3. ...",
     "matrix": {
       "主動性": "低或低-中或中或中-高或高",
       "體力": "低或低-中或中或中-高或高",
@@ -473,68 +673,64 @@ async function generateWithGemini(input) {
       "認知": "低或低-中或中或中-高或高",
       "人際互動": "低或低-中或中或中-高或高"
     },
-    "method": "1. 行前暖身方式\\n2. 活動進行方式\\n3. 返院總結方式（必須以 1. 2. 3. 條列式分段呈現）",
+    "method": "1. ...\\n2. ...\\n3. ...",
     "timeline": [
-      { "minutes": "例如 20 分", "stage": "階段名稱", "steps": "具體步驟與治療師引導重點" }
+      { "minutes": "20 分", "stage": "階段名稱", "steps": "具體步驟" }
     ]
   },
   "intent": {
     "title": "${input.title} 意向書",
     "dateTime": "${input.date}（${wd}）${input.time}",
-    "content": "簡明易懂的活動內容說明（45字內）",
+    "content": "活動內容簡介（45字內）",
     "cost": "${input.cost}",
-    "transport": "${input.transport}",
-    "itineraryNotice": "行程時間摘要與行前注意事項（70字內）"
+    "transport": "補全後的交通方式",
+    "itinerary": "簡要行程時間軸說明（55字內）",
+    "precautions": "${isIndoor ? DEFAULT_INDOOR_PRECAUTIONS : DEFAULT_INTENT_PRECAUTIONS}"
   },
   "consent": {
+    "category": "${input.category}",
     "title": "${input.title}",
-    "purpose": "寫給家屬看的溫馨正向復元目的敘述（80-120字）",
+    "purpose": "寫給家屬看的正向復元目的敘述（80-110字）",
     "time": "${input.date}（${wd}）${input.time}",
-    "meetingPlace": "奇美醫學中心精神醫學部門診大廳（請提前15分鐘集合）",
-    "location": "${input.location}",
+    "meetingPlace": "奇美醫學中心精神醫學部門診大廳（請提前 15 分鐘報到）",
+    "location": "補全後的完整地點與地址",
     "cost": "${input.cost}",
-    "uniformNote": "依補充備註決定是否穿著團服，無特別指定則寫依團體規範穿著",
+    "uniformNote": "依補充備註決定是否穿著團服，未指定則寫穿著寬鬆衣物與運動鞋",
     "slipTitle": "${input.title}"
   },
   "survey": {
     "greeting": "您好，感謝您參加職能治療師 ${input.date}(${wd})${input.time} 帶領的「${input.title}」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。",
-    "importanceExample": "（依本次主題撰寫括號舉例，如：（例：...））",
-    "engagementExample": "（依本次主題撰寫括號舉例，如：（例：...））",
-    "resourceItems": ["5句具體的能力或資源運用自評敘述"],
+    "importanceExample": "（依選定目標撰寫舉例）",
+    "engagementExample": "（依選定目標撰寫舉例）",
+    "resourceItems": ["5句具體能力自評敘述（扣合選定治療目標）"],
     "openQuestions": [
-      "四、依主題設計的認知記憶問題：＿＿＿＿＿＿＿＿＿＿",
-      "五、依主題設計的生活應用問題：＿＿＿＿＿＿＿＿＿＿",
-      "五-1、依主題設計的安全應變問題：＿＿＿＿＿＿＿＿＿＿",
-      "六、依主題設計的正向體驗問題：＿＿＿＿＿＿＿＿＿＿",
-      "六-1、同儕正向稱讚提問（寫下一位夥伴並稱讚優點）：＿＿＿＿＿＿＿＿＿＿"
+      "四、依主題設計的認知記憶問題：",
+      "五、扣合選定治療目標的生活應用問題：",
+      "五-1、安全與突發狀況應變問題：",
+      "六、正向自我肯定或體驗回顧問題：",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
     ],
     "benefitExamples": {
-      "cognitive": "（依主題撰寫括號舉例）",
-      "lifeSkill": "（依主題撰寫括號舉例）",
-      "leisure": "（依主題撰寫括號舉例）",
-      "social": "（依主題撰寫括號舉例）"
+      "cognitive": "（依主題與目標舉例）",
+      "lifeSkill": "（依主題與目標舉例）",
+      "leisure": "（依主題與目標舉例）",
+      "social": "（依主題與目標舉例）"
     }
   },
   "game": {
     "highlights": {
       "date": "${input.date}（${wd}）",
       "meetingTime": "${input.time.split("-")[0] || input.time}",
-      "location": "${shortLoc}",
+      "location": "地點簡稱",
       "feature": "15分鐘互動頁用的親切白話亮點介紹"
     },
     "stage1Quiz": [
-      {
-        "q": "題目1",
-        "options": ["選項A", "選項B", "選項C"],
-        "answerIdx": 0,
-        "revealTitle": "解鎖卡片標題",
-        "revealText": "答對後揭曉的日期/時間/地點/亮點資訊"
-      }
+      { "q": "題目", "options": ["選項A", "選項B", "選項C"], "answerIdx": 0, "revealTitle": "標題", "revealText": "揭曉內容" }
     ],
     "stage2Challenges": [
       {
-        "title": "情境挑戰標題",
-        "scenario": "預算或外出安全情境題幹",
+        "title": "挑戰標題",
+        "scenario": "情境題幹",
         "options": [
           { "text": "選項1", "isCorrect": true, "feedback": "鼓勵回饋" },
           { "text": "選項2", "isCorrect": false, "feedback": "溫和提醒" },
@@ -542,10 +738,9 @@ async function generateWithGemini(input) {
         ]
       }
     ],
-    "stage3Goals": ["正向挑戰小目標1", "正向挑戰小目標2", "正向挑戰小目標3"]
+    "stage3Goals": ["正向挑戰目標1", "正向挑戰目標2", "正向挑戰目標3"]
   }
-}
-請確保 timeline 共有 5 個步驟、stage1Quiz 共有 3 題、stage2Challenges 共有 2 題、stage3Goals 共有 3 個目標。`;
+}`;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`;
   const res = await fetch(endpoint, {
@@ -553,10 +748,7 @@ async function generateWithGemini(input) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.65
-      }
+      generationConfig: { responseMimeType: "application/json", temperature: 0.65 }
     })
   });
 
@@ -568,11 +760,22 @@ async function generateWithGemini(input) {
   const json = await res.json();
   const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!rawText) throw new Error("Gemini 未回傳有效內容");
-  return JSON.parse(rawText);
+  const parsed = JSON.parse(rawText);
+
+  if (parsed.survey) {
+    parsed.survey.openQuestions = normalizeOpenQuestions(parsed.survey.openQuestions);
+    parsed.survey.festivalDeleted = false;
+    parsed.survey.festivalPrompt = parsed.survey.festivalPrompt || "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：";
+    parsed.survey.festivalItems = parsed.survey.festivalItems ||
+      "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+      "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+      "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿";
+  }
+  return parsed;
 }
 
 // ============================================================================
-// 4. 畫面渲染與雙向微調同步
+// 4. 畫面渲染（4 份 A4 ＋ 動態滿意度問答編輯器 ＋ 雙向同步）
 // ============================================================================
 function getPromoUrl(activityId) {
   return new URL(`promo.html?id=${encodeURIComponent(activityId)}`, window.location.href).href;
@@ -607,17 +810,125 @@ function getNestedValue(obj, path) {
   return path.split(".").reduce((acc, p) => (acc && acc[p] !== undefined ? acc[p] : ""), obj);
 }
 
+function renderConsentNotices(ai) {
+  const isIndoor = (ai.consent?.category || ai.category) === "院內節慶與公益活動";
+  document.getElementById("consent-header-sub").textContent = isIndoor
+    ? "奇美醫學中心精神醫學部職能治療活動"
+    : "奇美醫學中心精神醫學部職能治療外出活動";
+  document.getElementById("consent-notices-heading").textContent = isIndoor
+    ? "【院內活動安全與注意事項（請詳閱）】"
+    : "【外出活動安全與注意事項（請詳閱）】";
+  document.getElementById("consent-slip-heading").textContent = isIndoor
+    ? "院內活動家屬同意書"
+    : "外出活動家屬同意書";
+
+  const dismissalWrap = document.getElementById("consent-dismissal-wrap");
+  if (isIndoor) {
+    dismissalWrap.classList.add("hidden");
+  } else {
+    dismissalWrap.classList.remove("hidden");
+  }
+
+  const uniformNote = ai.consent?.uniformNote || "依團體服規定穿著";
+  const items = isIndoor
+    ? [
+        `1. 若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：<strong style="text-decoration:underline;">06-2228116 轉 58211/58212</strong> 醫院工作人員。`,
+        `2. 活動過程中<strong style="text-decoration:underline;">治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)</strong>，同時需遵守團體規範和治療師的指示。`,
+        `3. 活動過程中應遵守工作人員指示，<strong style="text-decoration:underline;">不可擅自離場</strong>，欲離開活動室請先告知。`,
+        `4. 活動結束後若有其他安排，<strong style="text-decoration:underline;">請自行告知家屬個人動向</strong>。`,
+        `5. 請穿著<strong style="text-decoration:underline;">寬鬆、舒適</strong>的衣物並穿著<strong style="text-decoration:underline;">平底鞋／運動鞋</strong>以便於活動（${uniformNote}）。`,
+        `6. 請隨身攜帶衛生紙、個人水壺與必備隨身藥物。`,
+        `7. 活動期間若有任何身體不適者應<strong style="text-decoration:underline;">主動</strong>告知工作人員。`,
+        `8. 本活動於院內安全場域進行，若有任何<strong style="text-decoration:underline;">醫護問題，治療師會立即協助處置或聯繫醫療團隊</strong>。`
+      ]
+    : [
+        `1. 當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：<strong style="text-decoration:underline;">06-2228116 轉 58211/58212</strong> 醫院工作人員。`,
+        `2. 訓練過程中<strong style="text-decoration:underline;">治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)</strong>，同時需遵守團體規範和治療師的指示以維護自身安全。`,
+        `3. 活動過程中應遵守大會規定和工作人員指示，<strong style="text-decoration:underline;">不可擅自離隊，切勿脫隊</strong>，欲離開團體請先告知。`,
+        `4. 活動結束後若有其他事情，<strong style="text-decoration:underline;">請自行告知家屬個人動向</strong>。`,
+        `5. 請自備<strong style="text-decoration:underline;">遮陽帽、防蚊液</strong>等防曬、防蚊措施，請穿著<strong style="text-decoration:underline;">寬鬆、排汗</strong>的衣物並穿著<strong style="text-decoration:underline;">運動鞋</strong>以便於行動（${uniformNote}）。`,
+        `6. 隨身裝備應<strong style="text-decoration:underline;">簡單、方便</strong>，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。`,
+        `7. 若有中暑前兆或身體不適者應<strong style="text-decoration:underline;">主動</strong>告知工作人員。`,
+        `8. 現場備有醫護及警消人員，並已投保公共意外險，故若有任何<strong style="text-decoration:underline;">醫護問題，治療師會協助送至緊急救護站和後送</strong>。`
+      ];
+
+  document.getElementById("consent-notices-list").innerHTML = items
+    .map((html) => `<p style="margin:0;">${html}</p>`)
+    .join("");
+}
+
+function renderSurveyOpenQuestions() {
+  const openWrap = document.getElementById("survey-open-questions");
+  const openQs = normalizeOpenQuestions(currentActivity.AI_JSON.survey?.openQuestions || []);
+  currentActivity.AI_JSON.survey.openQuestions = openQs;
+
+  openWrap.innerHTML = openQs
+    .map((q, idx) => {
+      let bodyHtml = "";
+      if (q.type === "single") {
+        const opts = q.options.length > 0 ? q.options : ["選項一", "選項二", "選項三", "選項四"];
+        bodyHtml = `<div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:3px;">` +
+          opts.map((o, oi) => `<span contenteditable="true" data-oq-opt="${idx}-${oi}">○ ${o}</span>`).join("") +
+          `</div>`;
+      } else if (q.type === "multi") {
+        const opts = q.options.length > 0 ? q.options : ["選項一", "選項二", "選項三", "選項四"];
+        bodyHtml = `<div style="display:flex; flex-wrap:wrap; gap:14px; margin-top:3px;">` +
+          opts.map((o, oi) => `<span contenteditable="true" data-oq-opt="${idx}-${oi}">□ ${o}</span>`).join("") +
+          `</div>`;
+      } else if (q.type === "media") {
+        bodyHtml = `
+          <div style="display:flex; gap:10px; align-items:center; margin-top:4px;">
+            <div style="width:120px; height:58px; border:1px dashed #000; display:flex; align-items:center; justify-content:center; font-size:10.5pt; flex-shrink:0;">預留圖片框</div>
+            <div style="flex:1; border-bottom:1px solid #000; height:26px;"></div>
+          </div>`;
+      } else {
+        bodyHtml = `<div style="border-bottom:1px solid #000; height:22px; margin-top:2px;"></div>`;
+      }
+
+      return `
+        <div style="padding-bottom:4px; position:relative;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
+            <div contenteditable="true" data-open-idx="${idx}" style="flex:1; font-weight:normal;">${q.text}</div>
+            <div class="no-print" style="display:flex; gap:3px; flex-shrink:0; font-family:sans-serif;">
+              <button type="button" onclick="moveSurveyQ(${idx}, -1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-xs cursor-pointer" title="上移">↑</button>
+              <button type="button" onclick="moveSurveyQ(${idx}, 1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-xs cursor-pointer" title="下移">↓</button>
+              <button type="button" onclick="deleteSurveyQ(${idx})" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs cursor-pointer" title="刪除">×</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.moveSurveyQ = function (idx, delta) {
+  harvestDomEdits();
+  const arr = currentActivity.AI_JSON.survey.openQuestions;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  renderSurveyOpenQuestions();
+};
+
+window.deleteSurveyQ = function (idx) {
+  harvestDomEdits();
+  currentActivity.AI_JSON.survey.openQuestions.splice(idx, 1);
+  renderSurveyOpenQuestions();
+};
+
 function renderActivityPreview(activityObj) {
   currentActivity = activityObj;
   const ai = activityObj.AI_JSON;
+  if (ai.survey) {
+    ai.survey.openQuestions = normalizeOpenQuestions(ai.survey.openQuestions);
+  }
   const promoUrl = getPromoUrl(activityObj.Activity_ID);
 
-  // 更新 ID 與連結
   document.getElementById("display-activity-id").textContent = activityObj.Activity_ID;
   document.getElementById("display-promo-url").textContent = promoUrl;
   document.getElementById("nav-promo-link").href = `promo.html?id=${encodeURIComponent(activityObj.Activity_ID)}`;
 
-  // 綁定一般 [data-bind] 可編輯欄位
   document.querySelectorAll("[data-bind]").forEach((el) => {
     const key = el.getAttribute("data-bind");
     const val = getNestedValue(ai, key);
@@ -626,11 +937,9 @@ function renderActivityPreview(activityObj) {
     }
   });
 
-  // 頁籤 1：參與要求矩陣（2 列 × 4 欄共 8 個等寬置中小格）
+  // 頁籤 1：參與要求 2×4 矩陣
   const matrixGrid = document.getElementById("plan-matrix-grid");
   const matrix = ai.plan?.matrix || {};
-  const row1Dims = MATRIX_DIMENSIONS.slice(0, 4);
-  const row2Dims = MATRIX_DIMENSIONS.slice(4, 8);
   const renderMatrixRow = (dims) =>
     `<tr>${dims
       .map((dim) => {
@@ -643,8 +952,7 @@ function renderActivityPreview(activityObj) {
         `;
       })
       .join("")}</tr>`;
-
-  matrixGrid.innerHTML = renderMatrixRow(row1Dims) + renderMatrixRow(row2Dims);
+  matrixGrid.innerHTML = renderMatrixRow(MATRIX_DIMENSIONS.slice(0, 4)) + renderMatrixRow(MATRIX_DIMENSIONS.slice(4, 8));
 
   matrixGrid.querySelectorAll(".matrix-cell").forEach((cell) => {
     cell.addEventListener("click", () => {
@@ -659,10 +967,9 @@ function renderActivityPreview(activityObj) {
     });
   });
 
-  // 頁籤 1：時間軸流程
+  // 頁籤 1：流程表
   const timelineBody = document.getElementById("plan-timeline-body");
-  const timeline = ai.plan?.timeline || [];
-  timelineBody.innerHTML = timeline
+  timelineBody.innerHTML = (ai.plan?.timeline || [])
     .map(
       (row, idx) => `
       <tr>
@@ -674,12 +981,12 @@ function renderActivityPreview(activityObj) {
     )
     .join("");
 
-  // 頁籤 2：20 格報名表格（左右雙排 1-10 / 11-20，只保留「編號」與「姓名」兩欄）
+  // 頁籤 2：20 格精簡報名表
   const signRows = document.getElementById("intent-sign-rows");
   let rowsHtml = "";
   for (let i = 1; i <= 10; i++) {
     rowsHtml += `
-      <tr style="height: 1.22cm;">
+      <tr style="height: 1.2cm;">
         <td style="text-align:center; font-weight:bold;">${i}</td>
         <td></td>
         <td style="text-align:center; font-weight:bold;">${i + 10}</td>
@@ -688,14 +995,14 @@ function renderActivityPreview(activityObj) {
     `;
   }
   signRows.innerHTML = rowsHtml;
-
-  // 頁籤 2：QR Code
   renderQRCode(promoUrl);
 
-  // 頁籤 4：三、社會資源運用自評表（5 題）
+  // 頁籤 3：家屬同意書條列注意事項與解散條款
+  renderConsentNotices(ai);
+
+  // 頁籤 4：社會資源運用表 + 動態問答 + 節慶許願池狀態
   const resBody = document.getElementById("survey-resource-body");
-  const resItems = ai.survey?.resourceItems || [];
-  resBody.innerHTML = resItems
+  resBody.innerHTML = (ai.survey?.resourceItems || [])
     .map(
       (txt, idx) => `
       <tr>
@@ -710,39 +1017,25 @@ function renderActivityPreview(activityObj) {
     )
     .join("");
 
-  // 頁籤 4：四、五、五-1、六、六-1 開放問答
-  const openWrap = document.getElementById("survey-open-questions");
-  const openQs = ai.survey?.openQuestions || [];
-  openWrap.innerHTML = openQs
-    .map(
-      (q, idx) => `
-      <div contenteditable="true" data-open-idx="${idx}" style="line-height:1.75; border-bottom:1px dotted #94A3B8; padding-bottom:4px;">
-        ${q}
-      </div>
-    `
-    )
-    .join("");
+  renderSurveyOpenQuestions();
 
-  // 頁籤 4：七、疾病復元助益與整體滿意度表（9 列）
   const ex = ai.survey?.benefitExamples || {};
   const satRows = [
-    { label: "1. 精神症狀改善助益", editableKey: "" },
-    { label: `2. 認知層面改善助益${ex.cognitive || ""}`, editableKey: "cognitive" },
-    { label: `3. 家事／生活處理技巧助益${ex.lifeSkill || ""}`, editableKey: "lifeSkill" },
-    { label: `4. 休閒安排助益${ex.leisure || ""}`, editableKey: "leisure" },
-    { label: `5. 社交互動助益${ex.social || ""}`, editableKey: "social" },
-    { label: "6. 本活動氛圍和內容豐富度", editableKey: "" },
-    { label: "7. 本活動地點和時間安排", editableKey: "" },
-    { label: "8. 本活動帶領者的滿意度", editableKey: "" },
-    { label: "9. 本活動整體活動流暢度", editableKey: "" }
+    "1. 精神症狀改善助益",
+    `2. 認知層面改善助益${ex.cognitive || ""}`,
+    `3. 家事／生活處理技巧助益${ex.lifeSkill || ""}`,
+    `4. 休閒安排助益${ex.leisure || ""}`,
+    `5. 社交互動助益${ex.social || ""}`,
+    "6. 本活動氛圍和內容豐富度",
+    "7. 本活動地點和時間安排",
+    "8. 本活動帶領者的滿意度",
+    "9. 本活動整體活動流暢度"
   ];
-
-  const satBody = document.getElementById("survey-satisfaction-body");
-  satBody.innerHTML = satRows
+  document.getElementById("survey-satisfaction-body").innerHTML = satRows
     .map(
-      (r, idx) => `
+      (txt, idx) => `
       <tr>
-        <td contenteditable="true" data-sat-idx="${idx}" data-sat-key="${r.editableKey}">${r.label}</td>
+        <td contenteditable="true" data-sat-idx="${idx}">${txt}</td>
         <td style="text-align:center;">□</td>
         <td style="text-align:center;">□</td>
         <td style="text-align:center;">□</td>
@@ -753,13 +1046,13 @@ function renderActivityPreview(activityObj) {
     )
     .join("");
 
-  // 渲染籌備檢核表
+  const festDeleted = Boolean(ai.survey?.festivalDeleted);
+  document.getElementById("survey-festival-box").classList.toggle("hidden", festDeleted);
+  document.getElementById("survey-festival-restore-bar").classList.toggle("hidden", !festDeleted);
+
   renderChecklist(activityObj.Activity_ID, activityObj.Date);
 }
 
-/**
- * 將右側所有 contenteditable 的微調結果寫回 currentActivity.AI_JSON
- */
 function harvestDomEdits() {
   if (!currentActivity) return;
   const ai = currentActivity.AI_JSON;
@@ -785,18 +1078,184 @@ function harvestDomEdits() {
 
   document.querySelectorAll("[data-open-idx]").forEach((el) => {
     const idx = parseInt(el.getAttribute("data-open-idx"), 10);
-    if (ai.survey?.openQuestions) ai.survey.openQuestions[idx] = el.innerText.trim();
+    if (ai.survey?.openQuestions?.[idx]) {
+      ai.survey.openQuestions[idx].text = el.innerText.trim();
+    }
   });
 
-  // 同步基礎欄位
+  document.querySelectorAll("[data-oq-opt]").forEach((el) => {
+    const [qIdxStr, oIdxStr] = el.getAttribute("data-oq-opt").split("-");
+    const qIdx = parseInt(qIdxStr, 10);
+    const oIdx = parseInt(oIdxStr, 10);
+    if (ai.survey?.openQuestions?.[qIdx]?.options) {
+      ai.survey.openQuestions[qIdx].options[oIdx] = el.innerText.trim().replace(/^[○□]\s*/, "");
+    }
+  });
+
   currentActivity.Title = ai.plan?.topic || currentActivity.Title;
   currentActivity.Location = ai.consent?.location || currentActivity.Location;
   upsertCache(currentActivity);
 }
 
 // ============================================================================
-// 5. GAS 後端 API 串接
+// 5. 活動總覽大廳（橫向 3 欄正方形卡片網格）＋ GAS 雲端同步
 // ============================================================================
+const OFFLINE_REGISTRY_FALLBACK = [
+  {
+    id: "2026-12-chimei-pharaoh",
+    title: "奇美博物館《埃及之王：法老》行前暖身",
+    path: "events/2026-12-chimei-pharaoh/index.html",
+    date: "2026-12",
+    location: "奇美博物館 1F 特展廳",
+    category: "大型特展暖身"
+  }
+];
+
+async function loadRegistry() {
+  try {
+    const res = await fetch("registry.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    registryEvents = Array.isArray(data) ? data : (data.events || []);
+  } catch (e) {
+    registryEvents = OFFLINE_REGISTRY_FALLBACK;
+  }
+  renderLobbyCards();
+}
+
+function renderLobbyCards() {
+  const grid = document.getElementById("lobby-cards-grid");
+  if (!grid) return;
+  const kw = (document.getElementById("lobby-search-input")?.value || "").trim().toLowerCase();
+
+  const cards = [];
+
+  // 1) 加入 GAS / 本機策展活動
+  cachedActivities.forEach((act) => {
+    cards.push({
+      kind: "gas",
+      id: act.Activity_ID,
+      title: act.Title || "未命名活動",
+      date: act.Date || "-",
+      category: act.AI_JSON?.category || "社區適應外出",
+      status: act.Status || "籌備中",
+      regCount: Number(act.Registration_Count || (act.Registrations ? act.Registrations.length : 0)),
+      promoHref: `promo.html?id=${encodeURIComponent(act.Activity_ID)}`,
+      actObj: act
+    });
+  });
+
+  // 2) 加入靜態專案如 2026-12-chimei-pharaoh
+  registryEvents.forEach((ev) => {
+    const alreadyExists = cards.some((c) => c.title.includes("埃及之王") && ev.id === "2026-12-chimei-pharaoh");
+    cards.push({
+      kind: "static",
+      id: ev.id,
+      title: ev.title,
+      date: ev.date || "115年12月",
+      category: ev.category || "特展暖身",
+      status: ev.status || "已上線",
+      regCount: null,
+      promoHref: ev.path,
+      evObj: ev,
+      alreadyExists
+    });
+  });
+
+  const filtered = cards.filter((c) => {
+    if (!kw) return true;
+    return `${c.title} ${c.date} ${c.category} ${c.id}`.toLowerCase().includes(kw);
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-10 text-center text-lg font-bold text-[#476268]">找不到符合條件的活動，請試試其他關鍵字或點擊「＋ 新增五合一活動」！</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map(
+      (c, idx) => `
+      <article class="glass-card rounded-3xl p-6 lobby-square-card border-2 border-white/95 hover:border-[#0D9488] transition shadow-md">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-black text-xs border border-[#9CCED3]">${c.category}</span>
+            <span class="px-2.5 py-1 rounded-full ${c.status === "已結案" ? "bg-emerald-100 text-emerald-800" : "bg-[#FEF3C7] text-[#92400E]"} font-black text-xs">${c.status}</span>
+          </div>
+          <p class="text-sm font-bold text-[#2A6F77] flex items-center gap-1.5">
+            <span>📅 ${c.date}</span>
+            ${c.regCount !== null ? `<span>｜👥 ${c.regCount} 人報名</span>` : `<span>｜🏺 專題網頁</span>`}
+          </p>
+          <h3 class="text-xl font-black text-[#132529] leading-snug line-clamp-3">${c.title}</h3>
+          <p class="text-xs font-mono text-[#5B7A80]">${c.id}</p>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-[#DCECEE]">
+          <a href="${c.promoHref}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] text-white font-black text-sm flex items-center justify-center gap-1.5 shadow-sm hover:brightness-105 transition">
+            <span>🎮 開啟 15 分鐘互動網頁</span>
+          </a>
+          <button type="button" data-load-card="${idx}" class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-[#E4F2F3] border-2 border-[#68B0B8] text-[#14535B] font-black text-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <span>✏️ 載入至編輯器修改</span>
+          </button>
+        </div>
+      </article>
+    `
+    )
+    .join("");
+
+  grid.querySelectorAll("[data-load-card]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const card = filtered[parseInt(btn.getAttribute("data-load-card"), 10)];
+      if (!card) return;
+      if (card.kind === "gas" && card.actObj) {
+        loadActivityIntoEditor(card.actObj);
+      } else if (card.evObj) {
+        const inp = {
+          category: "社區適應外出",
+          title: card.evObj.title.replace(/行前暖身$/, "").trim(),
+          date: "115年12月05日",
+          time: "13:00-16:30",
+          location: "奇美博物館（台南市仁德區文華路二段66號）",
+          cost: "特展門票依館方優待票規定、車資愛心卡",
+          transport: "大台南公車 紅3 / 紅4",
+          leader: "李宜峰職能治療師",
+          notes: "有專業導覽老師帶路講故事、1樓特展廳冷氣涼爽",
+          goals: ["藝術文化", "社區適應", "人際互動"]
+        };
+        const obj = {
+          Activity_ID: card.evObj.id,
+          Created_At: new Date().toISOString(),
+          Date: inp.date,
+          Time: inp.time,
+          Title: inp.title,
+          Location: inp.location,
+          Cost_Info: inp.cost,
+          Transport: inp.transport,
+          AI_JSON: buildSmartTemplate(inp),
+          Status: "已上線"
+        };
+        upsertCache(obj);
+        loadActivityIntoEditor(obj);
+      }
+      switchTopView("editor");
+    });
+  });
+}
+
+function loadActivityIntoEditor(act) {
+  document.getElementById("inp-category").value = act.AI_JSON?.category || "社區適應外出";
+  document.getElementById("inp-title").value = act.Title || "";
+  document.getElementById("inp-date").value = act.Date || "";
+  document.getElementById("inp-time").value = act.Time || "";
+  document.getElementById("inp-location").value = act.Location || "";
+  document.getElementById("inp-cost").value = act.Cost_Info || "";
+  document.getElementById("inp-transport").value = act.Transport || "";
+  if (Array.isArray(act.AI_JSON?.goals) && act.AI_JSON.goals.length > 0) {
+    selectedGoals = new Set(act.AI_JSON.goals);
+    renderGoalChips();
+  }
+  renderActivityPreview(act);
+}
+
 async function syncActivityToGAS(activityObj) {
   const badge = document.getElementById("sync-status-badge");
   if (!settings.gasUrl) {
@@ -810,10 +1269,7 @@ async function syncActivityToGAS(activityObj) {
     const res = await fetch(settings.gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "saveActivity",
-        activity: activityObj
-      })
+      body: JSON.stringify({ action: "saveActivity", activity: activityObj })
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "GAS 寫入失敗");
@@ -823,18 +1279,23 @@ async function syncActivityToGAS(activityObj) {
   } catch (err) {
     badge.textContent = "雲端同步失敗（已本機備份）";
     badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#F87171]";
-    console.warn("GAS sync failed:", err);
     return false;
   }
 }
 
 async function fetchActivityListFromGAS() {
+  const lobbyBadge = document.getElementById("lobby-sync-badge");
+  const syncBadge = document.getElementById("sync-status-badge");
   if (!settings.gasUrl) {
     renderHistorySelect();
+    renderLobbyCards();
+    if (lobbyBadge) lobbyBadge.textContent = "本機離線模式（可至系統設定填入 GAS 網址）";
     return;
   }
-  const badge = document.getElementById("sync-status-badge");
-  badge.textContent = "讀取雲端清單中…";
+
+  syncBadge.textContent = "讀取雲端清單中…";
+  if (lobbyBadge) lobbyBadge.textContent = "⏳ 同步 Google 試算表中…";
+
   try {
     const sep = settings.gasUrl.includes("?") ? "&" : "?";
     const res = await fetch(`${settings.gasUrl}${sep}action=list`);
@@ -843,6 +1304,7 @@ async function fetchActivityListFromGAS() {
       cachedActivities = data.activities.map((a) => ({
         ...a,
         AI_JSON: a.AI_JSON || buildSmartTemplate({
+          category: "社區適應外出",
           title: a.Title,
           date: a.Date,
           time: a.Time,
@@ -850,17 +1312,22 @@ async function fetchActivityListFromGAS() {
           cost: a.Cost_Info,
           transport: a.Transport,
           leader: "李宜峰職能治療師",
-          notes: ""
+          notes: "",
+          goals: Array.from(selectedGoals)
         })
       }));
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 40)));
+      localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
       renderHistorySelect();
-      badge.textContent = `已連線 GAS（${cachedActivities.length} 筆）`;
-      badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#CCFBF1] text-[#115E59] border border-[#14B8A6]";
+      renderLobbyCards();
+      syncBadge.textContent = `已連線 GAS（${cachedActivities.length} 筆）`;
+      syncBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#CCFBF1] text-[#115E59] border border-[#14B8A6]";
+      if (lobbyBadge) lobbyBadge.textContent = `✅ 已同步雲端資料庫（共 ${cachedActivities.length} 筆）`;
     }
   } catch (err) {
-    badge.textContent = "離線／本機模式";
+    syncBadge.textContent = "離線／本機模式";
+    if (lobbyBadge) lobbyBadge.textContent = "⚠️ 無法連線 GAS，顯示本機快取活動";
     renderHistorySelect();
+    renderLobbyCards();
   }
 }
 
@@ -874,8 +1341,10 @@ function renderHistorySelect() {
 }
 
 // ============================================================================
-// 6. Word (.docx) 匯出引擎（嚴格 A4 邊界 1.2cm、14pt、標題 20pt、標楷體、PageBreak）
+// 6. Word (.docx) 固定欄寬 DXA 精準匯出引擎（標楷體、14pt、標題 20pt、1.2cm 邊界）
 // ============================================================================
+const A4_CONTENT_DXA = 10546; // 11906 - 680 * 2 (嚴格 1.2cm 邊界)
+
 function getDocxFont() {
   return settings.docxFont || "標楷體";
 }
@@ -883,8 +1352,8 @@ function getDocxFont() {
 function getA4PageSectionConfig() {
   return {
     page: {
-      size: { width: 11906, height: 16838 }, // A4 Portrait (twips)
-      margin: { top: 680, right: 680, bottom: 680, left: 680 } // 嚴格上下左右 1.2 cm
+      size: { width: 11906, height: 16838 },
+      margin: { top: 680, right: 680, bottom: 680, left: 680 } // 1.2 cm
     }
   };
 }
@@ -915,23 +1384,38 @@ function makeParagraph(runsOrText, opts = {}) {
   return new Paragraph({
     alignment: opts.align || AlignmentType.LEFT,
     spacing: {
-      before: opts.spaceBefore !== undefined ? opts.spaceBefore : 40,
-      after: opts.spaceAfter !== undefined ? opts.spaceAfter : 40,
-      line: opts.line || 320
+      before: opts.spaceBefore !== undefined ? opts.spaceBefore : 30,
+      after: opts.spaceAfter !== undefined ? opts.spaceAfter : 30,
+      line: opts.line || 300
     },
     children
   });
 }
 
 function makeTableCell(childrenParagraphs, opts = {}) {
-  const { TableCell, WidthType, ShadingType, VerticalAlign } = window.docx;
+  const { TableCell, WidthType, VerticalAlign } = window.docx;
   return new TableCell({
-    width: opts.widthPct ? { size: opts.widthPct, type: WidthType.PERCENTAGE } : undefined,
+    width: opts.widthDxa
+      ? { size: opts.widthDxa, type: WidthType.DXA }
+      : opts.widthPct
+        ? { size: opts.widthPct, type: WidthType.PERCENTAGE }
+        : undefined,
     columnSpan: opts.colSpan || 1,
-    shading: opts.fill ? { fill: opts.fill, type: ShadingType.CLEAR } : undefined,
     verticalAlign: opts.vAlign || VerticalAlign.CENTER,
-    margins: { top: 70, bottom: 70, left: 100, right: 100 },
+    margins: { top: 60, bottom: 60, left: 85, right: 85 },
     children: Array.isArray(childrenParagraphs) ? childrenParagraphs : [childrenParagraphs]
+  });
+}
+
+function makeFixedTable(columnWidthsDxa, rows, extraOpts = {}) {
+  const { Table, WidthType, TableLayoutType } = window.docx;
+  const totalDxa = columnWidthsDxa.reduce((a, b) => a + b, 0);
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: totalDxa, type: WidthType.DXA },
+    columnWidths: columnWidthsDxa,
+    rows,
+    ...extraOpts
   });
 }
 
@@ -942,192 +1426,123 @@ function getQRCodeImageBytes() {
   const base64 = dataUrl.split(",")[1];
   const binStr = atob(base64);
   const bytes = new Uint8Array(binStr.length);
-  for (let i = 0; i < binStr.length; i++) {
-    bytes[i] = binStr.charCodeAt(i);
-  }
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
   return bytes;
 }
 
 function buildPlanDocx() {
-  const { Document, Table, TableRow, WidthType, AlignmentType, PageBreak, Paragraph, HeightRule } = window.docx;
+  const { Document, TableRow, AlignmentType, PageBreak, Paragraph, HeightRule } = window.docx;
   const p = currentActivity.AI_JSON.plan;
   const matrix = p.matrix || {};
 
-  // 第 1 頁表頭：緊湊雙欄表頭（42% / 58%）＋ 課程主題全橫跨
-  const headerTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("團體活動名稱：", { bold: true, size: 28 }),
-              makeTextRun(p.groupName || "", { size: 28 })
-            ]),
-            { widthPct: 42 }
-          ),
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("治療者【Leader】：", { bold: true, size: 28 }),
-              makeTextRun(p.leaders || "", { size: 28 })
-            ]),
-            { widthPct: 58 }
-          )
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("時間：", { bold: true, size: 28 }),
-              makeTextRun(p.dateTime || "", { size: 28 })
-            ]),
-            { widthPct: 42 }
-          ),
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("活動地點：", { bold: true, size: 28 }),
-              makeTextRun(p.location || "", { size: 28 })
-            ]),
-            { widthPct: 58 }
-          )
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("課程主題：", { bold: true, size: 28 }),
-              makeTextRun(p.topic || "", { bold: true, size: 28 })
-            ]),
-            { colSpan: 2, widthPct: 100 }
-          )
-        ]
-      })
-    ]
-  });
+  // 嚴格 42% / 58% 雙欄表頭（4429 + 6117 = 10546 DXA）
+  const W_42 = 4429;
+  const W_58 = 6117;
+  const headerTable = makeFixedTable([W_42, W_58], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph([makeTextRun("團體活動名稱：", { bold: true }), makeTextRun(p.groupName || "")]), { widthDxa: W_42 }),
+        makeTableCell(makeParagraph([makeTextRun("治療者【Leader】：", { bold: true }), makeTextRun(p.leaders || "")]), { widthDxa: W_58 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph([makeTextRun("時間：", { bold: true }), makeTextRun(p.dateTime || "")]), { widthDxa: W_42 }),
+        makeTableCell(makeParagraph([makeTextRun("活動地點：", { bold: true }), makeTextRun(p.location || "")]), { widthDxa: W_58 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph([makeTextRun("課程主題：", { bold: true }), makeTextRun(p.topic || "", { bold: true })]), { colSpan: 2, widthDxa: A4_CONTENT_DXA })
+      ]
+    })
+  ]);
 
-  // 參與要求 2×4 等寬置中巢狀表
+  // 嚴格 7% / 93% 主表格（738 + 9808 = 10546 DXA）
+  const W_7 = 738;
+  const W_93 = 9808;
+  const NESTED_W = 9620;
+
+  // 參與要求 2×4 等寬置中表（每欄 2405 DXA）
   const makeMatrixCell = (dim) =>
     makeTableCell(
       [
-        makeParagraph(dim, { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 260 }),
-        makeParagraph(matrix[dim] || "低-中", { size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 260 })
+        makeParagraph(dim, { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 250 }),
+        makeParagraph(matrix[dim] || "低-中", { size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 10, line: 250 })
       ],
-      { widthPct: 25 }
+      { widthDxa: 2405 }
     );
 
-  const matrixNestedTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({ children: MATRIX_DIMENSIONS.slice(0, 4).map(makeMatrixCell) }),
-      new TableRow({ children: MATRIX_DIMENSIONS.slice(4, 8).map(makeMatrixCell) })
-    ]
-  });
+  const matrixNestedTable = makeFixedTable([2405, 2405, 2405, 2405], [
+    new TableRow({ children: MATRIX_DIMENSIONS.slice(0, 4).map(makeMatrixCell) }),
+    new TableRow({ children: MATRIX_DIMENSIONS.slice(4, 8).map(makeMatrixCell) })
+  ]);
 
-  const timelineNestedTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("時間", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 15 }),
-          makeTableCell(makeParagraph("階段", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 23 }),
-          makeTableCell(makeParagraph("執行步驟與引導重點", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 62 })
-        ]
-      }),
-      ...(p.timeline || []).map(
-        (r) =>
-          new TableRow({
-            children: [
-              makeTableCell(makeParagraph(r.minutes || "", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthPct: 15 }),
-              makeTableCell(makeParagraph(r.stage || "", { bold: true, size: 24 }), { widthPct: 23 }),
-              makeTableCell(makeParagraph(r.steps || "", { size: 24 }), { widthPct: 62 })
-            ]
-          })
-      )
-    ]
-  });
+  // 活動流程巢狀表（15% / 23% / 62% of 9620 = 1443 / 2213 / 5964 DXA）
+  const timelineNestedTable = makeFixedTable([1443, 2213, 5964], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("時間", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthDxa: 1443 }),
+        makeTableCell(makeParagraph("階段", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthDxa: 2213 }),
+        makeTableCell(makeParagraph("執行步驟與引導重點", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthDxa: 5964 })
+      ]
+    }),
+    ...(p.timeline || []).map(
+      (r) =>
+        new TableRow({
+          children: [
+            makeTableCell(makeParagraph(r.minutes || "", { bold: true, size: 24, align: AlignmentType.CENTER }), { widthDxa: 1443 }),
+            makeTableCell(makeParagraph(r.stage || "", { bold: true, size: 24 }), { widthDxa: 2213 }),
+            makeTableCell(makeParagraph(r.steps || "", { size: 24 }), { widthDxa: 5964 })
+          ]
+        })
+    )
+  ]);
 
-  // 第 1 頁極窄左側 7% / 93% 表格
-  const bodyPlanTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動\n目的", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph(p.purpose || "", { size: 26 }), { widthPct: 93 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("參與\n要求", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell([matrixNestedTable], { widthPct: 93 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("進行\n方式", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph(p.method || "", { size: 26 }), { widthPct: 93 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動\n流程", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell([timelineNestedTable], { widthPct: 93 })
-        ]
-      })
-    ]
-  });
+  const bodyPlanTable = makeFixedTable([W_7, W_93], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動\n目的", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell(makeParagraph(p.purpose || "", { size: 26 }), { widthDxa: W_93 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("參與\n要求", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell([matrixNestedTable], { widthDxa: W_93 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("進行\n方式", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell(makeParagraph(p.method || "", { size: 26 }), { widthDxa: W_93 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動\n流程", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell([timelineNestedTable], { widthDxa: W_93 })
+      ]
+    })
+  ]);
 
-  // 第 2 頁課後紀錄（相同 20pt 標題＋觀察/檢討/2×2 照片拼貼格）
-  const photoGridTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        height: { value: 2800, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("照片 1", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
-          makeTableCell(makeParagraph("照片 2", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
-        ]
-      }),
-      new TableRow({
-        height: { value: 2800, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("照片 3", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 }),
-          makeTableCell(makeParagraph("照片 4", { size: 26, align: AlignmentType.CENTER, color: "64748B" }), { widthPct: 50 })
-        ]
-      })
-    ]
-  });
-
-  const recordTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        height: { value: 3600, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("觀察\n記錄", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph(p.observation || "活動觀察記錄或特殊表現：\n", { size: 28 }), { widthPct: 93 })
-        ]
-      }),
-      new TableRow({
-        height: { value: 2500, rule: HeightRule.ATLEAST },
-        children: [
-          makeTableCell(makeParagraph("檢討\n回饋", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell(makeParagraph(p.reflection || "檢討建議與回饋：\n", { size: 28 }), { widthPct: 93 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動\n照片", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 7 }),
-          makeTableCell([
-            makeParagraph("活動照片拼貼格（已去識別化／打碼 2×2）", { bold: true, size: 26, align: AlignmentType.CENTER }),
-            photoGridTable
-          ], { widthPct: 93 })
-        ]
-      })
-    ]
-  });
+  // 第 2 頁課後紀錄（去照片化，7% / 93% 固定欄寬）
+  const recordTable = makeFixedTable([W_7, W_93], [
+    new TableRow({
+      height: { value: 6800, rule: HeightRule.ATLEAST },
+      children: [
+        makeTableCell(makeParagraph("觀察\n記錄", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell(makeParagraph(p.observation || "活動觀察記錄或特殊表現：\n", { size: 28 }), { widthDxa: W_93 })
+      ]
+    }),
+    new TableRow({
+      height: { value: 5400, rule: HeightRule.ATLEAST },
+      children: [
+        makeTableCell(makeParagraph("檢討\n回饋", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: W_7 }),
+        makeTableCell(makeParagraph(p.reflection || "檢討建議與回饋：\n", { size: 28 }), { widthDxa: W_93 })
+      ]
+    })
+  ]);
 
   return new Document({
     sections: [
@@ -1138,7 +1553,7 @@ function buildPlanDocx() {
           headerTable,
           bodyPlanTable,
           new Paragraph({ children: [new PageBreak()] }),
-          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄", { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 80 }),
+          makeParagraph("奇美醫學中心精神醫學部職能治療團體活動企劃書與紀錄", { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 100 }),
           recordTable
         ]
       }
@@ -1147,90 +1562,89 @@ function buildPlanDocx() {
 }
 
 function buildIntentDocx() {
-  const { Document, Table, TableRow, WidthType, AlignmentType, ImageRun } = window.docx;
+  const { Document, TableRow, AlignmentType, ImageRun, HeightRule } = window.docx;
   const it = currentActivity.AI_JSON.intent;
   const qrBytes = getQRCodeImageBytes();
 
-  // 頂部左右平行對齊（左側基本資料表 78% ＋ 右側 QR Code 22%）
-  const infoTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("日期／時間", { bold: true, size: 26 }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(it.dateTime || "", { size: 26 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動內容", { bold: true, size: 26 }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(it.content || "", { size: 26 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("自付額", { bold: true, size: 26 }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(it.cost || "", { size: 26 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("交通方式", { bold: true, size: 26 }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(it.transport || "", { size: 26 }), { widthPct: 76 })
-        ]
-      })
-    ]
-  });
+  const W_LEFT = 8226;
+  const W_RIGHT = 2320;
+  const infoTable = makeFixedTable([1920, 6120], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("日期／時間", { bold: true, size: 26 }), { widthDxa: 1920 }),
+        makeTableCell(makeParagraph(it.dateTime || "", { size: 26 }), { widthDxa: 6120 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動內容", { bold: true, size: 26 }), { widthDxa: 1920 }),
+        makeTableCell(makeParagraph(it.content || "", { size: 26 }), { widthDxa: 6120 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("自付額", { bold: true, size: 26 }), { widthDxa: 1920 }),
+        makeTableCell(makeParagraph(it.cost || "", { size: 26 }), { widthDxa: 6120 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("交通方式", { bold: true, size: 26 }), { widthDxa: 1920 }),
+        makeTableCell(makeParagraph(it.transport || "", { size: 26 }), { widthDxa: 6120 })
+      ]
+    })
+  ]);
 
   const qrCellChildren = [];
   if (qrBytes) {
     qrCellChildren.push(
       new window.docx.Paragraph({
         alignment: AlignmentType.CENTER,
-        children: [new ImageRun({ data: qrBytes, transformation: { width: 98, height: 98 } })]
+        children: [new ImageRun({ data: qrBytes, transformation: { width: 96, height: 96 } })]
       })
     );
   }
-  qrCellChildren.push(makeParagraph("掃描 QR Code\n線上搶先報名", { bold: true, size: 20, align: AlignmentType.CENTER, spaceBefore: 40 }));
+  qrCellChildren.push(makeParagraph("掃描 QR Code\n線上搶先報名", { bold: true, size: 20, align: AlignmentType.CENTER, spaceBefore: 30 }));
 
-  const topParallelTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell([infoTable], { widthPct: 78 }),
-          makeTableCell(qrCellChildren, { widthPct: 22 })
-        ]
-      })
-    ]
-  });
+  const topParallelTable = makeFixedTable([W_LEFT, W_RIGHT], [
+    new TableRow({
+      children: [
+        makeTableCell([infoTable], { widthDxa: W_LEFT }),
+        makeTableCell(qrCellChildren, { widthDxa: W_RIGHT })
+      ]
+    })
+  ]);
 
-  // 獨立全橫跨「行程說明與注意事項」欄位
-  const noticeTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(
-            makeParagraph([
-              makeTextRun("行程說明與注意事項：", { bold: true, size: 26 }),
-              makeTextRun(it.itineraryNotice || "", { size: 26 })
-            ]),
-            { widthPct: 100 }
-          )
-        ]
-      })
-    ]
-  });
+  const itineraryTable = makeFixedTable([A4_CONTENT_DXA], [
+    new TableRow({
+      children: [
+        makeTableCell(
+          makeParagraph([makeTextRun("行程說明：", { bold: true, size: 26 }), makeTextRun(it.itinerary || "", { size: 26 })]),
+          { widthDxa: A4_CONTENT_DXA }
+        )
+      ]
+    })
+  ]);
 
-  // 精簡報名表格（左右雙排 1-10 / 11-20，只保留「編號」與「姓名」兩欄）
+  const precautionsTable = makeFixedTable([A4_CONTENT_DXA], [
+    new TableRow({
+      children: [
+        makeTableCell(
+          makeParagraph([makeTextRun("注意事項：", { bold: true, size: 26 }), makeTextRun(it.precautions || "", { size: 26 })]),
+          { widthDxa: A4_CONTENT_DXA }
+        )
+      ]
+    })
+  ]);
+
+  const signWidths = [1055, 4218, 1055, 4218];
   const signRows = [
     new TableRow({
       children: [
-        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
-        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 40 }),
-        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
-        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 40 })
+        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 4218 }),
+        makeTableCell(makeParagraph("編號", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("姓　　名", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 4218 })
       ]
     })
   ];
@@ -1238,12 +1652,12 @@ function buildIntentDocx() {
   for (let i = 1; i <= 10; i++) {
     signRows.push(
       new TableRow({
-        height: { value: 690, rule: window.docx.HeightRule.ATLEAST },
+        height: { value: 660, rule: HeightRule.ATLEAST },
         children: [
-          makeTableCell(makeParagraph(String(i), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
-          makeTableCell(makeParagraph("", { size: 28 }), { widthPct: 40 }),
-          makeTableCell(makeParagraph(String(i + 10), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 10 }),
-          makeTableCell(makeParagraph("", { size: 28 }), { widthPct: 40 })
+          makeTableCell(makeParagraph(String(i), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+          makeTableCell(makeParagraph("", { size: 28 }), { widthDxa: 4218 }),
+          makeTableCell(makeParagraph(String(i + 10), { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+          makeTableCell(makeParagraph("", { size: 28 }), { widthDxa: 4218 })
         ]
       })
     );
@@ -1255,15 +1669,21 @@ function buildIntentDocx() {
         properties: getA4PageSectionConfig(),
         children: [
           makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 26, align: AlignmentType.CENTER, spaceAfter: 20 }),
-          makeParagraph(it.title || "", { bold: true, size: 36, align: AlignmentType.CENTER, spaceAfter: 80 }),
+          makeParagraph(it.title || "", { bold: true, size: 36, align: AlignmentType.CENTER, spaceAfter: 60 }),
           topParallelTable,
-          makeParagraph("", { size: 8, spaceBefore: 20, spaceAfter: 20 }),
-          noticeTable,
-          makeParagraph("", { size: 8, spaceBefore: 20, spaceAfter: 20 }),
-          new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: signRows }),
+          makeParagraph("", { size: 6, spaceBefore: 10, spaceAfter: 10 }),
+          itineraryTable,
+          makeParagraph("", { size: 6, spaceBefore: 10, spaceAfter: 10 }),
+          precautionsTable,
+          makeParagraph("", { size: 6, spaceBefore: 10, spaceAfter: 10 }),
+          makeFixedTable(signWidths, signRows),
           makeParagraph(
-            "*報名後會參酌平日活動出席、參與狀況<例：是否準時出席、上廁所頻率、體耐力、報名動機>人數超過或不足會評估適合的人選參與",
-            { bold: true, size: 24, spaceBefore: 80 }
+            "*報名後會參酌平日活動出席、參與狀況<例：是否準時出席、上廁所頻率、體耐力、報名動機>",
+            { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 60, spaceAfter: 10 }
+          ),
+          makeParagraph(
+            "*人數超過或不足會評估適合的人選參與",
+            { bold: true, size: 24, align: AlignmentType.CENTER, spaceBefore: 10, spaceAfter: 0 }
           )
         ]
       }
@@ -1272,142 +1692,117 @@ function buildIntentDocx() {
 }
 
 function buildConsentDocx() {
-  const { Document, Table, TableRow, WidthType, AlignmentType, PageBreak, Paragraph, BorderStyle } = window.docx;
+  const { Document, TableRow, AlignmentType, PageBreak, Paragraph, BorderStyle } = window.docx;
   const c = currentActivity.AI_JSON.consent;
+  const isIndoor = (c.category || currentActivity.AI_JSON.category) === "院內節慶與公益活動";
 
-  // 第 1 頁（正面）：上方標題 + 活動資訊，下方保留乾淨空白區
-  const infoTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動目的", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(c.purpose || "", { size: 28 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動時間", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(c.time || "", { size: 28 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("集合地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(c.meetingPlace || "", { size: 28 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("活動地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(c.location || "", { size: 28 }), { widthPct: 76 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("所需費用明細", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthPct: 24 }),
-          makeTableCell(makeParagraph(c.cost || "", { size: 28 }), { widthPct: 76 })
-        ]
-      })
-    ]
-  });
+  const infoTable = makeFixedTable([2531, 8015], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動目的", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 2531 }),
+        makeTableCell(makeParagraph(c.purpose || "", { size: 28 }), { widthDxa: 8015 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動時間", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 2531 }),
+        makeTableCell(makeParagraph(c.time || "", { size: 28 }), { widthDxa: 8015 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("集合地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 2531 }),
+        makeTableCell(makeParagraph(c.meetingPlace || "", { size: 28 }), { widthDxa: 8015 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("活動地點", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 2531 }),
+        makeTableCell(makeParagraph(c.location || "", { size: 28 }), { widthDxa: 8015 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("所需費用明細", { bold: true, size: 28, align: AlignmentType.CENTER }), { widthDxa: 2531 }),
+        makeTableCell(makeParagraph(c.cost || "", { size: 28 }), { widthDxa: 8015 })
+      ]
+    })
+  ]);
 
-  // 第 2 頁（背面）：上方 8 條安全注意事項；下方撕線＋粗框雙欄回條
-  const notices = [
-    [
-      makeTextRun("1. 當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：", { size: 26 }),
-      makeTextRun("06-2228116 轉 58211/58212", { bold: true, underline: true, size: 26 }),
-      makeTextRun(" 醫院工作人員。", { size: 26 })
-    ],
-    [
-      makeTextRun("2. 訓練過程中", { size: 26 }),
-      makeTextRun("治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)", { bold: true, underline: true, size: 26 }),
-      makeTextRun("，同時需遵守團體規範和治療師的指示以維護自身安全。", { size: 26 })
-    ],
-    [
-      makeTextRun("3. 活動過程中應遵守大會規定和工作人員指示，", { size: 26 }),
-      makeTextRun("不可擅自離隊，切勿脫隊", { bold: true, underline: true, size: 26 }),
-      makeTextRun("，欲離開團體請先告知。", { size: 26 })
-    ],
-    [
-      makeTextRun("4. 活動結束後若有其他事情，", { size: 26 }),
-      makeTextRun("請自行告知家屬個人動向", { bold: true, underline: true, size: 26 }),
-      makeTextRun("。", { size: 26 })
-    ],
-    [
-      makeTextRun("5. 請自備", { size: 26 }),
-      makeTextRun("遮陽帽、防蚊液", { bold: true, underline: true, size: 26 }),
-      makeTextRun("等防曬、防蚊措施，請穿著", { size: 26 }),
-      makeTextRun("寬鬆、排汗", { bold: true, underline: true, size: 26 }),
-      makeTextRun("的衣物並穿著", { size: 26 }),
-      makeTextRun("運動鞋", { bold: true, underline: true, size: 26 }),
-      makeTextRun(`以便於行動（${c.uniformNote || "依團體服規定"}）。`, { size: 26 })
-    ],
-    [
-      makeTextRun("6. 隨身裝備應", { size: 26 }),
-      makeTextRun("簡單、方便", { bold: true, underline: true, size: 26 }),
-      makeTextRun("，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。", { size: 26 })
-    ],
-    [
-      makeTextRun("7. 若有中暑前兆或身體不適者應", { size: 26 }),
-      makeTextRun("主動", { bold: true, underline: true, size: 26 }),
-      makeTextRun("告知工作人員。", { size: 26 })
-    ],
-    [
-      makeTextRun("8. 現場備有醫護及警消人員，並已投保公共意外險，故若有任何", { size: 26 }),
-      makeTextRun("醫護問題，治療師會協助送至緊急救護站和後送", { bold: true, underline: true, size: 26 }),
-      makeTextRun("。", { size: 26 })
-    ]
-  ].map((runs) => makeParagraph(runs, { spaceBefore: 25, spaceAfter: 25, line: 270 }));
+  const rawNotices = isIndoor
+    ? [
+        [makeTextRun("1. 若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：", { size: 26 }), makeTextRun("06-2228116 轉 58211/58212", { bold: true, underline: true, size: 26 }), makeTextRun(" 醫院工作人員。", { size: 26 })],
+        [makeTextRun("2. 活動過程中", { size: 26 }), makeTextRun("治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)", { bold: true, underline: true, size: 26 }), makeTextRun("，同時需遵守團體規範和治療師的指示。", { size: 26 })],
+        [makeTextRun("3. 活動過程中應遵守工作人員指示，", { size: 26 }), makeTextRun("不可擅自離場", { bold: true, underline: true, size: 26 }), makeTextRun("，欲離開活動室請先告知。", { size: 26 })],
+        [makeTextRun("4. 活動結束後若有其他安排，", { size: 26 }), makeTextRun("請自行告知家屬個人動向", { bold: true, underline: true, size: 26 }), makeTextRun("。", { size: 26 })],
+        [makeTextRun("5. 請穿著", { size: 26 }), makeTextRun("寬鬆、舒適", { bold: true, underline: true, size: 26 }), makeTextRun("的衣物並穿著", { size: 26 }), makeTextRun("平底鞋／運動鞋", { bold: true, underline: true, size: 26 }), makeTextRun(`以便於活動（${c.uniformNote || "依團體服規定"}）。`, { size: 26 })],
+        [makeTextRun("6. 請隨身攜帶衛生紙、個人水壺與必備隨身藥物。", { size: 26 })],
+        [makeTextRun("7. 活動期間若有任何身體不適者應", { size: 26 }), makeTextRun("主動", { bold: true, underline: true, size: 26 }), makeTextRun("告知工作人員。", { size: 26 })],
+        [makeTextRun("8. 本活動於院內安全場域進行，若有任何", { size: 26 }), makeTextRun("醫護問題，治療師會立即協助處置或聯繫醫療團隊", { bold: true, underline: true, size: 26 }), makeTextRun("。", { size: 26 })]
+      ]
+    : [
+        [makeTextRun("1. 當天逾時不候，若有不可抗拒之原因而無法出席者，請於當天上班時間 08：00 電話通知 TEL：", { size: 26 }), makeTextRun("06-2228116 轉 58211/58212", { bold: true, underline: true, size: 26 }), makeTextRun(" 醫院工作人員。", { size: 26 })],
+        [makeTextRun("2. 訓練過程中", { size: 26 }), makeTextRun("治療師和學員需隨時監控個人生、心理變化(本身慢性疾病、情緒反應等)", { bold: true, underline: true, size: 26 }), makeTextRun("，同時需遵守團體規範和治療師的指示以維護自身安全。", { size: 26 })],
+        [makeTextRun("3. 活動過程中應遵守大會規定和工作人員指示，", { size: 26 }), makeTextRun("不可擅自離隊，切勿脫隊", { bold: true, underline: true, size: 26 }), makeTextRun("，欲離開團體請先告知。", { size: 26 })],
+        [makeTextRun("4. 活動結束後若有其他事情，", { size: 26 }), makeTextRun("請自行告知家屬個人動向", { bold: true, underline: true, size: 26 }), makeTextRun("。", { size: 26 })],
+        [makeTextRun("5. 請自備", { size: 26 }), makeTextRun("遮陽帽、防蚊液", { bold: true, underline: true, size: 26 }), makeTextRun("等防曬、防蚊措施，請穿著", { size: 26 }), makeTextRun("寬鬆、排汗", { bold: true, underline: true, size: 26 }), makeTextRun("的衣物並穿著", { size: 26 }), makeTextRun("運動鞋", { bold: true, underline: true, size: 26 }), makeTextRun(`以便於行動（${c.uniformNote || "依團體服規定"}）。`, { size: 26 })],
+        [makeTextRun("6. 隨身裝備應", { size: 26 }), makeTextRun("簡單、方便", { bold: true, underline: true, size: 26 }), makeTextRun("，僅攜帶貴重和隨身物品，如：身分證、健保卡、身心障礙手冊(或重大傷病卡)、衛生紙、隨身藥物、零錢、輕便雨衣等。", { size: 26 })],
+        [makeTextRun("7. 若有中暑前兆或身體不適者應", { size: 26 }), makeTextRun("主動", { bold: true, underline: true, size: 26 }), makeTextRun("告知工作人員。", { size: 26 })],
+        [makeTextRun("8. 現場備有醫護及警消人員，並已投保公共意外險，故若有任何", { size: 26 }), makeTextRun("醫護問題，治療師會協助送至緊急救護站和後送", { bold: true, underline: true, size: 26 }), makeTextRun("。", { size: 26 })]
+      ];
+
+  const notices = rawNotices.map((runs) => makeParagraph(runs, { spaceBefore: 25, spaceAfter: 25, line: 270 }));
 
   const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-  const slipFieldsTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideVertical: noBorder, insideHorizontal: noBorder },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("個案姓名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
-          makeTableCell(makeParagraph("生日：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthPct: 52 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("身分證字號：＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
-          makeTableCell(makeParagraph("（僅供保險或報名使用）", { size: 28 }), { widthPct: 52 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("緊急聯絡人：＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
-          makeTableCell(makeParagraph("緊急聯絡電話：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 52 })
-        ]
-      }),
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("家屬簽名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthPct: 48 }),
-          makeTableCell(makeParagraph("日期：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthPct: 52 })
-        ]
-      })
-    ]
+  const slipFieldsTable = makeFixedTable([4960, 5200], [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("個案姓名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthDxa: 4960 }),
+        makeTableCell(makeParagraph("生日：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthDxa: 5200 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("身分證字號：＿＿＿＿＿＿＿", { size: 28 }), { widthDxa: 4960 }),
+        makeTableCell(makeParagraph("（僅供保險或報名使用）", { size: 28 }), { widthDxa: 5200 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("緊急聯絡人：＿＿＿＿＿＿＿", { size: 28 }), { widthDxa: 4960 }),
+        makeTableCell(makeParagraph("緊急聯絡電話：＿＿＿＿＿＿＿＿", { size: 28 }), { widthDxa: 5200 })
+      ]
+    }),
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("家屬簽名：＿＿＿＿＿＿＿＿", { size: 28 }), { widthDxa: 4960 }),
+        makeTableCell(makeParagraph("日期：＿＿＿年＿＿＿月＿＿＿日", { size: 28 }), { widthDxa: 5200 })
+      ]
+    })
+  ], {
+    borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideVertical: noBorder, insideHorizontal: noBorder }
   });
 
+  const slipChildren = [
+    makeParagraph(isIndoor ? "院內活動家屬同意書" : "外出活動家屬同意書", { bold: true, size: 34, align: AlignmentType.CENTER, spaceAfter: 70 }),
+    makeParagraph(`□同意　□不同意，並了解＿＿＿＿＿＿＿＿貴子女參加「${c.slipTitle}」相關事宜，且活動期間應聽從工作人員一切指示。`, { size: 28, spaceAfter: 70 })
+  ];
+
+  if (!isIndoor) {
+    slipChildren.push(
+      makeParagraph("□ 同意自行解散，自負個人交通與安全", { size: 28, spaceBefore: 10, spaceAfter: 10 }),
+      makeParagraph("□ 不同意原地解散，需與治療師一同返回樹林院區", { size: 28, spaceBefore: 10, spaceAfter: 80 })
+    );
+  }
+  slipChildren.push(slipFieldsTable);
+
   const boldBorder = { style: BorderStyle.SINGLE, size: 18, color: "000000" };
-  const slipOuterTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    borders: { top: boldBorder, bottom: boldBorder, left: boldBorder, right: boldBorder },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell([
-            makeParagraph("外出活動家屬同意書", { bold: true, size: 34, align: AlignmentType.CENTER, spaceAfter: 80 }),
-            makeParagraph(`□同意　□不同意，並了解＿＿＿＿＿＿＿＿貴子女參加「${c.slipTitle}」相關事宜，且在外期間應聽從工作人員一切指示。`, { size: 28, spaceAfter: 80 }),
-            makeParagraph("□同意自行解散，自負個人交通與安全　□不同意原地解散，需與治療師一同返回樹林院區。", { size: 28, spaceAfter: 100 }),
-            slipFieldsTable
-          ], { widthPct: 100 })
-        ]
-      })
-    ]
+  const slipOuterTable = makeFixedTable([A4_CONTENT_DXA], [
+    new TableRow({
+      children: [makeTableCell(slipChildren, { widthDxa: A4_CONTENT_DXA })]
+    })
+  ], {
+    borders: { top: boldBorder, bottom: boldBorder, left: boldBorder, right: boldBorder }
   });
 
   return new Document({
@@ -1415,13 +1810,13 @@ function buildConsentDocx() {
       {
         properties: getA4PageSectionConfig(),
         children: [
-          makeParagraph("奇美醫學中心精神醫學部職能治療外出活動", { bold: true, size: 30, align: AlignmentType.CENTER, spaceAfter: 40 }),
+          makeParagraph(isIndoor ? "奇美醫學中心精神醫學部職能治療活動" : "奇美醫學中心精神醫學部職能治療外出活動", { bold: true, size: 30, align: AlignmentType.CENTER, spaceAfter: 40 }),
           makeParagraph(`${c.title || ""} 家屬同意書`, { bold: true, size: 40, align: AlignmentType.CENTER, spaceAfter: 180 }),
           infoTable,
           new Paragraph({ children: [new PageBreak()] }),
-          makeParagraph("【外出活動安全與注意事項（請詳閱）】", { bold: true, size: 30, spaceBefore: 0, spaceAfter: 60 }),
+          makeParagraph(isIndoor ? "【院內活動安全與注意事項（請詳閱）】" : "【外出活動安全與注意事項（請詳閱）】", { bold: true, size: 30, spaceBefore: 0, spaceAfter: 60 }),
           ...notices,
-          makeParagraph("---------------------請沿線撕下---------------------", { bold: true, size: 28, align: AlignmentType.CENTER, spaceBefore: 120, spaceAfter: 100 }),
+          makeParagraph("---------------------請沿線撕下---------------------", { bold: true, size: 28, align: AlignmentType.CENTER, spaceBefore: 100, spaceAfter: 80 }),
           slipOuterTable
         ]
       }
@@ -1430,39 +1825,49 @@ function buildConsentDocx() {
 }
 
 function buildSurveyDocx() {
-  const { Document, Table, TableRow, WidthType, AlignmentType, PageBreak, Paragraph } = window.docx;
+  const { Document, TableRow, AlignmentType, PageBreak, Paragraph } = window.docx;
   const s = currentActivity.AI_JSON.survey;
+  const likertWidths = [5273, 1055, 1055, 1055, 1055, 1053];
 
-  const resourceTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 50, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("非常同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("無意見", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("不同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("非常不同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" })
-        ]
-      }),
-      ...(s.resourceItems || []).map(
-        (txt, i) =>
-          new TableRow({
-            children: [
-              makeTableCell(makeParagraph(`${i + 1}. ${txt}`, { size: 24 }), { widthPct: 50 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 })
-            ]
-          })
-      )
-    ]
+  const resourceTable = makeFixedTable(likertWidths, [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: 5273 }),
+        makeTableCell(makeParagraph("非常同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("無意見", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("不同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("非常不同意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1053 })
+      ]
+    }),
+    ...(s.resourceItems || []).map(
+      (txt, i) =>
+        new TableRow({
+          children: [
+            makeTableCell(makeParagraph(`${i + 1}. ${txt}`, { size: 24 }), { widthDxa: 5273 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1053 })
+          ]
+        })
+    )
+  ]);
+
+  const openParagraphs = [];
+  normalizeOpenQuestions(s.openQuestions || []).forEach((q) => {
+    openParagraphs.push(makeParagraph(q.text, { size: 26, spaceBefore: 40, spaceAfter: 20 }));
+    if (q.type === "single" || q.type === "multi") {
+      const sym = q.type === "single" ? "○" : "□";
+      const opts = q.options.length > 0 ? q.options : ["選項一", "選項二", "選項三", "選項四"];
+      openParagraphs.push(makeParagraph(opts.map((o) => `${sym} ${o}`).join("　　"), { size: 24, spaceBefore: 10, spaceAfter: 60 }));
+    } else if (q.type === "media") {
+      openParagraphs.push(makeParagraph("[ 圖片提示區 ]　作答：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 24, spaceBefore: 20, spaceAfter: 60 }));
+    } else {
+      openParagraphs.push(makeParagraph("＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿", { size: 24, spaceBefore: 10, spaceAfter: 50 }));
+    }
   });
-
-  const openParagraphs = (s.openQuestions || []).map((q) => makeParagraph(q, { size: 26, spaceBefore: 60, spaceAfter: 80 }));
 
   const ex = s.benefitExamples || {};
   const satItems = [
@@ -1477,63 +1882,69 @@ function buildSurveyDocx() {
     "9. 本活動整體活動流暢度"
   ];
 
-  const satTable = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: [
-      new TableRow({
-        children: [
-          makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthPct: 50, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("非常滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("尚可", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("不滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" }),
-          makeTableCell(makeParagraph("非常不滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthPct: 10, fill: "F1F5F9" })
-        ]
-      }),
-      ...satItems.map(
-        (txt) =>
-          new TableRow({
-            children: [
-              makeTableCell(makeParagraph(txt, { size: 24 }), { widthPct: 50 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 }),
-              makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthPct: 10 })
-            ]
-          })
+  const satTable = makeFixedTable(likertWidths, [
+    new TableRow({
+      children: [
+        makeTableCell(makeParagraph("內　　容", { bold: true, size: 26, align: AlignmentType.CENTER }), { widthDxa: 5273 }),
+        makeTableCell(makeParagraph("非常滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("尚可", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("不滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+        makeTableCell(makeParagraph("非常不滿意", { bold: true, size: 22, align: AlignmentType.CENTER }), { widthDxa: 1053 })
+      ]
+    }),
+    ...satItems.map(
+      (txt) =>
+        new TableRow({
+          children: [
+            makeTableCell(makeParagraph(txt, { size: 24 }), { widthDxa: 5273 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1055 }),
+            makeTableCell(makeParagraph("□", { size: 26, align: AlignmentType.CENTER }), { widthDxa: 1053 })
+          ]
+        })
+    )
+  ]);
+
+  const p2Children = [
+    makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", { bold: true, size: 28 }),
+    satTable,
+    makeParagraph(
+      "針對本次活動可調整的地方或其他建議，以提供活動修正參考：\n□沒有　□有，建議及感想：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿",
+      { size: 28, spaceBefore: 120 }
+    )
+  ];
+
+  if (!s.festivalDeleted) {
+    p2Children.push(
+      makeParagraph(
+        `${s.festivalPrompt || ""}\n${s.festivalItems || ""}`,
+        { size: 28, spaceBefore: 120 }
       )
-    ]
-  });
+    );
+  }
+  p2Children.push(makeParagraph("~ 感謝您的參與 ~", { bold: true, size: 32, align: AlignmentType.CENTER, spaceBefore: 160 }));
 
   return new Document({
     sections: [
       {
         properties: getA4PageSectionConfig(),
         children: [
-          makeParagraph("活動滿意度調查表", { bold: true, size: 34, align: AlignmentType.CENTER }),
+          makeParagraph("活動滿意度調查表", { bold: true, size: 36, align: AlignmentType.CENTER }),
           makeParagraph("　　" + s.greeting, { size: 26 }),
           makeParagraph("奇美醫學中心精神醫學部職能治療室", { bold: true, size: 26, align: AlignmentType.RIGHT }),
           makeParagraph(`一、疾病復元重要性自評${s.importanceExample || ""}：`, { bold: true, size: 28 }),
           makeParagraph("(低重要)　1　2　3　4　5　6　7　8　9　10　(高重要)", { bold: true, size: 28, align: AlignmentType.CENTER }),
           makeParagraph(`二、活動投入程度自評${s.engagementExample || ""}：`, { bold: true, size: 28 }),
           makeParagraph("(低投入)　1　2　3　4　5　6　7　8　9　10　(高投入)", { bold: true, size: 28, align: AlignmentType.CENTER }),
-          makeParagraph("三、社會資源運用自評表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 60 }),
+          makeParagraph("三、社會資源運用自評表（請勾選 ✓）：", { bold: true, size: 28, spaceBefore: 40 }),
           resourceTable,
-          makeParagraph("認知與知識面開放問答：", { bold: true, size: 28, spaceBefore: 80 }),
+          makeParagraph("認知與知識面開放問答（請作答）：", { bold: true, size: 28, spaceBefore: 60 }),
           ...openParagraphs,
           new Paragraph({ children: [new PageBreak()] }),
-          makeParagraph("七、疾病復元助益與整體滿意度表（請勾選 ✓）：", { bold: true, size: 28 }),
-          satTable,
-          makeParagraph(
-            "針對本次活動可調整的地方或其他建議，以提供活動修正參考：\n□沒有　□有，建議及感想：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿",
-            { size: 28, spaceBefore: 120 }
-          ),
-          makeParagraph(
-            "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：\n• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿",
-            { size: 28, spaceBefore: 120 }
-          ),
-          makeParagraph("~ 感謝您的參與 ~", { bold: true, size: 32, align: AlignmentType.CENTER, spaceBefore: 180 })
+          ...p2Children
         ]
       }
     ]
@@ -1565,8 +1976,7 @@ async function downloadCurrentDocx() {
     survey: { fn: buildSurveyDocx, name: `${base}_4_滿意度調查表.docx` }
   };
   const target = map[activeTab];
-  const doc = target.fn();
-  const blob = await window.docx.Packer.toBlob(doc);
+  const blob = await window.docx.Packer.toBlob(target.fn());
   triggerBlobDownload(blob, target.name);
 }
 
@@ -1601,8 +2011,28 @@ async function downloadAllDocxBundle() {
 }
 
 // ============================================================================
-// 7. 事件綁定與初始化
+// 7. 事件綁定、頂部視圖切換與初始化
 // ============================================================================
+function switchTopView(viewName) {
+  const lobby = document.getElementById("view-lobby");
+  const editor = document.getElementById("view-editor");
+  const btnLobby = document.getElementById("nav-btn-lobby");
+  const btnEditor = document.getElementById("nav-btn-editor");
+
+  if (viewName === "lobby") {
+    lobby.classList.remove("hidden");
+    editor.classList.add("hidden");
+    btnLobby.className = "top-view-btn px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm cursor-pointer transition";
+    btnEditor.className = "top-view-btn px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 cursor-pointer transition";
+    renderLobbyCards();
+  } else {
+    lobby.classList.add("hidden");
+    editor.classList.remove("hidden");
+    btnEditor.className = "top-view-btn px-4 py-2.5 rounded-xl bg-[#0F766E] text-white font-bold text-base flex items-center gap-2 shadow-sm cursor-pointer transition";
+    btnLobby.className = "top-view-btn px-4 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] text-[#132529] border border-[#9CCED3] font-bold text-base flex items-center gap-2 cursor-pointer transition";
+  }
+}
+
 function switchTab(tabName) {
   activeTab = tabName;
   document.querySelectorAll(".tab-pane").forEach((pane) => pane.classList.add("hidden"));
@@ -1616,10 +2046,48 @@ function switchTab(tabName) {
   });
 }
 
+document.getElementById("nav-btn-lobby").addEventListener("click", () => switchTopView("lobby"));
+document.getElementById("nav-btn-editor").addEventListener("click", () => switchTopView("editor"));
+document.getElementById("lobby-new-event-btn").addEventListener("click", () => {
+  switchTopView("editor");
+  document.getElementById("inp-title").value = "";
+  document.getElementById("inp-location").value = "";
+  document.getElementById("inp-transport").value = "";
+  document.getElementById("inp-title").focus();
+});
+document.getElementById("lobby-refresh-btn").addEventListener("click", fetchActivityListFromGAS);
+document.getElementById("lobby-search-input").addEventListener("input", renderLobbyCards);
+
 document.querySelectorAll(".doc-tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
 });
 
+// 自訂治療目標 Chips 新增
+document.getElementById("add-custom-goal-btn").addEventListener("click", () => {
+  const inp = document.getElementById("custom-goal-input");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!DEFAULT_GOAL_CHIPS.includes(val) && !customGoalChips.includes(val)) {
+    customGoalChips.push(val);
+    saveCustomGoals();
+  }
+  selectedGoals.add(val);
+  inp.value = "";
+  renderGoalChips();
+});
+
+// 清除第 2 頁個資欄位按鈕
+document.getElementById("clear-pii-btn").addEventListener("click", () => {
+  if (!currentActivity) return;
+  currentActivity.AI_JSON.plan.observation =
+    "活動觀察記錄或特殊表現：\n【出席狀況】應到 ___ 人，實到 ___ 人。\n（已清空個資欄位，請於下載 Word 後於院內電腦編輯）\n\n";
+  currentActivity.AI_JSON.plan.reflection =
+    "檢討建議與回饋：\n1. 動線與時間掌控：\n2. 安全與突發狀況處理：\n3. 下次活動調整建議：";
+  renderActivityPreview(currentActivity);
+  document.getElementById("generate-status").textContent = "🧹 已清空第 2 頁課後觀察與回饋欄位！";
+});
+
+// 主表單 AI 一鍵生成五合一企劃
 document.getElementById("activity-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const input = readFormInputs();
@@ -1633,9 +2101,13 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
     : "⏳ 未填寫 Gemini API Key，正在以臨床智慧範本產生五合一企劃…";
 
   try {
-    const aiData = settings.geminiKey
-      ? await generateWithGemini(input)
-      : buildSmartTemplate(input);
+    const aiData = settings.geminiKey ? await generateWithGemini(input) : buildSmartTemplate(input);
+
+    // 若原本地址/交通留白，回填 AI 自動補全結果到輸入框
+    const finalLocation = aiData.autoLocation || input.location;
+    const finalTransport = aiData.autoTransport || input.transport;
+    if (input.locationWasBlank) document.getElementById("inp-location").value = finalLocation;
+    if (input.transportWasBlank) document.getElementById("inp-transport").value = finalTransport;
 
     const dateNum = input.date.replace(/\D/g, "").slice(0, 8) || "1151220";
     const activityId = `ACT-${dateNum}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -1646,9 +2118,9 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
       Date: input.date,
       Time: input.time,
       Title: input.title,
-      Location: input.location,
+      Location: finalLocation,
       Cost_Info: input.cost,
-      Transport: input.transport,
+      Transport: finalTransport,
       AI_JSON: aiData,
       Attendance_Count: "",
       Satisfaction_Avg: "",
@@ -1692,6 +2164,7 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
 });
 
 document.getElementById("fill-sample-btn").addEventListener("click", () => {
+  document.getElementById("inp-category").value = "社區適應外出";
   document.getElementById("inp-title").value = "台南三井 Outlet 社區適應外出";
   document.getElementById("inp-date").value = "115年12月20日";
   document.getElementById("inp-time").value = "13:00-16:30";
@@ -1706,14 +2179,7 @@ document.getElementById("history-select").addEventListener("change", function ()
   const id = this.value;
   if (!id) return;
   const found = cachedActivities.find((a) => a.Activity_ID === id);
-  if (!found) return;
-  document.getElementById("inp-title").value = found.Title || "";
-  document.getElementById("inp-date").value = found.Date || "";
-  document.getElementById("inp-time").value = found.Time || "";
-  document.getElementById("inp-location").value = found.Location || "";
-  document.getElementById("inp-cost").value = found.Cost_Info || "";
-  document.getElementById("inp-transport").value = found.Transport || "";
-  renderActivityPreview(found);
+  if (found) loadActivityIntoEditor(found);
 });
 
 document.getElementById("refresh-list-btn").addEventListener("click", fetchActivityListFromGAS);
@@ -1739,6 +2205,73 @@ document.getElementById("copy-promo-url-btn").addEventListener("click", async ()
   } catch (e) {
     prompt("請手動複製下方網址：", url);
   }
+});
+
+// 滿意度自訂題目彈窗控制
+const sqModal = document.getElementById("survey-q-modal");
+document.getElementById("add-survey-q-btn").addEventListener("click", () => {
+  document.getElementById("sq-title").value = "";
+  document.getElementById("sq-options").value = "";
+  document.getElementById("sq-type").value = "short";
+  document.getElementById("sq-options-wrap").classList.add("hidden");
+  sqModal.classList.remove("hidden");
+  sqModal.classList.add("flex");
+});
+
+document.getElementById("sq-type").addEventListener("change", function () {
+  const needsOpts = this.value === "single" || this.value === "multi";
+  document.getElementById("sq-options-wrap").classList.toggle("hidden", !needsOpts);
+});
+
+const closeSqModal = () => {
+  sqModal.classList.add("hidden");
+  sqModal.classList.remove("flex");
+};
+document.getElementById("close-sq-modal-btn").addEventListener("click", closeSqModal);
+document.getElementById("cancel-sq-btn").addEventListener("click", closeSqModal);
+
+document.getElementById("confirm-sq-btn").addEventListener("click", () => {
+  const type = document.getElementById("sq-type").value;
+  const text = document.getElementById("sq-title").value.trim() || "自訂開放／回饋題目：";
+  const rawOpts = document.getElementById("sq-options").value.trim();
+  const options = rawOpts
+    ? rawOpts.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean)
+    : ["選項一", "選項二", "選項三", "選項四"];
+
+  harvestDomEdits();
+  currentActivity.AI_JSON.survey.openQuestions.push({
+    id: `oq-${Date.now()}`,
+    type,
+    text,
+    options: type === "single" || type === "multi" ? options : []
+  });
+  renderSurveyOpenQuestions();
+  closeSqModal();
+});
+
+// 滿意度第 2 頁節慶許願池快速編輯與刪除／恢復
+document.getElementById("edit-festival-btn").addEventListener("click", () => {
+  const currentText = currentActivity.AI_JSON.survey.festivalItems || "";
+  const edited = prompt("請輸入要顯示的節慶項目（以逗號分隔，例如：中秋節, 端午節, 聖誕節）：", "中秋節, 端午節, 聖誕節");
+  if (!edited) return;
+  const lines = edited
+    .split(/[,，、\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((name) => `• ${name}：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿`);
+  currentActivity.AI_JSON.survey.festivalItems = lines.join("\n");
+  renderActivityPreview(currentActivity);
+});
+
+document.getElementById("toggle-festival-btn").addEventListener("click", () => {
+  harvestDomEdits();
+  currentActivity.AI_JSON.survey.festivalDeleted = true;
+  renderActivityPreview(currentActivity);
+});
+
+document.getElementById("restore-festival-btn").addEventListener("click", () => {
+  currentActivity.AI_JSON.survey.festivalDeleted = false;
+  renderActivityPreview(currentActivity);
 });
 
 // 系統設定彈窗控制
@@ -1778,7 +2311,6 @@ function closeSettingsModal() {
 document.getElementById("open-settings-btn").addEventListener("click", openSettingsModal);
 document.getElementById("close-settings-btn").addEventListener("click", closeSettingsModal);
 document.getElementById("cancel-settings-btn").addEventListener("click", closeSettingsModal);
-
 document.getElementById("cfg-gemini-model").addEventListener("change", updateGeminiStatusUI);
 
 document.getElementById("test-gemini-btn").addEventListener("click", async () => {
@@ -1792,12 +2324,7 @@ document.getElementById("test-gemini-btn").addEventListener("click", async () =>
   try {
     const { best, models } = await discoverGeminiModels(key);
     const chosenMode = document.getElementById("cfg-gemini-model").value || "auto";
-    saveSettings({
-      ...settings,
-      geminiKey: key,
-      availableGeminiModels: models,
-      resolvedGeminiModel: best
-    });
+    saveSettings({ ...settings, geminiKey: key, availableGeminiModels: models, resolvedGeminiModel: best });
     populateGeminiModelSelect(models, chosenMode, best);
     statusEl.textContent = `✅ 連線成功！已自動偵測並鎖定最佳模型：${best}（共發現 ${models.length} 個可用模型）`;
   } catch (err) {
@@ -1811,7 +2338,6 @@ document.getElementById("save-settings-btn").addEventListener("click", async () 
   let resolvedBest = settings.resolvedGeminiModel || "";
   let modelList = settings.availableGeminiModels || [];
 
-  // 若填入新 Key 且尚未偵測過，順手背景偵測鎖定最佳模型
   if (newKey && newKey !== settings.geminiKey) {
     try {
       const discovered = await discoverGeminiModels(newKey);
@@ -1854,6 +2380,8 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
 
 // 初始化首次畫面
 (function init() {
+  initAuthGate();
+  renderGoalChips();
   if (window.lucide) window.lucide.createIcons();
 
   if (cachedActivities.length > 0) {
@@ -1877,5 +2405,9 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
     renderActivityPreview(initAct);
   }
 
+  const params = new URLSearchParams(window.location.search);
+  switchTopView(params.get("view") === "editor" ? "editor" : "lobby");
+
+  loadRegistry();
   fetchActivityListFromGAS();
 })();
