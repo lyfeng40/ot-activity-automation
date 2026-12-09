@@ -7,8 +7,6 @@ const SETTINGS_KEY = "ot_system_settings_v1";
 const CACHE_KEY = "ot_activities_cache_v1";
 const CHECKLIST_KEY = "ot_checklist_state_v1";
 const CUSTOM_GOALS_KEY = "ot_custom_goal_chips";
-const AUTH_SESSION_KEY = "ot_therapist_auth";
-const THERAPIST_PASSCODE = "8888";
 
 const DEFAULT_SETTINGS = {
   geminiKey: "",
@@ -69,37 +67,6 @@ let registryEvents = [];
 let activeTab = "plan";
 let selectedGoals = new Set(["人際互動", "社區適應", "購票與金錢訓練"]);
 let customGoalChips = loadCustomGoals();
-
-// ============================================================================
-// 0. 簡易後台權限鎖（預設密碼 8888，支援 ?auth=8888 自動登入放行）
-// ============================================================================
-function initAuthGate() {
-  const modal = document.getElementById("auth-gate-modal");
-  const params = new URLSearchParams(window.location.search);
-  const urlAuth = params.get("auth");
-
-  if (urlAuth === THERAPIST_PASSCODE || sessionStorage.getItem(AUTH_SESSION_KEY) === THERAPIST_PASSCODE) {
-    sessionStorage.setItem(AUTH_SESSION_KEY, THERAPIST_PASSCODE);
-    modal.classList.add("hidden");
-    const repLink = document.getElementById("nav-report-link");
-    if (repLink) repLink.href = `report.html?auth=${THERAPIST_PASSCODE}`;
-    return;
-  }
-
-  document.getElementById("auth-gate-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = document.getElementById("auth-pass-input").value.trim();
-    const errEl = document.getElementById("auth-error-msg");
-    if (val === THERAPIST_PASSCODE) {
-      sessionStorage.setItem(AUTH_SESSION_KEY, THERAPIST_PASSCODE);
-      modal.classList.add("hidden");
-      const repLink = document.getElementById("nav-report-link");
-      if (repLink) repLink.href = `report.html?auth=${THERAPIST_PASSCODE}`;
-    } else {
-      errEl.textContent = "密碼錯誤，請重新輸入治療師通行密碼（預設 8888）";
-    }
-  });
-}
 
 // ============================================================================
 // 1. 設定、快取與自訂治療目標管理
@@ -2380,7 +2347,6 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
 
 // 初始化首次畫面
 (function init() {
-  initAuthGate();
   renderGoalChips();
   if (window.lucide) window.lucide.createIcons();
 
