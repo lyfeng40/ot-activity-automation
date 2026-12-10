@@ -1707,47 +1707,101 @@ async function syncActivityToGAS(activityObj) {
 
 async function fetchActivityListFromGAS() {
   const syncBadge = document.getElementById("sync-status-badge");
+  const refreshBtn = document.getElementById("refresh-list-btn");
   if (!settings.gasUrl) {
+    cachedActivities = loadCache();
     renderHistorySelect();
     renderLobbyCards();
     return;
   }
 
-  if (syncBadge) syncBadge.textContent = "背景同步中…";
+  if (syncBadge) {
+    syncBadge.textContent = "雲端讀取中…";
+    syncBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]";
+  }
+  if (refreshBtn) refreshBtn.disabled = true;
 
   try {
     const sep = settings.gasUrl.includes("?") ? "&" : "?";
-    const res = await fetch(`${settings.gasUrl}${sep}action=list`);
+    const res = await fetch(`${settings.gasUrl}${sep}action=list&_t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    const isOk = data.ok === true || data.status === "ok";
-    if (isOk && Array.isArray(data.activities)) {
-      cachedActivities = data.activities.map((a) => ({
+
+    const cloudRaw = Array.isArray(data?.activities)
+      ? data.activities
+      : Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data)
+          ? data
+          : null;
+
+    if (cloudRaw === null) {
+      throw new Error(data?.error || data?.message || "GAS 未回傳有效活動陣列");
+    }
+
+    // 雲端唯一真實來源（Cloud-First Overwrite）：直接以雲端回傳陣列完全覆蓋前端狀態與 localStorage
+    const cloudList = cloudRaw.map((a) => {
+      const aid = String(a.Activity_ID || a.id || "").trim();
+      const title = a.Title || a.title || "";
+      const date = a.Date || a.date || "";
+      const time = a.Time || a.time || "";
+      const location = a.Location || a.location || "";
+      const costInfo = a.Cost_Info || a.cost_info || "";
+      const transport = a.Transport || a.transport || "";
+
+      let parsedAi = a.AI_JSON || a.ai_json || a.aiData || null;
+      if (typeof parsedAi === "string") {
+        try { parsedAi = JSON.parse(parsedAi); } catch (e) { parsedAi = null; }
+      }
+
+      return {
         ...a,
-        AI_JSON: a.AI_JSON || buildSmartTemplate({
+        Activity_ID: aid,
+        Title: title,
+        Date: date,
+        Time: time,
+        Location: location,
+        Cost_Info: costInfo,
+        Transport: transport,
+        AI_JSON: parsedAi || buildSmartTemplate({
           category: "社區適應外出",
-          title: a.Title,
-          date: a.Date,
-          time: a.Time,
-          location: a.Location,
-          cost: a.Cost_Info,
-          transport: a.Transport,
+          title,
+          date,
+          time,
+          location,
+          cost: costInfo,
+          transport,
           leader: "李宜峰職能治療師",
           notes: "",
           goals: Array.from(selectedGoals)
         })
-      }));
-      localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
-      renderHistorySelect();
-      renderLobbyCards();
-      if (syncBadge) {
-        syncBadge.textContent = `已連線 GAS（${cachedActivities.length} 筆）`;
-        syncBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#CCFBF1] text-[#115E59] border border-[#14B8A6]";
-      }
+      };
+    });
+
+    cachedActivities = cloudList;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
+
+    if (selectedHistoryId && !cachedActivities.some((a) => a.Activity_ID === selectedHistoryId)) {
+      selectedHistoryId = "";
     }
-  } catch (err) {
-    if (syncBadge) syncBadge.textContent = "離線／本機模式";
+
     renderHistorySelect();
     renderLobbyCards();
+    if (syncBadge) {
+      syncBadge.textContent = `雲端已同步（${cachedActivities.length} 筆）`;
+      syncBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-400";
+    }
+  } catch (err) {
+    // 僅於完全離線或 fetch 失敗時，才讀取 localStorage 作為備援顯示
+    cachedActivities = loadCache();
+    if (syncBadge) {
+      syncBadge.textContent = "離線／本機備援";
+      syncBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]";
+    }
+    renderHistorySelect();
+    renderLobbyCards();
+  } finally {
+    if (refreshBtn) refreshBtn.disabled = false;
   }
 }
 
