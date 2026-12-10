@@ -1,0 +1,262 @@
+:root {
+  --tiffany: #68B0B8;
+  --tiffany-deep: #0F766E;
+  --tiffany-dark: #132529;
+  --morandi-sage: #8DA89E;
+  --morandi-sand: #C9A86A;
+  --morandi-bg: linear-gradient(145deg, #DDF0F2 0%, #EDF3F1 48%, #F4EFE6 100%);
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  background: var(--morandi-bg);
+  color: #132529;
+  min-height: 100vh;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 10px 30px rgba(32, 68, 74, 0.08);
+}
+
+/* A4 紙張擬真預覽容器（統一標楷體、內文 14pt、上下左右 1.2cm 邊界） */
+.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto 24px auto;
+  padding: 12mm;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: "DFKai-SB", "標楷體", "BiauKai", serif;
+  font-size: 14pt;
+  line-height: 1.4;
+  box-shadow: 0 12px 32px rgba(19, 37, 41, 0.14);
+  border: 1px solid #CBD5E1;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.a4-sheet * {
+  box-sizing: border-box;
+}
+
+.a4-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.a4-sheet th,
+.a4-sheet td {
+  border: 1px solid #000000;
+  padding: 4px 6px;
+  vertical-align: middle;
+  word-wrap: break-word;
+}
+
+.a4-sheet [contenteditable="true"] {
+  outline: 1.5px dashed transparent;
+  border-radius: 4px;
+  transition: background-color 0.15s ease, outline-color 0.15s ease;
+}
+
+.a4-sheet [contenteditable="true"]:hover {
+  background-color: #F0FDFA;
+  outline-color: #5EEAD4;
+}
+
+.a4-sheet [contenteditable="true"]:focus {
+  background-color: #CCFBF1;
+  outline-color: #0D9488;
+}
+
+/* 企劃書與同意書點項獨立分段＋首行凸排對齊 */
+.hanging-list p {
+  margin: 0 0 3px 0;
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+}
+
+.hanging-list p:last-child {
+  margin-bottom: 0;
+}
+
+/* 滿意度問卷含自訂題目時的自動緊湊排版（維持雙面 2 頁 A4） */
+#sheet-survey-p1.survey-compact {
+  font-size: 13.5pt !important;
+  line-height: 1.28 !important;
+}
+
+#sheet-survey-p1.survey-compact th,
+#sheet-survey-p1.survey-compact td {
+  padding: 2.5px 5px;
+}
+
+#sheet-survey-p1 .survey-box,
+#survey-open-questions > div {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.sheet-viewport {
+  overflow-x: auto;
+  padding: 12px 4px;
+}
+
+/* 治療目標標籤 Chip */
+.goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #9CCED3;
+  background: #FFFFFF;
+  color: #132529;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.goal-chip.selected {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+}
+
+.goal-chip .del-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+.goal-chip.selected .del-chip {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* 免 AI 臨床標準積木庫藥丸按鈕 */
+.block-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #B5DDE1;
+  background: #FFFFFF;
+  color: #1E3A34;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.block-pill:hover {
+  background: #EAF6F7;
+  border-color: #68B0B8;
+}
+
+.block-pill.selected {
+  background: #0F766E;
+  border-color: #0F766E;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.2);
+}
+
+.block-pill.sand-selected {
+  background: #8B6930;
+  border-color: #8B6930;
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(139, 105, 48, 0.22);
+}
+
+/* 活動總覽大廳卡片（含頂部 88px 漸層視覺橫幅，無多餘外層留白） */
+.lobby-square-card {
+  min-height: 360px;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 列印設定：嚴格只列印當前顯示頁籤 */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main,
+  #view-editor,
+  #preview-column,
+  .sheet-viewport {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+  }
+
+  .tab-pane.hidden {
+    display: none !important;
+  }
+
+  .a4-sheet {
+    width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .a4-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .a4-sheet [contenteditable="true"] {
+    outline: none !important;
+    background: transparent !important;
+  }
+
+  /* 滿意度啟用第 3 頁圖文評量附頁時，於第七大題前自動換頁至第 3 頁正面 */
+  #sheet-survey-p1.survey-page3-mode #survey-sec7-heading {
+    break-before: page !important;
+    page-break-before: always !important;
+    margin-top: 0 !important;
+  }
+}

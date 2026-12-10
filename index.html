@@ -9,234 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <style>
-    :root {
-      --tiffany: #68B0B8;
-      --tiffany-deep: #0F766E;
-      --tiffany-dark: #132529;
-      --morandi-sage: #8DA89E;
-      --morandi-sand: #C9A86A;
-      --morandi-bg: linear-gradient(145deg, #DDF0F2 0%, #EDF3F1 48%, #F4EFE6 100%);
-    }
-
-    html {
-      font-size: 16px;
-      scroll-behavior: smooth;
-    }
-
-    body {
-      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
-      background: var(--morandi-bg);
-      color: #132529;
-      min-height: 100vh;
-    }
-
-    .glass-card {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1.5px solid rgba(255, 255, 255, 0.94);
-      box-shadow: 0 10px 30px rgba(32, 68, 74, 0.08);
-    }
-
-    /* A4 紙張擬真預覽容器（統一標楷體、內文 14pt、上下左右 1.2cm 邊界） */
-    .a4-sheet {
-      width: 210mm;
-      min-height: 297mm;
-      margin: 0 auto 24px auto;
-      padding: 12mm;
-      background: #FFFFFF;
-      color: #000000;
-      font-family: "DFKai-SB", "標楷體", "BiauKai", serif;
-      font-size: 14pt;
-      line-height: 1.4;
-      box-shadow: 0 12px 32px rgba(19, 37, 41, 0.14);
-      border: 1px solid #CBD5E1;
-      box-sizing: border-box;
-      position: relative;
-    }
-
-    .a4-sheet * {
-      box-sizing: border-box;
-    }
-
-    .a4-sheet table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    .a4-sheet th,
-    .a4-sheet td {
-      border: 1px solid #000000;
-      padding: 4px 6px;
-      vertical-align: middle;
-      word-wrap: break-word;
-    }
-
-    .a4-sheet [contenteditable="true"] {
-      outline: 1.5px dashed transparent;
-      border-radius: 4px;
-      transition: background-color 0.15s ease, outline-color 0.15s ease;
-    }
-
-    .a4-sheet [contenteditable="true"]:hover {
-      background-color: #F0FDFA;
-      outline-color: #5EEAD4;
-    }
-
-    .a4-sheet [contenteditable="true"]:focus {
-      background-color: #CCFBF1;
-      outline-color: #0D9488;
-    }
-
-    /* 企劃書與同意書點項獨立分段＋首行凸排對齊 */
-    .hanging-list p {
-      margin: 0 0 3px 0;
-      padding-left: 1.5em;
-      text-indent: -1.5em;
-    }
-
-    .hanging-list p:last-child {
-      margin-bottom: 0;
-    }
-
-    /* 滿意度問卷含自訂題目時的自動緊湊排版（維持雙面 2 頁 A4） */
-    #sheet-survey-p1.survey-compact {
-      font-size: 13.5pt !important;
-      line-height: 1.28 !important;
-    }
-
-    #sheet-survey-p1.survey-compact th,
-    #sheet-survey-p1.survey-compact td {
-      padding: 2.5px 5px;
-    }
-
-    #sheet-survey-p1 .survey-box,
-    #survey-open-questions > div {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-
-    .sheet-viewport {
-      overflow-x: auto;
-      padding: 12px 4px;
-    }
-
-    /* 治療目標標籤 Chip */
-    .goal-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1.5px solid #9CCED3;
-      background: #FFFFFF;
-      color: #132529;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-
-    .goal-chip.selected {
-      background: #0F766E;
-      border-color: #0F766E;
-      color: #FFFFFF;
-      box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
-    }
-
-    .goal-chip .del-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      font-size: 12px;
-      line-height: 1;
-      background: rgba(0, 0, 0, 0.14);
-    }
-
-    .goal-chip.selected .del-chip {
-      background: rgba(255, 255, 255, 0.28);
-    }
-
-    /* 活動總覽大廳卡片（含頂部 88px 漸層視覺橫幅，無多餘外層留白） */
-    .lobby-square-card {
-      min-height: 360px;
-      padding: 0 !important;
-      overflow: hidden !important;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* 列印設定：嚴格只列印當前顯示頁籤 */
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 12mm;
-      }
-
-      body {
-        background: #FFFFFF !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      .no-print {
-        display: none !important;
-      }
-
-      main,
-      #view-editor,
-      #preview-column,
-      .sheet-viewport {
-        display: block !important;
-        width: 100% !important;
-        max-width: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-        border: none !important;
-        box-shadow: none !important;
-        background: #FFFFFF !important;
-      }
-
-      .tab-pane.hidden {
-        display: none !important;
-      }
-
-      .a4-sheet {
-        width: 100% !important;
-        min-height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        box-shadow: none !important;
-        page-break-after: always;
-        break-after: page;
-      }
-
-      .a4-sheet:last-child {
-        page-break-after: auto;
-        break-after: auto;
-      }
-
-      .a4-sheet [contenteditable="true"] {
-        outline: none !important;
-        background: transparent !important;
-      }
-
-      /* 滿意度啟用第 3 頁圖文評量附頁時，於第七大題前自動換頁至第 3 頁正面 */
-      #sheet-survey-p1.survey-page3-mode #survey-sec7-heading {
-        break-before: page !important;
-        page-break-before: always !important;
-        margin-top: 0 !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css?v=20261210_v2" />
 </head>
 <body>
   <!-- 頂部導覽列 -->
@@ -335,9 +108,11 @@
           <div>
             <label for="inp-category" class="block text-base font-bold text-[#1E3A34] mb-1">活動類型 *</label>
             <select id="inp-category" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
-              <option value="社區適應外出">社區適應外出（含公車/大眾運輸與外出同意條款）</option>
-              <option value="院內節慶與公益活動">院內節慶與公益活動（自動移除外出交通與原地解散條款）</option>
-              <option value="義賣與復健市集">義賣與復健市集（含攤位互動與金錢/服務訓練）</option>
+              <option value="社區適應與生活實境">1. 社區適應與生活實境</option>
+              <option value="體適能運動與競技賽事">2. 體適能運動與競技賽事</option>
+              <option value="創作工藝與美感表達">3. 創作工藝與美感表達</option>
+              <option value="節慶同樂與大型團體">4. 節慶同樂與大型團體</option>
+              <option value="復健訓練與公益市場">5. 復健訓練與公益市場</option>
             </select>
           </div>
 
@@ -409,6 +184,59 @@
             <label for="inp-notes" class="block text-base font-bold text-[#1E3A34] mb-1">補充備註 / 特殊提醒</label>
             <textarea id="inp-notes" rows="2" placeholder="例如：請穿著統一藍色團體服、自備環保水壺與愛心卡" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none"></textarea>
           </div>
+
+          <!-- 免 AI 臨床標準積木庫（四維度標準積木快選抽屜，點擊即時同步右側《企劃書與紀錄》） -->
+          <details id="clinical-blocks-drawer" class="rounded-2xl border-2 border-[#9CCED3] bg-[#F4FAFB] overflow-hidden">
+            <summary class="px-4 py-3 cursor-pointer font-black text-base text-[#14535B] bg-[#E4F2F3] hover:bg-[#D5ECEE] flex items-center justify-between gap-2 select-none">
+              <span>🧱 免 AI 臨床標準積木庫（點擊直接組合企劃）</span>
+              <span class="text-xs font-bold text-[#0F766E]">免 API Key 即時套用</span>
+            </summary>
+            <div class="p-3.5 space-y-4 text-sm">
+              <!-- 1. 活動目的積木（8 條多選） -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="font-black text-[#1E3A34]">1. 活動目的積木（多選自動編號 1. 2. 3.）</p>
+                  <button id="clear-purpose-blocks-btn" type="button" class="text-xs font-bold text-rose-700 underline cursor-pointer">清空目的</button>
+                </div>
+                <div id="block-purpose-pills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- 2. 參與要求積木（5 大類別專屬 8 向度矩陣） -->
+              <div class="space-y-1.5 pt-2 border-t border-[#CBE4E7]">
+                <p class="font-black text-[#1E3A34]">2. 參與要求積木（單選一鍵填入 8 向度矩陣）</p>
+                <div id="block-matrix-pills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- 3. 進行方式積木（三階段多選） -->
+              <div class="space-y-2 pt-2 border-t border-[#CBE4E7]">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="font-black text-[#1E3A34]">3. 進行方式積木（三階段勾選串接）</p>
+                  <button id="clear-method-blocks-btn" type="button" class="text-xs font-bold text-rose-700 underline cursor-pointer">清空方式</button>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-xs font-black text-[#0F766E]">【事前準備】</p>
+                  <div id="block-method-prep-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-xs font-black text-[#0F766E]">【過程執行】</p>
+                  <div id="block-method-exec-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-xs font-black text-[#0F766E]">【事後回饋】</p>
+                  <div id="block-method-fb-pills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+              </div>
+
+              <!-- 4. 活動流程時間軸積木（6 套標準套餐） -->
+              <div class="space-y-1.5 pt-2 border-t border-[#CBE4E7]">
+                <p class="font-black text-[#1E3A34]">4. 活動流程時間軸積木（6 套標準套餐快選）</p>
+                <select id="block-timeline-select" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-sm font-bold text-[#111827] outline-none focus:border-[#0D9488]">
+                  <option value="">-- 選擇標準時間軸套餐並立即填入流程表 --</option>
+                </select>
+                <div id="block-timeline-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+              </div>
+            </div>
+          </details>
 
           <button id="generate-btn" type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
             <i data-lucide="wand-2" class="w-5 h-5"></i>
@@ -1025,6 +853,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=20261210_v2"></script>
 </body>
 </html>

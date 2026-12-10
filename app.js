@@ -182,10 +182,57 @@ function renderGoalChips() {
 }
 
 // ============================================================================
-// 2. 日期解析（支援民國年）與 D-14 ~ D+1 計算
+// 2. 日期解析（支援民國年、防 GMT+0806 亂碼）與 D-14 ~ D+1 計算
 // ============================================================================
+const EN_MONTH_MAP = {
+  jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+  jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+};
+
+function formatROCDate(val) {
+  if (val === undefined || val === null) return "";
+  const raw = String(val).trim();
+  if (!raw) return "";
+
+  // 1) JS Date.prototype.toString() 格式，例如：Tue Dec 03 0115 00:00:00 GMT+0806 ...
+  const jsDateMatch = raw.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{1,4})\b/);
+  if (jsDateMatch) {
+    const mm = EN_MONTH_MAP[jsDateMatch[1].toLowerCase()] || "01";
+    const dd = String(parseInt(jsDateMatch[2], 10)).padStart(2, "0");
+    const rawY = parseInt(jsDateMatch[3], 10);
+    const rocY = rawY < 1911 ? rawY : rawY - 1911;
+    return `${rocY}年${mm}月${dd}日`;
+  }
+
+  // 2) ISO 含 T...Z 時間格式（例如 2026-12-19T16:00:00.000Z 或 0115-12-02T15:54:00.000Z）
+  if (/^\d{3,4}-\d{2}-\d{2}T/.test(raw)) {
+    const d = new Date(raw);
+    if (!Number.isNaN(d.getTime())) {
+      // 補齊台北時區（含早期 +08:06 LMT 誤差容許）
+      const tw = new Date(d.getTime() + 8.5 * 3600 * 1000);
+      const rawY = tw.getUTCFullYear();
+      const rocY = rawY < 1911 ? rawY : rawY - 1911;
+      const mm = String(tw.getUTCMonth() + 1).padStart(2, "0");
+      const dd = String(tw.getUTCDate()).padStart(2, "0");
+      return `${rocY}年${mm}月${dd}日`;
+    }
+  }
+
+  // 3) 純文字民國或西元日期（如 0115-12-03、115/12/3、115年12月3日、2026-12-03）
+  const numMatch = raw.match(/(\d{2,4})\s*[年\/\-\.]\s*(\d{1,2})\s*[月\/\-\.]\s*(\d{1,2})日?/);
+  if (numMatch) {
+    const rawY = parseInt(numMatch[1], 10);
+    const rocY = rawY < 1911 ? rawY : rawY - 1911;
+    const mm = String(parseInt(numMatch[2], 10)).padStart(2, "0");
+    const dd = String(parseInt(numMatch[3], 10)).padStart(2, "0");
+    return `${rocY}年${mm}月${dd}日`;
+  }
+
+  return raw;
+}
+
 function parseActivityDate(dateStr) {
-  const s = (dateStr || "").trim();
+  const s = formatROCDate(dateStr) || String(dateStr || "").trim();
   const rocMatch = s.match(/(\d{2,3})\s*[年\/\-\.]\s*(\d{1,2})\s*[月\/\-\.]\s*(\d{1,2})/);
   if (rocMatch) {
     let year = parseInt(rocMatch[1], 10);
@@ -263,11 +310,154 @@ function renderChecklist(activityId, dateStr) {
 }
 
 // ============================================================================
-// 3. 智慧地點／交通補全、臨床範本與 Gemini Auto-Model Discovery
+// 3. 智慧地點／交通補全、5大臨床分類 ＋ 免AI四維度標準積木庫
 // ============================================================================
+function isIndoorCategory(cat) {
+  return ["創作工藝與美感表達", "節慶同樂與大型團體", "院內節慶與公益活動"].includes(cat);
+}
+
+function isMarketCategory(cat) {
+  return ["復健訓練與公益市場", "義賣與復健市集"].includes(cat);
+}
+
+function normalizeClinicalCategory(cat) {
+  if (cat === "社區適應外出") return "社區適應與生活實境";
+  if (cat === "院內節慶與公益活動") return "節慶同樂與大型團體";
+  if (cat === "義賣與復健市集") return "復健訓練與公益市場";
+  return CATEGORY_MATRIX_PRESETS[cat] ? cat : "社區適應與生活實境";
+}
+
+const PURPOSE_BLOCKS = [
+  { key: "社區適應與大眾運輸", text: "強化社區環境辨識、大眾運輸購票乘車禮儀及現代化設施操作能力。" },
+  { key: "金錢預算與消費決策", text: "練習點餐預算分配、商品比價、現金找零及電子票證（愛心卡）管理。" },
+  { key: "人際互動與同儕合作", text: "在團體競賽或分組任務中促進成員交流、合作默契與合宜社交表達。" },
+  { key: "節慶體驗與生活定向", text: "透過共同慶祝傳統節慶，強化時間與現實感定向，增加生活參與動機。" },
+  { key: "精細操作與執行功能", text: "訓練手部工具操作（剪貼、摺疊、組裝）與步驟規劃，發揮美感創意並獲致成就感。" },
+  { key: "體耐力調節與安全規範", text: "練習活動中之體能負荷調節、自我生理狀態監測及團體安全規範遵守。" },
+  { key: "情緒調節與正向抒發", text: "學習覺察身心壓力訊號，透過藝術創作或休閒體驗達到放鬆與情緒調節。" },
+  { key: "復健成果肯定與去汙名", text: "肯定工作訓練學員之日常努力，透過社區互動與服務展現復健潛能。" }
+];
+
+const CATEGORY_MATRIX_PRESETS = {
+  "社區適應與生活實境": {
+    label: "1. 社區適應與生活實境",
+    matrix: { 主動性: "中", 體力: "中", 注意力: "中", 粗動作: "中", 精細動作: "低", 知覺動作: "中", 認知: "中", 人際互動: "中" }
+  },
+  "體適能運動與競技賽事": {
+    label: "2. 體適能運動與競技賽事",
+    matrix: { 主動性: "高", 體力: "高", 注意力: "中", 粗動作: "高", 精細動作: "低", 知覺動作: "中-高", 認知: "低-中", 人際互動: "中-高" }
+  },
+  "創作工藝與美感表達": {
+    label: "3. 創作工藝與美感表達",
+    matrix: { 主動性: "中", 體力: "低", 注意力: "中", 粗動作: "低-中", 精細動作: "中", 知覺動作: "中", 認知: "中", 人際互動: "低-中" }
+  },
+  "節慶同樂與大型團體": {
+    label: "4. 節慶同樂與大型團體",
+    matrix: { 主動性: "中-高", 體力: "中-高", 注意力: "中-高", 粗動作: "低-中", 精細動作: "低", 知覺動作: "中", 認知: "低-高", 人際互動: "中-高" }
+  },
+  "復健訓練與公益市場": {
+    label: "5. 復健訓練與公益市場",
+    matrix: { 主動性: "中-高", 體力: "中", 注意力: "中-高", 粗動作: "低-中", 精細動作: "中", 知覺動作: "中", 認知: "中-高", 人際互動: "高" }
+  }
+};
+
+const METHOD_BLOCKS = {
+  prep: [
+    { key: "名單評估與分組編制", text: "【事前準備】活動前治療師宣布並評估適合出席個案，採 4～5 人一組編制（每組配置組長或具備手機成員），行前檢核愛心卡儲值、零錢與隨身物品。" },
+    { key: "器材與作品前置檢核", text: "【事前準備】治療師事前備妥草稿紙、工具材料或示範成品（或提前兩日督促成員完成自備物品檢核），確保規格安全無虞。" },
+    { key: "路線班次與情境預演", text: "【事前準備】行前共同查詢大眾運輸班次時刻表、教學售票機操作與乘車權益，並講解任務學習單重點與安全注意事項。" }
+  ],
+  exec: [
+    { key: "分組任務與情境實作", text: "【過程執行】由組員合作依任務學習單指示探索並完成挑戰，治療師於旁部分監督與提示，留意成員外出安全、點餐計算與社交禮儀。" },
+    { key: "團體示範後個別創作", text: "【過程執行】帶領者先進行主題引入與步驟示範，隨後由個案依個人創意自行操作安排，並針對能力較弱者提供一對一個別指導。" },
+    { key: "分組輪流計時競賽", text: "【過程執行】全體成員分組依序輪流上場採計時或積分制競賽，工作人員負責計時、規則提示與秩序維護，鼓勵同儕加油互動。" }
+  ],
+  fb: [
+    { key: "學習單檢討與補助核發", text: "【事後回饋】活動尾聲全體集合，針對任務學習單進行重點檢討、成員表現回饋與心得分享，並核發餐費或車資補助。" },
+    { key: "作品欣賞與策略總結", text: "【事後回饋】邀請成員展示個人作品並分享創作理念，治療師給予正向肯定，總結可應用於日常生活之技巧與替代策略。" },
+    { key: "頒獎鼓勵與經驗延伸", text: "【事後回饋】公布競賽名次並頒發獎項（含參加獎鼓勵全員參與），引導成員回顧合作經驗並連結未來社區生活目標。" }
+  ]
+};
+
+const TIMELINE_PRESETS = [
+  {
+    id: "comm_halfday",
+    label: "社區適應｜半日交通＋午餐＋任務探索（300分）",
+    shortLabel: "社區半日遊(300分)",
+    rows: [
+      { minutes: "10分", stage: "集合出發", steps: "集合點名、分組排隊與外出安全及愛心卡檢核" },
+      { minutes: "60分", stage: "大眾運輸前往", steps: "搭乘大眾運輸：練習看時刻表、購票／刷卡與乘車禮儀" },
+      { minutes: "60分", stage: "午餐消費實戰", steps: "午餐自主消費實戰：點餐技能、金錢計算與用餐禮儀" },
+      { minutes: "100分", stage: "任務實境探索", steps: "分組任務學習單實境探索：治療師適度提示與安全監督" },
+      { minutes: "60分", stage: "大眾運輸返院", steps: "核對返程班次並搭乘大眾運輸返院" },
+      { minutes: "10分", stage: "檢討與補助", steps: "學習單檢討、心得回饋與補助發放" }
+    ]
+  },
+  {
+    id: "comm_museum",
+    label: "社區適應｜半日藝文特展／博物館導覽（205分）",
+    shortLabel: "藝文博物館(205分)",
+    rows: [
+      { minutes: "15分", stage: "行前集合衛教", steps: "行前集合、展館禮儀衛教與分組" },
+      { minutes: "40分", stage: "搭車購票入場", steps: "搭乘公車前往展館並辦理優待票／愛心票入場" },
+      { minutes: "90分", stage: "特展導覽尋寶", steps: "特展導覽與分組尋寶學習單任務" },
+      { minutes: "25分", stage: "休憩水分補給", steps: "休憩區水分補給與心得交流" },
+      { minutes: "35分", stage: "返院與總結", steps: "清點人數搭車返院與總結" }
+    ]
+  },
+  {
+    id: "fitness_walk",
+    label: "體適能運動｜戶外健走／路跑競賽（150分）",
+    shortLabel: "健走競賽(150分)",
+    rows: [
+      { minutes: "15分", stage: "集合與暖身操", steps: "集合點名、防曬補水檢核與動態暖身操" },
+      { minutes: "20分", stage: "路線分組叮嚀", steps: "路線說明、配速分組與安全叮嚀" },
+      { minutes: "75分", stage: "戶外健走實作", steps: "戶外健走／路跑實作與中途生理狀態監測" },
+      { minutes: "20分", stage: "緩和伸展補水", steps: "緩和伸展運動與補充水分" },
+      { minutes: "20分", stage: "完賽表揚返院", steps: "完賽表揚、心得分享與返院" }
+    ]
+  },
+  {
+    id: "craft_indoor",
+    label: "創作工藝｜院內美術／手作工藝課程（105分）",
+    shortLabel: "手作工藝(105分)",
+    rows: [
+      { minutes: "15分", stage: "引入與工具說明", steps: "主題引入、成品範例賞析與安全工具使用說明" },
+      { minutes: "80分", stage: "實體分步驟創作", steps: "實體分步驟創作：材料挑選、構圖剪裁、逐層組裝修飾，含個別指導" },
+      { minutes: "10分", stage: "欣賞讚美收拾", steps: "作品展示欣賞、同儕讚美與環境收拾" }
+    ]
+  },
+  {
+    id: "festival_party",
+    label: "節慶同樂｜大型節慶競賽＋交換禮物（120分）",
+    shortLabel: "節慶同樂(120分)",
+    rows: [
+      { minutes: "事前", stage: "前置物品檢核", steps: "提前兩日檢核成員準備物品規格並編號造冊" },
+      { minutes: "40分", stage: "趣味分組接力", steps: "主題趣味分組接力賽：說明規則、輪流計時上場與統計積分" },
+      { minutes: "70分", stage: "節慶同樂主活動", steps: "節慶同樂主活動：抽籤互動、才藝歡唱與點心共享" },
+      { minutes: "10分", stage: "頒獎分享合照", steps: "頒發前三名與參加獎、全體心得分享與大合照" }
+    ]
+  },
+  {
+    id: "market_charity",
+    label: "復健訓練｜社區市集義賣擺攤（240分）",
+    shortLabel: "市集義賣(240分)",
+    rows: [
+      { minutes: "30分", stage: "攤位陳列點交", steps: "攤位陳列佈置、價格牌核對與零錢箱點交" },
+      { minutes: "20分", stage: "角色分工演練", steps: "角色分工：招呼組、收銀找零組、補貨整理組與話術演練" },
+      { minutes: "150分", stage: "實境擺攤營業", steps: "實境擺攤營業與去汙名化理念宣導" },
+      { minutes: "40分", stage: "清點結算回饋", steps: "撤場清點、營業額結算與學員表現回饋" }
+    ]
+  }
+];
+
+let selectedPurposeBlockKeys = [];
+let selectedMethodBlockKeys = [];
+let selectedTimelinePresetId = "";
+
 function inferLocationAndTransport(title, category) {
   const t = title || "";
-  if (category === "院內節慶與公益活動") {
+  if (isIndoorCategory(category) && !/公園|戶外|健走|路跑|博物館|Outlet|老街/i.test(t)) {
     return {
       location: "奇美醫學中心樹林院區（台南市南區樹林街二段442號）",
       transport: "院內步行集合（無須搭乘外部交通工具）"
@@ -297,7 +487,7 @@ function inferLocationAndTransport(title, category) {
       transport: "大台南公車 2 路 / 99 路台灣好行"
     };
   }
-  if (category === "義賣與復健市集") {
+  if (isMarketCategory(category)) {
     return {
       location: "奇美醫學中心樹林院區一樓大廳／社區市集廣場",
       transport: "院內集合步行（或大台南公車接駁）"
@@ -310,23 +500,24 @@ function inferLocationAndTransport(title, category) {
 }
 
 function readFormInputs() {
-  const category = document.getElementById("inp-category").value || "社區適應外出";
+  const category = document.getElementById("inp-category").value || "社區適應與生活實境";
   const promoTemplate = document.getElementById("inp-promo-template")?.value || "ai_custom";
-  const title = document.getElementById("inp-title").value.trim() || "社區適應外出活動";
+  const title = document.getElementById("inp-title").value.trim() || "社區適應活動";
   const inferred = inferLocationAndTransport(title, category);
 
   const rawLoc = document.getElementById("inp-location").value.trim();
   const rawTrans = document.getElementById("inp-transport").value.trim();
+  const rawDate = document.getElementById("inp-date").value.trim();
 
   return {
     category,
     promoTemplate,
     title,
-    date: document.getElementById("inp-date").value.trim() || "115年12月20日",
+    date: formatROCDate(rawDate) || "115年12月20日",
     time: document.getElementById("inp-time").value.trim() || "13:00-16:30",
     location: rawLoc || inferred.location,
     locationWasBlank: !rawLoc,
-    cost: document.getElementById("inp-cost").value.trim() || (category === "院內節慶與公益活動" ? "免費參加" : "午餐自理、車資愛心卡"),
+    cost: document.getElementById("inp-cost").value.trim() || (isIndoorCategory(category) ? "免費參加" : "午餐自理、車資愛心卡"),
     transport: rawTrans || inferred.transport,
     transportWasBlank: !rawTrans,
     leader: document.getElementById("inp-leader").value.trim() || "李宜峰職能治療師",
@@ -554,11 +745,13 @@ function buildPromoTemplateGameData(input) {
 }
 
 function buildSmartTemplate(input) {
-  const dateObj = parseActivityDate(input.date);
+  const formattedDate = formatROCDate(input.date) || input.date;
+  const dateObj = parseActivityDate(formattedDate);
   const wd = getWeekdayZh(dateObj);
   const shortLoc = input.location.split("（")[0].split("(")[0].trim();
-  const isIndoor = input.category === "院內節慶與公益活動";
-  const isMarket = input.category === "義賣與復健市集";
+  const normCat = normalizeClinicalCategory(input.category);
+  const isIndoor = isIndoorCategory(input.category);
+  const isMarket = isMarketCategory(input.category);
   const goalsText = input.goals && input.goals.length > 0 ? input.goals.join("、") : "人際互動、社區適應、生活技能";
   const firstGoal = input.goals?.[0] || "人際互動";
   const secondGoal = input.goals?.[1] || "生活技能";
@@ -567,52 +760,46 @@ function buildSmartTemplate(input) {
   const uniformNote = hasUniform ? input.notes : "請穿著寬鬆舒適衣物與運動鞋（依團體規範穿著）";
 
   const purposeText = isIndoor
-    ? `1. 結合「${goalsText}」等核心職能治療目標，透過「${input.title}」院內節慶與團體體驗提升日常參與動機。\n2. 增進同儕正向交流、合作分工與情緒紓壓，營造溫暖支持性的復元氛圍。\n3. 強化專注力、手部操作或活動步驟執行等實際生活功能。`
+    ? `1. 結合「${goalsText}」等核心職能治療目標，透過「${input.title}」團體體驗提升日常參與動機。\n2. 增進同儕正向交流、合作分工與情緒紓壓，營造溫暖支持性的復元氛圍。\n3. 強化專注力、手部操作或活動步驟執行等實際生活功能。`
     : isMarket
       ? `1. 扣合「${goalsText}」等治療目標，透過「${input.title}」實作訓練攤位陳列、商品介紹與金錢找零計算能力。\n2. 提升與社會大眾及同儕互動之自信心與合宜社交禮儀。\n3. 練習團隊分工、物品整理與體耐力調節技巧。`
-      : `1. 扣合「${goalsText}」等職能治療目標，透過「${input.title}」實地社區情境練習自主規劃與生活技能。\n2. 促進同儕團體合作與合宜社交互動技巧，增強社區適應自信心與疾病復元動機。\n3. 練習活動中之體耐力調節、自我生心理狀態監測與安全規範遵守。`;
+      : `1. 扣合「${goalsText}」等職能治療目標，透過「${input.title}」實地情境練習自主規劃與生活技能。\n2. 促進同儕團體合作與合宜社交互動技巧，增強社區適應自信心與疾病復元動機。\n3. 練習活動中之體耐力調節、自我生心理狀態監測與安全規範遵守。`;
 
   const methodText = isIndoor
     ? `1. 行前說明：由治療師說明「${input.title}」活動流程與分組任務。\n2. 團體體驗：於院內活動空間採分組合作進行操作與互動（扣合${firstGoal}與${secondGoal}）。\n3. 分享總結：活動後進行同儕作品欣賞、心得分享與填寫滿意度調查表。`
     : `1. 行前暖身：出發前由治療師進行 15 分鐘路線說明、安全規範與預算模擬練習。\n2. 分組實作：抵達${shortLoc}後採小組結伴探索，依序完成${firstGoal}、${secondGoal}等任務。\n3. 回饋總結：返院前安排休憩補水與同儕分享，引導學員覺察自我表現並填寫滿意度問卷。`;
 
+  const presetMatrix = { ...(CATEGORY_MATRIX_PRESETS[normCat]?.matrix || CATEGORY_MATRIX_PRESETS["社區適應與生活實境"].matrix) };
+  const timelinePreset =
+    normCat === "體適能運動與競技賽事" ? TIMELINE_PRESETS[2].rows
+      : normCat === "創作工藝與美感表達" ? TIMELINE_PRESETS[3].rows
+        : normCat === "節慶同樂與大型團體" ? TIMELINE_PRESETS[4].rows
+          : normCat === "復健訓練與公益市場" ? TIMELINE_PRESETS[5].rows
+            : TIMELINE_PRESETS[0].rows;
+
   return {
-    category: input.category,
+    category: normCat,
     goals: input.goals,
     autoLocation: input.location,
     autoTransport: input.transport,
     plan: {
-      groupName: isIndoor ? "節慶與生活功能訓練團體" : isMarket ? "復健市集與工作社交訓練團體" : "社區適應與生活功能訓練團體",
+      groupName: normCat === "體適能運動與競技賽事"
+        ? "體適能與動態生活功能團體"
+        : normCat === "創作工藝與美感表達"
+          ? "創作工藝與職能美感團體"
+          : normCat === "節慶同樂與大型團體"
+            ? "節慶同樂與團體社交團體"
+            : isMarket
+              ? "復健市集與工作社交訓練團體"
+              : "社區適應與生活功能訓練團體",
       leaders: input.leader,
-      dateTime: `${input.date}（${wd}）${input.time}`,
+      dateTime: `${formattedDate}（${wd}）${input.time}`,
       location: shortLoc,
       topic: input.title,
       purpose: purposeText,
-      matrix: {
-        主動性: "低-中",
-        體力: isIndoor ? "低-中" : "中",
-        注意力: "中",
-        粗動作: isIndoor ? "低" : "低-中",
-        精細動作: isMarket ? "中" : "低-中",
-        知覺動作: "中",
-        認知: "中-高",
-        人際互動: "中-高"
-      },
+      matrix: presetMatrix,
       method: methodText,
-      timeline: isIndoor
-        ? [
-            { minutes: "15 分", stage: "報到暖身", steps: "確認應到人數、破冰暖身並介紹今日活動主題與規則。" },
-            { minutes: "60 分", stage: "主題實作體驗", steps: `分組進行「${input.title}」核心活動操作，治療師引導${firstGoal}與互助合作。` },
-            { minutes: "25 分", stage: "作品／心得交流", steps: `鼓勵學員向同儕介紹成果或感受，練習表達與正向回饋。` },
-            { minutes: "20 分", stage: "整理賦歸", steps: "共同收拾場地工具、填寫活動滿意度調查表並獎勵回饋。" }
-          ]
-        : [
-            { minutes: "20 分", stage: "報到檢核", steps: "確認應到人數、檢查證件藥物與愛心卡，重申不可擅自離隊。" },
-            { minutes: "40 分", stage: "交通移動", steps: `搭乘「${input.transport}」前往${shortLoc}，練習看站牌與乘車禮儀。` },
-            { minutes: "90 分", stage: "主題實作", steps: `於${shortLoc}分組進行「${firstGoal}」與「${secondGoal}」情境任務（${input.cost}）。` },
-            { minutes: "25 分", stage: "休憩分享", steps: "補充水分、自我覺察體力負荷並與同儕分享心得。" },
-            { minutes: "35 分", stage: "返程賦歸", steps: "清點人數返院，填寫滿意度調查表並向家屬報平安。" }
-          ],
+      timeline: JSON.parse(JSON.stringify(timelinePreset)),
       observation: "活動觀察記錄或特殊表現：\n【出席狀況】應到 ___ 人，實到 ___ 人。\n（此欄位保留供下載 Word 後於院內電腦填寫個案表現，不在公開網頁儲存個資）\n\n",
       reflection: "檢討建議與回饋：\n1. 動線與時間掌控：\n2. 安全與突發狀況處理：\n3. 下次活動調整建議："
     },
@@ -778,7 +965,7 @@ async function generateWithGemini(input) {
   const dateObj = parseActivityDate(input.date);
   const wd = getWeekdayZh(dateObj);
   const goalsListStr = input.goals.length > 0 ? input.goals.join("、") : "人際互動、社區適應、生活技能";
-  const isIndoor = input.category === "院內節慶與公益活動";
+  const isIndoor = isIndoorCategory(input.category);
 
   // 精簡高效的系統提示詞，大幅縮短首字延遲與生成時間
   const prompt = `你是奇美醫院精神部職能治療師，請用繁體中文、去汙名化專業語氣快速輸出「五合一活動 JSON」（無 markdown）：
@@ -946,7 +1133,7 @@ function getNestedValue(obj, path) {
 }
 
 function renderConsentNotices(ai) {
-  const isIndoor = (ai.consent?.category || ai.category) === "院內節慶與公益活動";
+  const isIndoor = isIndoorCategory(ai.consent?.category || ai.category);
   document.getElementById("consent-header-sub").textContent = isIndoor
     ? "奇美醫學中心精神醫學部職能治療活動"
     : "奇美醫學中心精神醫學部職能治療外出活動";
@@ -1374,7 +1561,7 @@ function renderLobbyCards() {
 
   const cards = [];
 
-  // 1) 加入 GAS / 本機已建立的正式活動（隱藏未儲存的空白草稿佔位卡）
+  // 1) 加入 GAS / 本機已建立的正式活動（僅顯示真實雲端資料，隱藏未儲存的空白草稿佔位卡）
   cachedActivities.forEach((act) => {
     const title = String(act.Title || "").trim();
     if (!title || act.Status === "空白草稿" || /新活動企劃草稿|尚未建立/.test(title)) {
@@ -1384,29 +1571,12 @@ function renderLobbyCards() {
       kind: "gas",
       id: act.Activity_ID,
       title,
-      date: act.Date || "-",
-      category: act.AI_JSON?.category || "社區適應外出",
+      date: formatROCDate(act.Date) || "-",
+      category: normalizeClinicalCategory(act.AI_JSON?.category || "社區適應與生活實境"),
       status: act.Status || "籌備中",
       regCount: Number(act.Registration_Count || (act.Registrations ? act.Registrations.length : 0)),
       promoHref: `promo.html?id=${encodeURIComponent(act.Activity_ID)}`,
       actObj: act
-    });
-  });
-
-  // 2) 加入靜態專案如 2026-12-chimei-pharaoh
-  registryEvents.forEach((ev) => {
-    const alreadyExists = cards.some((c) => c.title.includes("埃及之王") && ev.id === "2026-12-chimei-pharaoh");
-    cards.push({
-      kind: "static",
-      id: ev.id,
-      title: ev.title,
-      date: ev.date || "115年12月",
-      category: ev.category || "特展暖身",
-      status: ev.status || "已上線",
-      regCount: null,
-      promoHref: ev.path,
-      evObj: ev,
-      alreadyExists
     });
   });
 
@@ -1469,37 +1639,8 @@ function renderLobbyCards() {
   grid.querySelectorAll("[data-load-card]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const card = filtered[parseInt(btn.getAttribute("data-load-card"), 10)];
-      if (!card) return;
-      if (card.kind === "gas" && card.actObj) {
-        loadActivityIntoEditor(card.actObj);
-      } else if (card.evObj) {
-        const inp = {
-          category: "社區適應外出",
-          title: card.evObj.title.replace(/行前暖身$/, "").trim(),
-          date: "115年12月05日",
-          time: "13:00-16:30",
-          location: "奇美博物館（台南市仁德區文華路二段66號）",
-          cost: "特展門票依館方優待票規定、車資愛心卡",
-          transport: "大台南公車 紅3 / 紅4",
-          leader: "李宜峰職能治療師",
-          notes: "有專業導覽老師帶路講故事、1樓特展廳冷氣涼爽",
-          goals: ["藝術文化", "社區適應", "人際互動"]
-        };
-        const obj = {
-          Activity_ID: card.evObj.id,
-          Created_At: new Date().toISOString(),
-          Date: inp.date,
-          Time: inp.time,
-          Title: inp.title,
-          Location: inp.location,
-          Cost_Info: inp.cost,
-          Transport: inp.transport,
-          AI_JSON: buildSmartTemplate(inp),
-          Status: "已上線"
-        };
-        upsertCache(obj);
-        loadActivityIntoEditor(obj);
-      }
+      if (!card || !card.actObj) return;
+      loadActivityIntoEditor(card.actObj);
       switchTopView("editor");
     });
   });
@@ -1519,7 +1660,7 @@ function buildBlankDraftActivity(freshId) {
     Satisfaction_Avg: "",
     Status: "空白草稿",
     AI_JSON: {
-      category: "社區適應外出",
+      category: "社區適應與生活實境",
       goals: [],
       notes: "",
       autoLocation: "",
@@ -1531,16 +1672,7 @@ function buildBlankDraftActivity(freshId) {
         location: "",
         topic: "",
         purpose: "1. \n2. \n3. ",
-        matrix: {
-          主動性: "低-中",
-          體力: "中",
-          注意力: "中",
-          粗動作: "低-中",
-          精細動作: "低",
-          知覺動作: "中",
-          認知: "中-高",
-          人際互動: "中-高"
-        },
+        matrix: { ...CATEGORY_MATRIX_PRESETS["社區適應與生活實境"].matrix },
         method: "1. \n2. \n3. ",
         timeline: [
           { minutes: "", stage: "報到暖身", steps: "" },
@@ -1560,7 +1692,7 @@ function buildBlankDraftActivity(freshId) {
         precautions: DEFAULT_INTENT_PRECAUTIONS
       },
       consent: {
-        category: "社區適應外出",
+        category: "社區適應與生活實境",
         title: "＿＿＿＿＿＿＿＿",
         purpose: "",
         time: "",
@@ -1612,7 +1744,7 @@ function resetEditorToBlank() {
   const freshId = `act_${Date.now()}`;
 
   const catEl = document.getElementById("inp-category");
-  if (catEl) catEl.value = "社區適應外出";
+  if (catEl) catEl.value = "社區適應與生活實境";
   const tplEl = document.getElementById("inp-promo-template");
   if (tplEl) tplEl.value = "ai_custom";
 
@@ -1622,7 +1754,11 @@ function resetEditorToBlank() {
   });
 
   selectedGoals = new Set();
+  selectedPurposeBlockKeys = [];
+  selectedMethodBlockKeys = [];
+  selectedTimelinePresetId = "";
   renderGoalChips();
+  renderClinicalBuildingBlocks();
 
   const sel = document.getElementById("history-select");
   if (sel) sel.value = "";
@@ -1641,11 +1777,14 @@ function resetEditorToBlank() {
 
 function loadActivityIntoEditor(act) {
   selectedHistoryId = act.Activity_ID || "";
-  document.getElementById("inp-category").value = act.AI_JSON?.category || "社區適應外出";
+  const normalizedCat = normalizeClinicalCategory(act.AI_JSON?.category || "社區適應與生活實境");
+  const formattedDate = formatROCDate(act.Date || "");
+  if (formattedDate) act.Date = formattedDate;
+  document.getElementById("inp-category").value = normalizedCat;
   const tplSel = document.getElementById("inp-promo-template");
   if (tplSel) tplSel.value = act.AI_JSON?.game?.templateType || "ai_custom";
   document.getElementById("inp-title").value = act.Title || "";
-  document.getElementById("inp-date").value = act.Date || "";
+  document.getElementById("inp-date").value = formattedDate;
   document.getElementById("inp-time").value = act.Time || "";
   document.getElementById("inp-location").value = act.Location || "";
   document.getElementById("inp-cost").value = act.Cost_Info || "";
@@ -1658,6 +1797,10 @@ function loadActivityIntoEditor(act) {
     selectedGoals = new Set(act.AI_JSON.goals);
     renderGoalChips();
   }
+  selectedPurposeBlockKeys = [];
+  selectedMethodBlockKeys = [];
+  selectedTimelinePresetId = "";
+  renderClinicalBuildingBlocks();
   renderHistorySelect();
   renderActivityPreview(act);
 }
@@ -1743,7 +1886,7 @@ async function fetchActivityListFromGAS() {
     const cloudList = cloudRaw.map((a) => {
       const aid = String(a.Activity_ID || a.id || "").trim();
       const title = a.Title || a.title || "";
-      const date = a.Date || a.date || "";
+      const date = formatROCDate(a.Date || a.date || "");
       const time = a.Time || a.time || "";
       const location = a.Location || a.location || "";
       const costInfo = a.Cost_Info || a.cost_info || "";
@@ -1752,6 +1895,9 @@ async function fetchActivityListFromGAS() {
       let parsedAi = a.AI_JSON || a.ai_json || a.aiData || null;
       if (typeof parsedAi === "string") {
         try { parsedAi = JSON.parse(parsedAi); } catch (e) { parsedAi = null; }
+      }
+      if (parsedAi) {
+        parsedAi.category = normalizeClinicalCategory(parsedAi.category || "社區適應與生活實境");
       }
 
       return {
@@ -1764,7 +1910,7 @@ async function fetchActivityListFromGAS() {
         Cost_Info: costInfo,
         Transport: transport,
         AI_JSON: parsedAi || buildSmartTemplate({
-          category: "社區適應外出",
+          category: "社區適應與生活實境",
           title,
           date,
           time,
@@ -1810,10 +1956,12 @@ function renderHistorySelect() {
   if (!sel) return;
   sel.innerHTML = `<option value="">＋ 建立全新空白活動（清空欄位）</option>` +
     cachedActivities
-      .map((a) => `<option value="${a.Activity_ID}" ${a.Activity_ID === selectedHistoryId ? "selected" : ""}>${a.Date || ""}｜${a.Title || a.Activity_ID}</option>`)
+      .map((a) => `<option value="${a.Activity_ID}" ${a.Activity_ID === selectedHistoryId ? "selected" : ""}>${formatROCDate(a.Date) || ""}｜${a.Title || a.Activity_ID}</option>`)
       .join("");
   sel.value = selectedHistoryId && cachedActivities.some((a) => a.Activity_ID === selectedHistoryId) ? selectedHistoryId : "";
 }
+
+window.fetchActivitiesFromGAS = fetchActivityListFromGAS;
 
 // ============================================================================
 // 6. Word (.docx) 固定欄寬 DXA 精準匯出引擎（標楷體、14pt、標題 20pt、頂部 1.5cm 安全邊界）
@@ -2218,7 +2366,7 @@ function buildIntentDocx() {
 function buildConsentDocx() {
   const { Document, TableRow, AlignmentType, PageBreak, Paragraph, BorderStyle, HeightRule, VerticalAlign } = window.docx;
   const c = currentActivity.AI_JSON.consent;
-  const isIndoor = (c.category || currentActivity.AI_JSON.category) === "院內節慶與公益活動";
+  const isIndoor = isIndoorCategory(c.category || currentActivity.AI_JSON.category);
   const atLeastRule = getAtLeastLineRule();
 
   // 第 1 頁（正面）：上下對半分配，上方活動資訊表自然佔滿正面上半部約 45%–50% 頁面高度，下半部維持空白
@@ -2842,7 +2990,7 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
 });
 
 document.getElementById("fill-sample-btn").addEventListener("click", () => {
-  document.getElementById("inp-category").value = "社區適應外出";
+  document.getElementById("inp-category").value = "社區適應與生活實境";
   document.getElementById("inp-title").value = "台南三井 Outlet 社區適應外出";
   document.getElementById("inp-date").value = "115年12月20日";
   document.getElementById("inp-time").value = "13:00-16:30";
@@ -2895,7 +3043,7 @@ document.getElementById("save-edits-btn").addEventListener("click", async () => 
       currentActivity.AI_JSON.consent.slipTitle = leftTitle;
     }
   }
-  if (leftDate) currentActivity.Date = leftDate;
+  if (leftDate) currentActivity.Date = formatROCDate(leftDate);
   if (leftTime) currentActivity.Time = leftTime;
   if (leftDate || leftTime) {
     const dt = `${currentActivity.Date || ""} ${currentActivity.Time || ""}`.trim();
@@ -3156,6 +3304,236 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
   }
 });
 
+// ============================================================================
+// 8. 免 AI 臨床標準積木庫（目的、8項參與矩陣、進行方式三階段、6套標準流程）
+// ============================================================================
+function applyLeftHeadersToCurrentPlan() {
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  const p = currentActivity.AI_JSON.plan;
+  const c = currentActivity.AI_JSON.consent || (currentActivity.AI_JSON.consent = {});
+
+  const cat = normalizeClinicalCategory(document.getElementById("inp-category")?.value || currentActivity.AI_JSON.category || "社區適應與生活實境");
+  currentActivity.AI_JSON.category = cat;
+  c.category = cat;
+
+  const title = document.getElementById("inp-title")?.value.trim();
+  if (title) {
+    currentActivity.Title = title;
+    p.groupName = title;
+    p.topic = title;
+    c.title = title;
+    c.slipTitle = title;
+  }
+
+  const rawDate = document.getElementById("inp-date")?.value.trim();
+  const fmtDate = formatROCDate(rawDate);
+  const time = document.getElementById("inp-time")?.value.trim();
+  if (fmtDate) currentActivity.Date = fmtDate;
+  if (time) currentActivity.Time = time;
+  if (fmtDate || time) {
+    p.dateTime = `${fmtDate || currentActivity.Date || ""} ${time || currentActivity.Time || ""}`.trim();
+  }
+
+  const loc = document.getElementById("inp-location")?.value.trim();
+  if (loc) {
+    currentActivity.Location = loc;
+    p.location = loc;
+    c.location = loc;
+  }
+
+  const leader = document.getElementById("inp-leader")?.value.trim();
+  if (leader) {
+    p.leaders = leader;
+  }
+
+  if (currentActivity.Status === "空白草稿") {
+    currentActivity.Status = "籌備中";
+  }
+}
+
+function applyPurposeBlocksToPlan() {
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  const lines = selectedPurposeBlockKeys
+    .map((key, idx) => {
+      const item = PURPOSE_BLOCKS.find((b) => b.key === key);
+      return item ? `${idx + 1}. ${item.text}` : "";
+    })
+    .filter(Boolean);
+  currentActivity.AI_JSON.plan.purpose = lines.length ? lines.join("\n") : "1. \n2. \n3. ";
+  applyLeftHeadersToCurrentPlan();
+  renderActivityPreview(currentActivity);
+  if (activeTab !== "plan") switchTab("plan");
+  renderClinicalBuildingBlocks();
+}
+
+function applyCategoryMatrixToPlan(catKey, shouldSwitchTab = true) {
+  const normalized = normalizeClinicalCategory(catKey);
+  const preset = CATEGORY_MATRIX_PRESETS[normalized];
+  if (!preset) return;
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  currentActivity.AI_JSON.plan.matrix = { ...preset.matrix };
+  currentActivity.AI_JSON.category = normalized;
+  if (!currentActivity.AI_JSON.consent) currentActivity.AI_JSON.consent = {};
+  currentActivity.AI_JSON.consent.category = normalized;
+
+  const catSel = document.getElementById("inp-category");
+  if (catSel && catSel.value !== normalized) {
+    catSel.value = normalized;
+  }
+
+  applyLeftHeadersToCurrentPlan();
+  renderActivityPreview(currentActivity);
+  if (shouldSwitchTab && activeTab !== "plan") switchTab("plan");
+  renderClinicalBuildingBlocks();
+}
+
+function applyMethodBlocksToPlan() {
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  const allMethods = [...METHOD_BLOCKS.prep, ...METHOD_BLOCKS.exec, ...METHOD_BLOCKS.fb];
+  const chosen = allMethods.filter((m) => selectedMethodBlockKeys.includes(m.key));
+  currentActivity.AI_JSON.plan.method = chosen.length
+    ? chosen.map((m, idx) => `${idx + 1}. ${m.text}`).join("\n")
+    : "1. \n2. \n3. ";
+  applyLeftHeadersToCurrentPlan();
+  renderActivityPreview(currentActivity);
+  if (activeTab !== "plan") switchTab("plan");
+  renderClinicalBuildingBlocks();
+}
+
+function applyTimelinePresetToPlan(presetId) {
+  const preset = TIMELINE_PRESETS.find((t) => t.id === presetId);
+  if (!preset) return;
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  selectedTimelinePresetId = preset.id;
+  currentActivity.AI_JSON.plan.timeline = preset.rows.map((r) => ({ ...r }));
+  applyLeftHeadersToCurrentPlan();
+  renderActivityPreview(currentActivity);
+  if (activeTab !== "plan") switchTab("plan");
+  renderClinicalBuildingBlocks();
+}
+
+function renderClinicalBuildingBlocks() {
+  // 1) 活動目的積木
+  const purposeWrap = document.getElementById("block-purpose-pills");
+  if (purposeWrap) {
+    purposeWrap.innerHTML = "";
+    PURPOSE_BLOCKS.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = selectedPurposeBlockKeys.includes(b.key);
+      btn.className = `block-pill ${isSelected ? "selected" : ""}`;
+      const orderNum = isSelected ? `${selectedPurposeBlockKeys.indexOf(b.key) + 1}. ` : "";
+      btn.textContent = `${orderNum}${b.key}`;
+      btn.title = b.text;
+      btn.addEventListener("click", () => {
+        if (selectedPurposeBlockKeys.includes(b.key)) {
+          selectedPurposeBlockKeys = selectedPurposeBlockKeys.filter((k) => k !== b.key);
+        } else {
+          selectedPurposeBlockKeys.push(b.key);
+        }
+        applyPurposeBlocksToPlan();
+      });
+      purposeWrap.appendChild(btn);
+    });
+  }
+
+  // 2) 參與要求矩陣積木
+  const matrixWrap = document.getElementById("block-matrix-pills");
+  if (matrixWrap) {
+    matrixWrap.innerHTML = "";
+    const curMatrix = currentActivity?.AI_JSON?.plan?.matrix || {};
+    Object.keys(CATEGORY_MATRIX_PRESETS).forEach((catKey) => {
+      const preset = CATEGORY_MATRIX_PRESETS[catKey];
+      const isMatch = Object.keys(preset.matrix).every((dim) => curMatrix[dim] === preset.matrix[dim]);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `block-pill ${isMatch ? "sand-selected" : ""}`;
+      btn.textContent = preset.label;
+      btn.addEventListener("click", () => applyCategoryMatrixToPlan(catKey, true));
+      matrixWrap.appendChild(btn);
+    });
+  }
+
+  // 3) 進行方式三階段積木
+  const renderMethodGroup = (containerId, items) => {
+    const wrap = document.getElementById(containerId);
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    items.forEach((m) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = selectedMethodBlockKeys.includes(m.key);
+      btn.className = `block-pill ${isSelected ? "selected" : ""}`;
+      btn.textContent = m.key;
+      btn.title = m.text;
+      btn.addEventListener("click", () => {
+        if (selectedMethodBlockKeys.includes(m.key)) {
+          selectedMethodBlockKeys = selectedMethodBlockKeys.filter((k) => k !== m.key);
+        } else {
+          selectedMethodBlockKeys.push(m.key);
+        }
+        applyMethodBlocksToPlan();
+      });
+      wrap.appendChild(btn);
+    });
+  };
+  renderMethodGroup("block-method-prep-pills", METHOD_BLOCKS.prep);
+  renderMethodGroup("block-method-exec-pills", METHOD_BLOCKS.exec);
+  renderMethodGroup("block-method-fb-pills", METHOD_BLOCKS.fb);
+
+  // 4) 活動流程時間軸積木
+  const timelineSel = document.getElementById("block-timeline-select");
+  if (timelineSel) {
+    if (timelineSel.options.length <= 1) {
+      timelineSel.innerHTML = `<option value="">-- 選擇標準流程套餐 --</option>` +
+        TIMELINE_PRESETS.map((t) => `<option value="${t.id}">${t.label}</option>`).join("");
+    }
+    timelineSel.value = selectedTimelinePresetId || "";
+  }
+  const timelineWrap = document.getElementById("block-timeline-pills");
+  if (timelineWrap) {
+    timelineWrap.innerHTML = "";
+    TIMELINE_PRESETS.forEach((t) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSelected = selectedTimelinePresetId === t.id;
+      btn.className = `block-pill ${isSelected ? "sand-selected" : ""}`;
+      btn.textContent = t.shortLabel;
+      btn.title = t.label;
+      btn.addEventListener("click", () => applyTimelinePresetToPlan(t.id));
+      timelineWrap.appendChild(btn);
+    });
+  }
+}
+
+document.getElementById("clear-purpose-blocks-btn")?.addEventListener("click", () => {
+  selectedPurposeBlockKeys = [];
+  if (currentActivity?.AI_JSON?.plan) {
+    currentActivity.AI_JSON.plan.purpose = "1. \n2. \n3. ";
+    renderActivityPreview(currentActivity);
+  }
+  renderClinicalBuildingBlocks();
+});
+
+document.getElementById("clear-method-blocks-btn")?.addEventListener("click", () => {
+  selectedMethodBlockKeys = [];
+  if (currentActivity?.AI_JSON?.plan) {
+    currentActivity.AI_JSON.plan.method = "1. \n2. \n3. ";
+    renderActivityPreview(currentActivity);
+  }
+  renderClinicalBuildingBlocks();
+});
+
+document.getElementById("block-timeline-select")?.addEventListener("change", function () {
+  if (this.value) {
+    applyTimelinePresetToPlan(this.value);
+  }
+});
+
+document.getElementById("inp-category")?.addEventListener("change", function () {
+  applyCategoryMatrixToPlan(this.value, false);
+});
+
 // 初始化首次畫面：預設進入「＋ 建立全新空白活動（清空欄位）」狀態並顯示反白範例提示
 (function init() {
   renderGoalChips();
@@ -3164,10 +3542,10 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
   renderHistorySelect();
   renderLobbyCards();
   resetEditorToBlank();
+  renderClinicalBuildingBlocks();
 
   const params = new URLSearchParams(window.location.search);
   switchTopView(params.get("view") === "editor" ? "editor" : "lobby");
 
-  loadRegistry();
   fetchActivityListFromGAS();
 })();
