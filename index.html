@@ -163,12 +163,13 @@
       background: rgba(255, 255, 255, 0.28);
     }
 
-    /* 活動總覽大廳卡片（含頂部視覺橫幅與固定比例） */
+    /* 活動總覽大廳卡片（含頂部 88px 漸層視覺橫幅，無多餘外層留白） */
     .lobby-square-card {
       min-height: 360px;
+      padding: 0 !important;
+      overflow: hidden !important;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
     }
 
     /* 列印設定：嚴格只列印當前顯示頁籤 */

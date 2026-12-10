@@ -1324,46 +1324,46 @@ function getCardThemeBanner(title, category) {
   const txt = `${title || ""} ${category || ""}`;
   if (/博物館|展|法老|藝術/.test(txt)) {
     return {
-      bg: "linear-gradient(135deg, #F5EFE6 0%, #E8DFCA 100%)",
+      c1: "#F5EFE6",
+      c2: "#E6D7B9",
       icon: "🏛️",
-      sublabel: "藝文展覽導覽",
-      textColor: "#6B532B",
-      borderColor: "#DFD3B8"
+      sublabel: "藝文特展導覽",
+      textColor: "#6B532B"
     };
   }
   if (/Outlet|購物|餐|吃|市集/i.test(txt)) {
     return {
-      bg: "linear-gradient(135deg, #F9ECEC 0%, #F2D7D5 100%)",
+      c1: "#F9EBEA",
+      c2: "#F2D7D5",
       icon: "🛍️",
-      sublabel: "商場消費與社區體驗",
-      textColor: "#7A3E3B",
-      borderColor: "#E8C5C2"
+      sublabel: "社區消費實戰",
+      textColor: "#7A3E3B"
     };
   }
   if (/公車|火車|公園|踏青|健行/.test(txt)) {
     return {
-      bg: "linear-gradient(135deg, #EAF4F0 0%, #D4E8DF 100%)",
+      c1: "#E8F3EE",
+      c2: "#CFE5DC",
       icon: "🚌",
-      sublabel: "大眾運輸與戶外適應",
-      textColor: "#245744",
-      borderColor: "#BDD8CB"
+      sublabel: "大眾運輸探索",
+      textColor: "#245744"
     };
   }
   if (/柚子|中秋|節|手作|義賣|燈籠/.test(txt)) {
     return {
-      bg: "linear-gradient(135deg, #FDF2E9 0%, #FAE5D3 100%)",
+      c1: "#FDF2E9",
+      c2: "#F8DFC8",
       icon: "🏮",
-      sublabel: "節慶手作與公益參與",
-      textColor: "#844D1B",
-      borderColor: "#F0D3B8"
+      sublabel: "節慶復健手作",
+      textColor: "#844D1B"
     };
   }
   return {
-    bg: "linear-gradient(135deg, #E6F4F1 0%, #CCE8E2 100%)",
+    c1: "#E6F4F1",
+    c2: "#BCE3DA",
     icon: "📋",
-    sublabel: "職能治療團體活動",
-    textColor: "#14535B",
-    borderColor: "#B3DBD3"
+    sublabel: "職能治療團體",
+    textColor: "#14535B"
   };
 }
 
@@ -1424,17 +1424,17 @@ function renderLobbyCards() {
     .map((c, idx) => {
       const banner = getCardThemeBanner(c.title, c.category);
       return `
-      <article class="glass-card rounded-3xl lobby-square-card border-2 border-white/95 hover:border-[#0D9488] transition shadow-md">
-        <!-- 智慧主題視覺橫幅（88px 高，低飽和莫蘭迪漸層＋大圖示，免外部圖片防破圖） -->
-        <div class="h-[88px] px-5 flex items-center justify-between gap-3 shrink-0" style="background: ${banner.bg}; border-bottom: 1.5px solid ${banner.borderColor};">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-12 h-12 rounded-2xl bg-white/80 shadow-sm flex items-center justify-center text-3xl shrink-0" aria-hidden="true">${banner.icon}</span>
-            <div class="min-w-0">
-              <p class="text-xs font-black tracking-wide truncate" style="color: ${banner.textColor};">${banner.sublabel}</p>
-              <p class="text-xs font-bold opacity-85 truncate" style="color: ${banner.textColor};">${c.category}</p>
+      <article class="glass-card rounded-3xl lobby-square-card border-2 border-white/95 hover:border-[#0D9488] transition shadow-md" style="padding: 0; overflow: hidden;">
+        <!-- 智慧主題視覺橫幅（純行內樣式確保 100% 呈現漸層且緊貼頂部左右圓角） -->
+        <div style="height: 88px; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid rgba(0,0,0,0.06); background: linear-gradient(135deg, ${banner.c1} 0%, ${banner.c2} 100%); box-sizing: border-box; flex-shrink: 0;">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+            <span style="width: 48px; height: 48px; border-radius: 14px; background: rgba(255,255,255,0.85); box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0;" aria-hidden="true">${banner.icon}</span>
+            <div style="min-width: 0;">
+              <p style="margin: 0; font-size: 13px; font-weight: 900; color: ${banner.textColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${banner.sublabel}</p>
+              <p style="margin: 2px 0 0 0; font-size: 12px; font-weight: 700; opacity: 0.85; color: ${banner.textColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${c.category}</p>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full shrink-0 ${c.status === "已結案" ? "bg-emerald-100 text-emerald-800" : "bg-white/85 text-[#92400E]"} font-black text-xs shadow-sm">${c.status}</span>
+          <span class="px-2.5 py-1 rounded-full shrink-0 ${c.status === "已結案" ? "bg-emerald-100 text-emerald-800" : "bg-white/90 text-[#92400E]"} font-black text-xs shadow-sm">${c.status}</span>
         </div>
 
         <div class="p-5 flex-1 flex flex-col justify-between gap-3">
