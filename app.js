@@ -105,18 +105,68 @@ function saveSettings(newSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+function blockTypeToSectionSub(blockType) {
+  switch (blockType) {
+    case "purpose":
+      return { section: "purpose", subSection: "" };
+    case "method_prep":
+      return { section: "method", subSection: "prep" };
+    case "method_exec":
+      return { section: "method", subSection: "exec" };
+    case "method_fb":
+      return { section: "method", subSection: "feedback" };
+    case "timeline":
+    case "flow":
+      return { section: "flow", subSection: "" };
+    default:
+      return { section: String(blockType || "purpose"), subSection: "" };
+  }
+}
+
+function sectionSubToBlockType(section, subSection, rawBlockType) {
+  const bt = String(rawBlockType || "").trim();
+  if (["purpose", "method_prep", "method_exec", "method_fb", "timeline"].includes(bt)) {
+    return bt;
+  }
+  const sec = String(section || "").trim().toLowerCase();
+  const sub = String(subSection || "").trim().toLowerCase();
+  if (sec === "purpose" || sec === "活動目的") return "purpose";
+  if (sec === "flow" || sec === "timeline" || sec === "活動流程") return "timeline";
+  if (sec === "method" || sec === "進行方式") {
+    if (sub === "prep" || sub === "事前準備") return "method_prep";
+    if (sub === "exec" || sub === "過程執行") return "method_exec";
+    if (sub === "feedback" || sub === "fb" || sub === "事後回饋") return "method_fb";
+    return "method_prep";
+  }
+  return bt || sec;
+}
+
 function normalizeTemplateRecord(t) {
   if (!t || typeof t !== "object") return null;
-  const id = String(t.Template_ID || t.templateId || t.id || "").trim();
-  const blockType = String(t.Block_Type || t.blockType || t.type || "").trim();
-  const shortName = String(t.Short_Name || t.shortName || t.name || t.key || "").trim();
+  const id = String(t.Block_ID || t.blockId || t.Template_ID || t.templateId || t.id || "").trim();
+  const rawSection = String(t.Section ?? t.section ?? "").trim();
+  const rawSubSection = String(t.SubSection ?? t.subSection ?? "").trim();
+  const blockType = sectionSubToBlockType(rawSection, rawSubSection, t.Block_Type || t.blockType || t.type);
+  const mapped = blockTypeToSectionSub(blockType);
+  const section = rawSection || mapped.section;
+  const subSection = rawSubSection || mapped.subSection;
+  const label = String(t.Label ?? t.label ?? t.Short_Name ?? t.shortName ?? t.name ?? t.key ?? "").trim();
   const content = String(t.Content ?? t.content ?? t.text ?? "");
   if (!id || !blockType) return null;
   return {
+    Block_ID: id,
+    id,
     Template_ID: id,
+    Section: section,
+    section,
+    SubSection: subSection,
+    subSection,
     Block_Type: blockType,
-    Short_Name: shortName,
+    Label: label,
+    label,
+    Short_Name: label,
     Content: content,
+    content,
     Updated_At: t.Updated_At || t.updatedAt || ""
   };
 }
@@ -3999,10 +4049,31 @@ async function saveTemplateToGASAndLocal(record) {
 
   setTemplateSyncStatus("⏳ 正在同步自訂積木至 Google 試算表 (OT_Templates)…");
   try {
+    const payloadRow = {
+      Block_ID: normalizedRec.Block_ID,
+      id: normalizedRec.Block_ID,
+      Section: normalizedRec.Section,
+      section: normalizedRec.Section,
+      SubSection: normalizedRec.SubSection,
+      subSection: normalizedRec.SubSection,
+      Label: normalizedRec.Label,
+      label: normalizedRec.Label,
+      Content: normalizedRec.Content,
+      content: normalizedRec.Content,
+      Template_ID: normalizedRec.Block_ID,
+      Block_Type: normalizedRec.Block_Type,
+      Short_Name: normalizedRec.Label,
+      Updated_At: normalizedRec.Updated_At || new Date().toISOString()
+    };
     const res = await fetch(settings.gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "saveTemplate", template: normalizedRec })
+      body: JSON.stringify({
+        action: "saveTemplate",
+        ...payloadRow,
+        template: { ...payloadRow },
+        row: { ...payloadRow }
+      })
     });
     const data = await res.json();
     if (!(data.ok === true || data.status === "ok")) {
@@ -4011,9 +4082,17 @@ async function saveTemplateToGASAndLocal(record) {
 
     // 取得 GAS 回傳的 id 並立即將新積木寫入 customTemplates、localStorage 與畫面按鈕列
     const returnedId = String(
-      data.id || data.Template_ID || data.template?.Template_ID || data.template?.id || tempId
+      data.Block_ID ||
+      data.id ||
+      data.Template_ID ||
+      data.template?.Block_ID ||
+      data.template?.id ||
+      data.template?.Template_ID ||
+      data.row?.Block_ID ||
+      data.row?.id ||
+      tempId
     ).trim();
-    const finalRecord = { ...normalizedRec, Template_ID: returnedId };
+    const finalRecord = normalizeTemplateRecord({ ...payloadRow, Block_ID: returnedId, id: returnedId, Template_ID: returnedId });
 
     let syncedList = Array.isArray(data.templates)
       ? data.templates.map(normalizeTemplateRecord).filter(Boolean)
@@ -4031,7 +4110,7 @@ async function saveTemplateToGASAndLocal(record) {
 
     saveCustomTemplates(syncedList);
     renderClinicalBuildingBlocks();
-    setTemplateSyncStatus(`✅ 已儲存「${finalRecord.Short_Name}」並同步至雲端 OT_Templates（免重整已顯示於抽屜）`);
+    setTemplateSyncStatus(`✅ 已儲存「${finalRecord.Label}」並同步至雲端 OT_Templates（免重整已顯示於抽屜）`);
   } catch (err) {
     setTemplateSyncStatus(`⚠️ 已儲存於本機，雲端同步失敗（請確認 GAS 已更新部署）：${err.message}`, "warn");
   }
@@ -4071,12 +4150,19 @@ async function deleteTemplateFromGASAndLocal(blockMeta) {
 
   setTemplateSyncStatus("⏳ 正在從雲端 OT_Templates 移除積木…");
   try {
+    const { section, subSection } = blockTypeToSectionSub(blockMeta.blockType);
     const res = await fetch(settings.gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
         action: "deleteTemplate",
+        Block_ID: blockMeta.id,
+        id: blockMeta.id,
         Template_ID: blockMeta.id,
+        Section: section,
+        section,
+        SubSection: subSection,
+        subSection,
         Block_Type: blockMeta.blockType,
         isBuiltin: Boolean(blockMeta.isBuiltin)
       })
@@ -4344,11 +4430,23 @@ document.getElementById("confirm-tb-btn")?.addEventListener("click", async () =>
     alert("請輸入「完整敘述內容」");
     return;
   }
+  const targetBlockType = editingTemplateRecord ? editingTemplateRecord.blockType : blockType;
+  const targetId = editingTemplateRecord ? editingTemplateRecord.id : `tpl_${Date.now()}`;
+  const { section, subSection } = blockTypeToSectionSub(targetBlockType);
   const record = {
-    Template_ID: editingTemplateRecord ? editingTemplateRecord.id : `tpl_${Date.now()}`,
-    Block_Type: editingTemplateRecord ? editingTemplateRecord.blockType : blockType,
+    Block_ID: targetId,
+    id: targetId,
+    Template_ID: targetId,
+    Section: section,
+    section,
+    SubSection: subSection,
+    subSection,
+    Block_Type: targetBlockType,
+    Label: shortName,
+    label: shortName,
     Short_Name: shortName,
     Content: content,
+    content,
     Updated_At: new Date().toISOString()
   };
   closeTemplateModal();
