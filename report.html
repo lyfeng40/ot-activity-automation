@@ -38,6 +38,29 @@
       cursor: crosshair;
       touch-action: none;
     }
+
+    .dim-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1.5px solid #9CCED3;
+      background: #FFFFFF;
+      color: #1E3A34;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .dim-chip.selected {
+      background: #0F766E;
+      border-color: #0F766E;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
+    }
   </style>
 </head>
 <body>
@@ -159,16 +182,19 @@
             </div>
           </div>
 
-          <!-- participants description / dimension -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="sp-participants" class="block text-xs font-black text-[#14535B] mb-1">參與對象描述（<code>participants</code>）</label>
-              <input id="sp-participants" type="text" value="評估志願報名參加之日間留院病友" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-sm font-bold" />
+          <!-- participants description -->
+          <div>
+            <label for="sp-participants" class="block text-xs font-black text-[#14535B] mb-1">參與對象描述（<code>participants</code>）</label>
+            <input id="sp-participants" type="text" value="評估志願報名參加之日間留院病友" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-sm font-bold" />
+          </div>
+
+          <!-- dimension 獨立多選藥丸標籤 -->
+          <div class="rounded-xl bg-[#F4FAFB] border border-[#B5DDE1] p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-[#14535B]">🎯 治療向度（<code>dimension</code> / <code>dimensions_array</code>，多選獨立點亮）</span>
+              <span id="sp-dimension-count" class="text-xs font-black text-[#0F766E]">已選 0 項</span>
             </div>
-            <div>
-              <label for="sp-dimension" class="block text-xs font-black text-[#14535B] mb-1">治療向度（<code>dimension</code>，頓號分隔）</label>
-              <input id="sp-dimension" type="text" placeholder="人際互動、社區適應、生活技能" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3 py-2 text-sm font-bold" />
-            </div>
+            <div id="sp-dimension-pills" class="flex flex-wrap gap-1.5"></div>
           </div>
 
           <!-- satisfaction / cognitive_rate -->
@@ -399,6 +425,22 @@
     let faceDetector = null;
     let detectorReady = false;
 
+    const DEFAULT_REPORT_DIMENSIONS = [
+      "休閒娛樂",
+      "人際互動",
+      "社區適應",
+      "藝術文化",
+      "大眾運輸",
+      "生活技能",
+      "社交禮儀",
+      "壓力因應",
+      "情緒釋放",
+      "認知強化",
+      "體能訓練"
+    ];
+    let extraDimensions = [];
+    let selectedDimensions = new Set();
+
     const PREFERRED_GEMINI_MODELS = [
       "gemini-3.8-flash",
       "gemini-3.6-flash",
@@ -421,6 +463,10 @@
         participants: { type: "string" },
         participant_count: { type: "integer" },
         dimension: { type: "string" },
+        dimensions_array: {
+          type: "array",
+          items: { type: "string" }
+        },
         method: { type: "string" },
         evaluation: { type: "string" },
         satisfaction: { type: "number" },
@@ -923,11 +969,35 @@
       return parts.join("\n\n") || `帶領日間留院病友參與「${act?.Title || ""}」，透過行前說明、分組實作與同儕分享，促進社區生活適應與自主功能復元。`;
     }
 
+    function renderDimensionPills() {
+      const container = document.getElementById("sp-dimension-pills");
+      if (!container) return;
+      const allDims = Array.from(new Set([...DEFAULT_REPORT_DIMENSIONS, ...extraDimensions]));
+      container.innerHTML = allDims
+        .map((dim) => {
+          const active = selectedDimensions.has(dim);
+          return `<span class="dim-chip ${active ? "selected" : ""}" data-dim-pill="${dim}">${active ? "✓ " : ""}${dim}</span>`;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-dim-pill]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const dim = el.getAttribute("data-dim-pill");
+          if (selectedDimensions.has(dim)) selectedDimensions.delete(dim);
+          else selectedDimensions.add(dim);
+          renderDimensionPills();
+        });
+      });
+
+      const countEl = document.getElementById("sp-dimension-count");
+      if (countEl) countEl.textContent = `已選 ${selectedDimensions.size} 項`;
+    }
+
     function buildDefaultEvaluationText(act, roster) {
       const notes = stripSensitiveNames(document.getElementById("rep-notes").value.trim(), roster);
       const count = document.getElementById("sp-participant-count").value || "12";
       const sat = document.getElementById("sp-satisfaction").value || "90";
-      const dim = document.getElementById("sp-dimension").value || "社區適應、人際互動";
+      const dim = Array.from(selectedDimensions).join("、") || "社區適應、人際互動";
       const pObs = stripSensitiveNames(
         (act?.AI_JSON?.plan?.observation || "").replace(/（此欄位保留供下載 Word.*?\）\s*/g, "").trim(),
         roster
@@ -939,6 +1009,7 @@
     }
 
     function collectSharePointFields() {
+      const dimArr = Array.from(selectedDimensions);
       return {
         year: document.getElementById("sp-year").value.trim(),
         theme: document.getElementById("sp-theme").value,
@@ -950,7 +1021,8 @@
         location: document.getElementById("sp-location").value.trim(),
         participants: document.getElementById("sp-participants").value.trim(),
         participant_count: parseInt(document.getElementById("sp-participant-count").value || "0", 10),
-        dimension: document.getElementById("sp-dimension").value.trim(),
+        dimension: dimArr.join(", "),
+        dimensions_array: dimArr,
         method: document.getElementById("sp-method").value.trim(),
         evaluation: document.getElementById("sp-evaluation").value.trim(),
         satisfaction: Number(document.getElementById("sp-satisfaction").value || 0),
@@ -1026,10 +1098,17 @@
         : (roster.length > 0 ? roster.length : 12);
       document.getElementById("sp-participant-count").value = pCount;
 
-      const goals = selectedActivity.AI_JSON?.goals;
-      document.getElementById("sp-dimension").value = Array.isArray(goals) && goals.length > 0
-        ? goals.join("、")
-        : "人際互動、社區適應、生活技能";
+      const rawGoals = selectedActivity.AI_JSON?.goals;
+      let goalList = [];
+      if (Array.isArray(rawGoals)) {
+        goalList = rawGoals.flatMap((g) => String(g || "").split(/[、,，]/)).map((s) => s.trim()).filter(Boolean);
+      } else if (typeof rawGoals === "string") {
+        goalList = rawGoals.split(/[、,，]/).map((s) => s.trim()).filter(Boolean);
+      }
+      if (goalList.length === 0) goalList = ["人際互動", "社區適應", "生活技能"];
+      extraDimensions = goalList.filter((g) => !DEFAULT_REPORT_DIMENSIONS.includes(g));
+      selectedDimensions = new Set(goalList);
+      renderDimensionPills();
 
       let satScore = 90;
       if (selectedActivity.Satisfaction_Avg) {

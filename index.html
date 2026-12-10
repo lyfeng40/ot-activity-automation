@@ -309,10 +309,10 @@
           </span>
         </div>
         <div class="flex gap-2">
-          <select id="history-select" class="flex-1 rounded-xl border border-[#88C2C8] bg-white px-3 py-2.5 text-base font-bold text-[#132529]">
-            <option value="">-- 選擇歷史活動或建立新活動 --</option>
+          <select id="history-select" class="flex-1 rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
+            <option value="">＋ 建立全新空白活動（清空欄位）</option>
           </select>
-          <button id="refresh-list-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#88C2C8] text-[#14535B] font-bold cursor-pointer" title="重新從 GAS 讀取清單">
+          <button id="refresh-list-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#88C2C8] text-[#14535B] font-bold cursor-pointer whitespace-nowrap" title="重新從 GAS 讀取清單">
             <i data-lucide="refresh-cw" class="w-5 h-5"></i>
           </button>
         </div>
@@ -321,19 +321,19 @@
       <!-- 極簡輸入表單 -->
       <section class="glass-card rounded-2xl p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xl font-black text-[#132529] flex items-center gap-2">
+          <h2 class="text-xl font-black text-[#1E3A34] flex items-center gap-2">
             <i data-lucide="sparkles" class="w-5 h-5 text-[#0F766E]"></i>
             <span>極簡活動輸入</span>
           </h2>
-          <button id="fill-sample-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#E4F2F3] hover:bg-[#CFE9EC] text-[#14535B] font-bold text-sm cursor-pointer">
+          <button id="fill-sample-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#E4F2F3] hover:bg-[#CFE9EC] text-[#14535B] font-bold text-sm cursor-pointer whitespace-nowrap">
             填入示範資料
           </button>
         </div>
 
         <form id="activity-form" class="space-y-3.5">
           <div>
-            <label for="inp-category" class="block text-base font-bold text-[#132529] mb-1">活動類型 *</label>
-            <select id="inp-category" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none">
+            <label for="inp-category" class="block text-base font-bold text-[#1E3A34] mb-1">活動類型 *</label>
+            <select id="inp-category" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
               <option value="社區適應外出">社區適應外出（含公車/大眾運輸與外出同意條款）</option>
               <option value="院內節慶與公益活動">院內節慶與公益活動（自動移除外出交通與原地解散條款）</option>
               <option value="義賣與復健市集">義賣與復健市集（含攤位互動與金錢/服務訓練）</option>
@@ -341,8 +341,8 @@
           </div>
 
           <div>
-            <label for="inp-promo-template" class="block text-base font-bold text-[#132529] mb-1">15 分鐘互動網頁模板（6 選 1）*</label>
-            <select id="inp-promo-template" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none">
+            <label for="inp-promo-template" class="block text-base font-bold text-[#1E3A34] mb-1">15 分鐘互動網頁模板（6 選 1）*</label>
+            <select id="inp-promo-template" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
               <option value="ai_custom">【AI 智慧客製模式】依主題自動生成專屬翻牌與闖關題（需 API Key）</option>
               <option value="museum">模板 1：博物館／藝文特展導覽版（展品線索翻牌＋禮儀賓果）</option>
               <option value="shopping">模板 2：購物中心／餐廳消費實戰版（模擬點餐預算計算＋突發狀況）</option>
@@ -353,46 +353,46 @@
           </div>
 
           <div>
-            <label for="inp-title" class="block text-base font-bold text-[#132529] mb-1">活動主題 *</label>
-            <input id="inp-title" type="text" required value="台南三井 Outlet 社區適應外出" placeholder="例如：奇美博物館埃及展（地點交通可留白由 AI 補全）" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            <label for="inp-title" class="block text-base font-bold text-[#1E3A34] mb-1">活動主題 *</label>
+            <input id="inp-title" type="text" required value="" placeholder="例如：奇美博物館《埃及之王：法老》特展" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="inp-date" class="block text-base font-bold text-[#132529] mb-1">活動日期（民國年）*</label>
-              <input id="inp-date" type="text" required value="115年12月20日" placeholder="例如：115年12月20日" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-date" class="block text-base font-bold text-[#1E3A34] mb-1">活動日期（民國年）*</label>
+              <input id="inp-date" type="text" required value="" placeholder="例如：115年12月20日" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
             </div>
             <div>
-              <label for="inp-time" class="block text-base font-bold text-[#132529] mb-1">活動時間 *</label>
-              <input id="inp-time" type="text" required value="13:00-16:30" placeholder="例如：13:00-16:30" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-time" class="block text-base font-bold text-[#1E3A34] mb-1">活動時間 *</label>
+              <input id="inp-time" type="text" required value="" placeholder="例如：13:00-16:30" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
             </div>
           </div>
 
           <div>
-            <label for="inp-location" class="block text-base font-bold text-[#132529] mb-1">活動地點與地址（選填，留白將由 AI 自動補全）</label>
-            <input id="inp-location" type="text" value="MITSUI OUTLET PARK 台南（台南市歸仁區歸仁大道101號）" placeholder="留白可由 AI 依活動主題自動帶出精準地址" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            <label for="inp-location" class="block text-base font-bold text-[#1E3A34] mb-1">活動地點與地址</label>
+            <input id="inp-location" type="text" value="" placeholder="例如：奇美博物館（台南市仁德區文華路二段66號）" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="inp-cost" class="block text-base font-bold text-[#132529] mb-1">費用明細</label>
-              <input id="inp-cost" type="text" value="午餐自理、車資使用愛心卡（建議帶 300-500 元零用金）" placeholder="例如：午餐自理、車資愛心卡" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-cost" class="block text-base font-bold text-[#1E3A34] mb-1">費用明細</label>
+              <input id="inp-cost" type="text" value="" placeholder="例如：特展門票依館方優待票規定" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
             </div>
             <div>
-              <label for="inp-transport" class="block text-base font-bold text-[#132529] mb-1">交通方式（選填，留白由 AI 補全）</label>
-              <input id="inp-transport" type="text" value="大台南公車 / 臺鐵沙崙線" placeholder="留白可由 AI 自動建議公車路線" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+              <label for="inp-transport" class="block text-base font-bold text-[#1E3A34] mb-1">交通方式</label>
+              <input id="inp-transport" type="text" value="" placeholder="例如：大台南公車 紅3 / 紅4" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
             </div>
           </div>
 
           <!-- 核心治療目標多選 Chips ＋ 自訂新增 -->
           <div class="rounded-xl bg-[#F4FAFB] border border-[#B5DDE1] p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-black text-[#132529]">🎯 治療目標標籤（可複選，AI 生成將精準扣合）</span>
+              <span class="text-sm font-bold text-[#1E3A34]">🎯 治療目標標籤（可複選，AI 生成將精準扣合）</span>
               <span id="selected-goals-count" class="text-xs font-bold text-[#0F766E]">已選 0 項</span>
             </div>
             <div id="goal-chips-container" class="flex flex-wrap gap-1.5"></div>
             <div class="flex items-center gap-2 pt-1">
-              <input id="custom-goal-input" type="text" maxlength="20" placeholder="輸入自訂治療目標..." class="flex-1 rounded-lg border border-[#88C2C8] bg-white px-2.5 py-1.5 text-sm font-bold outline-none focus:border-[#0D9488]" />
+              <input id="custom-goal-input" type="text" maxlength="20" placeholder="輸入自訂治療目標..." class="flex-1 rounded-lg border-2 border-[#CBD5E1] bg-[#FCFDFC] px-2.5 py-1.5 text-sm font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal outline-none focus:border-[#0D9488]" />
               <button id="add-custom-goal-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-sm cursor-pointer whitespace-nowrap">
                 ＋ 新增目標
               </button>
@@ -400,13 +400,13 @@
           </div>
 
           <div>
-            <label for="inp-leader" class="block text-base font-bold text-[#132529] mb-1">帶領者 / 協同者</label>
-            <input id="inp-leader" type="text" value="李宜峰職能治療師" placeholder="例如：李宜峰職能治療師" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2.5 text-base font-bold focus:border-[#0D9488] outline-none" />
+            <label for="inp-leader" class="block text-base font-bold text-[#1E3A34] mb-1">帶領者 / 協同者</label>
+            <input id="inp-leader" type="text" value="" placeholder="例如：李宜峰職能治療師" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2.5 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none" />
           </div>
 
           <div>
-            <label for="inp-notes" class="block text-base font-bold text-[#132529] mb-1">補充備註 / 特殊提醒（選填）</label>
-            <textarea id="inp-notes" rows="2" placeholder="例如：請穿著醫院藍色團體服、自備環保水壺與愛心卡" class="w-full rounded-xl border-2 border-[#9CCED3] bg-white px-3.5 py-2 text-base font-medium focus:border-[#0D9488] outline-none">請穿著統一藍色團體服、自備環保水壺與愛心卡，中午 12:45 於本院門診大廳集合出發。</textarea>
+            <label for="inp-notes" class="block text-base font-bold text-[#1E3A34] mb-1">補充備註 / 特殊提醒</label>
+            <textarea id="inp-notes" rows="2" placeholder="例如：請穿著統一藍色團體服、自備環保水壺與愛心卡" class="w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3.5 py-2 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal focus:border-[#0D9488] outline-none"></textarea>
           </div>
 
           <button id="generate-btn" type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] hover:brightness-105 text-white font-black text-lg shadow-lg flex items-center justify-center gap-2 cursor-pointer transition">
@@ -424,13 +424,13 @@
           <p id="generate-status" class="text-sm font-bold text-[#0F766E] text-center min-h-[20px]"></p>
         </form>
 
-        <!-- 專屬活動 ID 與互動頁網址 -->
-        <div class="rounded-xl bg-[#F0F9FA] border border-[#96CDD3] p-3.5 space-y-2">
-          <div class="flex items-center justify-between text-sm font-bold text-[#14535B]">
-            <span>活動編號：<code id="display-activity-id" class="px-2 py-0.5 rounded bg-white border border-[#B8DDE1]">ACT-PREVIEW</code></span>
-            <button id="copy-promo-url-btn" type="button" class="text-[#0F766E] underline cursor-pointer font-bold">複製報名連結</button>
+        <!-- 精簡專屬活動 ID 與複製報名連結 -->
+        <div class="rounded-xl bg-[#F0F9FA] border border-[#96CDD3] p-3.5">
+          <div class="flex items-center justify-between gap-2 text-sm font-bold text-[#1E3A34]">
+            <span class="truncate">活動編號：<code id="display-activity-id" class="px-2 py-0.5 rounded bg-white border border-[#B8DDE1] text-[#111827]">尚未建立</code></span>
+            <button id="copy-promo-url-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#E4F2F3] border border-[#68B0B8] text-[#0F766E] font-bold text-xs cursor-pointer whitespace-nowrap transition">複製報名連結</button>
           </div>
-          <p id="display-promo-url" class="text-xs font-mono text-[#335156] break-all"></p>
+          <span id="display-promo-url" class="hidden"></span>
         </div>
       </section>
 
@@ -469,28 +469,28 @@
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#D3E7E9]">
           <p class="text-sm font-bold text-[#2A6F77] flex items-center gap-1.5">
             <i data-lucide="pencil" class="w-4 h-4"></i>
-            <span>提示：右側文件文字皆可直接點擊修改；匯出 Word 已修復固定欄寬比例</span>
+            <span>右側文件文字皆可直接點擊修改</span>
           </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="clear-pii-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-sm flex items-center gap-1.5 cursor-pointer" title="清空第2頁課後觀察紀錄與檢討欄位，避免個資殘留">
-              <i data-lucide="eraser" class="w-4 h-4"></i>
+          <div class="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1">
+            <button id="clear-pii-btn" type="button" class="whitespace-nowrap px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-sm flex items-center gap-1.5 cursor-pointer" title="清空第2頁課後觀察紀錄與檢討欄位，避免個資殘留">
+              <i data-lucide="eraser" class="w-4 h-4 shrink-0"></i>
               <span>一鍵清空個資欄位</span>
             </button>
-            <button id="save-edits-btn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#59A5AE] text-[#14535B] font-bold text-sm flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="save" class="w-4 h-4"></i>
-              <span>儲存微調</span>
+            <button id="save-edits-btn" type="button" class="whitespace-nowrap px-3 py-2 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#59A5AE] text-[#14535B] font-bold text-sm flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4 shrink-0"></i>
+              <span>儲存</span>
             </button>
-            <button id="download-current-docx-btn" type="button" class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i data-lucide="file-text" class="w-4 h-4"></i>
-              <span>下載此份 Word 檔 (.docx)</span>
+            <button id="download-current-docx-btn" type="button" class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+              <span>下載.docx檔案</span>
             </button>
-            <button id="print-current-btn" type="button" class="px-4 py-2 rounded-xl bg-[#1E4E68] hover:bg-[#15384B] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i data-lucide="printer" class="w-4 h-4"></i>
-              <span>直接列印 / 另存 PDF</span>
+            <button id="print-current-btn" type="button" class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-[#1E4E68] hover:bg-[#15384B] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
+              <span>直接列印/另存PDF</span>
             </button>
-            <button id="download-all-docx-btn" type="button" class="px-4 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
-              <i data-lucide="archive" class="w-4 h-4"></i>
-              <span>一鍵打包下載全部 4 份 Word 檔</span>
+            <button id="download-all-docx-btn" type="button" class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-sm flex items-center gap-1.5 cursor-pointer shadow-sm">
+              <i data-lucide="archive" class="w-4 h-4 shrink-0"></i>
+              <span>一鍵打包所有檔案</span>
             </button>
           </div>
         </div>

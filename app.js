@@ -74,6 +74,7 @@ let registryEvents = [
   }
 ];
 let activeTab = "plan";
+let selectedHistoryId = "";
 let selectedGoals = new Set(["人際互動", "社區適應", "購票與金錢訓練"]);
 let customGoalChips = loadCustomGoals();
 
@@ -1443,7 +1444,54 @@ function renderLobbyCards() {
   });
 }
 
+function resetEditorToBlank() {
+  selectedHistoryId = "";
+  const catEl = document.getElementById("inp-category");
+  if (catEl) catEl.value = "社區適應外出";
+  const tplEl = document.getElementById("inp-promo-template");
+  if (tplEl) tplEl.value = "ai_custom";
+  ["inp-title", "inp-date", "inp-time", "inp-location", "inp-cost", "inp-transport", "inp-leader", "inp-notes"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+
+  const sel = document.getElementById("history-select");
+  if (sel) sel.value = "";
+
+  const previewInput = {
+    category: "社區適應外出",
+    promoTemplate: "ai_custom",
+    title: "（新活動企劃草稿）",
+    date: "115年12月20日",
+    time: "13:00-16:30",
+    location: "奇美博物館（台南市仁德區文華路二段66號）",
+    cost: "依實際活動公告",
+    transport: "大台南公車",
+    leader: "李宜峰職能治療師",
+    notes: "",
+    goals: Array.from(selectedGoals)
+  };
+
+  const blankActivity = {
+    Activity_ID: "尚未建立",
+    Created_At: new Date().toISOString(),
+    Date: previewInput.date,
+    Time: previewInput.time,
+    Title: "尚未建立活動",
+    Location: previewInput.location,
+    Cost_Info: previewInput.cost,
+    Transport: previewInput.transport,
+    AI_JSON: buildSmartTemplate(previewInput),
+    Status: "空白草稿"
+  };
+
+  renderActivityPreview(blankActivity);
+  const statusEl = document.getElementById("generate-status");
+  if (statusEl) statusEl.textContent = "";
+}
+
 function loadActivityIntoEditor(act) {
+  selectedHistoryId = act.Activity_ID || "";
   document.getElementById("inp-category").value = act.AI_JSON?.category || "社區適應外出";
   const tplSel = document.getElementById("inp-promo-template");
   if (tplSel) tplSel.value = act.AI_JSON?.game?.templateType || "ai_custom";
@@ -1453,10 +1501,13 @@ function loadActivityIntoEditor(act) {
   document.getElementById("inp-location").value = act.Location || "";
   document.getElementById("inp-cost").value = act.Cost_Info || "";
   document.getElementById("inp-transport").value = act.Transport || "";
+  const leaderEl = document.getElementById("inp-leader");
+  if (leaderEl) leaderEl.value = act.AI_JSON?.plan?.leaders || "";
   if (Array.isArray(act.AI_JSON?.goals) && act.AI_JSON.goals.length > 0) {
     selectedGoals = new Set(act.AI_JSON.goals);
     renderGoalChips();
   }
+  renderHistorySelect();
   renderActivityPreview(act);
 }
 
@@ -1534,11 +1585,12 @@ async function fetchActivityListFromGAS() {
 
 function renderHistorySelect() {
   const sel = document.getElementById("history-select");
-  const curId = currentActivity?.Activity_ID || "";
-  sel.innerHTML = `<option value="">-- 選擇歷史活動 (${cachedActivities.length} 筆) --</option>` +
+  if (!sel) return;
+  sel.innerHTML = `<option value="">＋ 建立全新空白活動（清空欄位）</option>` +
     cachedActivities
-      .map((a) => `<option value="${a.Activity_ID}" ${a.Activity_ID === curId ? "selected" : ""}>${a.Date || ""}｜${a.Title || a.Activity_ID}</option>`)
+      .map((a) => `<option value="${a.Activity_ID}" ${a.Activity_ID === selectedHistoryId ? "selected" : ""}>${a.Date || ""}｜${a.Title || a.Activity_ID}</option>`)
       .join("");
+  sel.value = selectedHistoryId && cachedActivities.some((a) => a.Activity_ID === selectedHistoryId) ? selectedHistoryId : "";
 }
 
 // ============================================================================
@@ -2435,10 +2487,8 @@ function switchTab(tabName) {
 document.getElementById("nav-btn-lobby").addEventListener("click", () => switchTopView("lobby"));
 document.getElementById("nav-btn-editor").addEventListener("click", () => switchTopView("editor"));
 document.getElementById("lobby-new-event-btn").addEventListener("click", () => {
+  resetEditorToBlank();
   switchTopView("editor");
-  document.getElementById("inp-title").value = "";
-  document.getElementById("inp-location").value = "";
-  document.getElementById("inp-transport").value = "";
   document.getElementById("inp-title").focus();
 });
 document.getElementById("lobby-search-input").addEventListener("input", renderLobbyCards);
@@ -2514,6 +2564,7 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
       Status: "籌備中"
     };
 
+    selectedHistoryId = newActivity.Activity_ID;
     upsertCache(newActivity);
     renderActivityPreview(newActivity);
     setGenerateProgress(94, "⚡ 正在背景寫入 Google 試算表…");
@@ -2549,6 +2600,7 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
       AI_JSON: fallback,
       Status: "籌備中"
     };
+    selectedHistoryId = newActivity.Activity_ID;
     upsertCache(newActivity);
     renderActivityPreview(newActivity);
   } finally {
@@ -2575,7 +2627,10 @@ document.getElementById("fill-sample-btn").addEventListener("click", () => {
 
 document.getElementById("history-select").addEventListener("change", function () {
   const id = this.value;
-  if (!id) return;
+  if (!id) {
+    resetEditorToBlank();
+    return;
+  }
   const found = cachedActivities.find((a) => a.Activity_ID === id);
   if (found) loadActivityIntoEditor(found);
 });
@@ -2596,10 +2651,12 @@ document.getElementById("print-current-btn").addEventListener("click", () => {
 });
 
 document.getElementById("copy-promo-url-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("copy-promo-url-btn");
   const url = document.getElementById("display-promo-url").textContent;
   try {
     await navigator.clipboard.writeText(url);
-    document.getElementById("generate-status").textContent = "✅ 已複製 15 分鐘互動報名連結！";
+    btn.textContent = "✓ 已複製連結";
+    setTimeout(() => { btn.textContent = "複製報名連結"; }, 2000);
   } catch (e) {
     prompt("請手動複製下方網址：", url);
   }
@@ -2792,31 +2849,14 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
   }
 });
 
-// 初始化首次畫面
+// 初始化首次畫面：預設進入「＋ 建立全新空白活動（清空欄位）」狀態並顯示反白範例提示
 (function init() {
   renderGoalChips();
   if (window.lucide) window.lucide.createIcons();
 
-  if (cachedActivities.length > 0) {
-    renderHistorySelect();
-    renderActivityPreview(cachedActivities[0]);
-  } else {
-    const initInput = readFormInputs();
-    const initAct = {
-      Activity_ID: "ACT-1151220-DEMO",
-      Created_At: new Date().toISOString(),
-      Date: initInput.date,
-      Time: initInput.time,
-      Title: initInput.title,
-      Location: initInput.location,
-      Cost_Info: initInput.cost,
-      Transport: initInput.transport,
-      AI_JSON: buildSmartTemplate(initInput),
-      Status: "範本預覽"
-    };
-    upsertCache(initAct);
-    renderActivityPreview(initAct);
-  }
+  renderHistorySelect();
+  renderLobbyCards();
+  resetEditorToBlank();
 
   const params = new URLSearchParams(window.location.search);
   switchTopView(params.get("view") === "editor" ? "editor" : "lobby");
