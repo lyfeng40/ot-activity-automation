@@ -9,8 +9,8 @@
  *   「全新的獨立專案（建議命名為：OT_Activity_API）」並貼上此程式碼。
  * - ⛔ 切勿貼入或覆蓋原本 `ot-portal` 使用的 `OT_API` 專案！
  * - 本程式已內建 `SpreadsheetApp.openById('1XYGwlBfmeC4EoHv6fdaDdcfQkp-jjmOiUwHAuTRDb0I')`，
- *   獨立專案依然能直接讀寫同一份 Google 試算表，並僅針對 `OT_Activities` 與
- *   `OT_Registrations` 兩個分頁進行自動建立與讀寫，完全不影響原有入口網密碼、
+ *   獨立專案依然能直接讀寫同一份 Google 試算表，並僅針對 `OT_Activities`、
+ *   `OT_Registrations` 與 `OT_Templates` 三個分頁進行自動建立與讀寫，完全不影響原有入口網密碼、
  *   占床率或其他既有分頁功能。
  *
  * 【部署步驟說明（約 2 分鐘完成）】
@@ -34,7 +34,8 @@
 const SPREADSHEET_ID = '1XYGwlBfmeC4EoHv6fdaDdcfQkp-jjmOiUwHAuTRDb0I';
 const SHEET_ACTIVITIES = 'OT_Activities';
 const SHEET_REGISTRATIONS = 'OT_Registrations';
-const ALLOWED_SHEETS = [SHEET_ACTIVITIES, SHEET_REGISTRATIONS];
+const SHEET_TEMPLATES = 'OT_Templates';
+const ALLOWED_SHEETS = [SHEET_ACTIVITIES, SHEET_REGISTRATIONS, SHEET_TEMPLATES];
 
 const HEADERS_ACTIVITIES = [
   'Activity_ID',
@@ -58,6 +59,14 @@ const HEADERS_REGISTRATIONS = [
   'Goal_Selected',
   'Quiz_Score',
   'Source'
+];
+
+const HEADERS_TEMPLATES = [
+  'Template_ID',
+  'Block_Type',
+  'Short_Name',
+  'Content',
+  'Updated_At'
 ];
 
 /**
@@ -87,6 +96,7 @@ function ensureSheets_() {
   const ss = getSpreadsheet_();
   assertAllowedSheet_(SHEET_ACTIVITIES);
   assertAllowedSheet_(SHEET_REGISTRATIONS);
+  assertAllowedSheet_(SHEET_TEMPLATES);
 
   let actSheet = ss.getSheetByName(SHEET_ACTIVITIES);
   if (!actSheet) {
@@ -114,7 +124,36 @@ function ensureSheets_() {
     regSheet.setFrozenRows(1);
   }
 
-  return { actSheet: actSheet, regSheet: regSheet };
+  let tplSheet = ss.getSheetByName(SHEET_TEMPLATES);
+  if (!tplSheet) {
+    tplSheet = ss.insertSheet(SHEET_TEMPLATES);
+    tplSheet.getRange(1, 1, 1, HEADERS_TEMPLATES.length).setValues([HEADERS_TEMPLATES]);
+    tplSheet.setFrozenRows(1);
+    tplSheet.getRange(1, 1, 1, HEADERS_TEMPLATES.length)
+      .setFontWeight('bold')
+      .setBackground('#FDF2E9');
+  } else if (tplSheet.getLastRow() === 0) {
+    tplSheet.getRange(1, 1, 1, HEADERS_TEMPLATES.length).setValues([HEADERS_TEMPLATES]);
+    tplSheet.setFrozenRows(1);
+  }
+
+  return { actSheet: actSheet, regSheet: regSheet, tplSheet: tplSheet };
+}
+
+function getTemplatesList_(tplSheet) {
+  return sheetToObjects_(tplSheet)
+    .filter(function (r) {
+      return String(r.Template_ID || '').trim() !== '';
+    })
+    .map(function (r) {
+      return {
+        Template_ID: String(r.Template_ID || '').trim(),
+        Block_Type: String(r.Block_Type || '').trim(),
+        Short_Name: String(r.Short_Name || ''),
+        Content: String(r.Content || ''),
+        Updated_At: r.Updated_At || ''
+      };
+    });
 }
 
 /**
@@ -177,6 +216,13 @@ function doGet(e) {
         message: 'GAS 後端連線正常，資料表已就緒',
         spreadsheetId: SPREADSHEET_ID,
         timestamp: new Date().toISOString()
+      });
+    }
+
+    if (action === 'templates') {
+      return jsonResponse_({
+        ok: true,
+        templates: getTemplatesList_(sheets.tplSheet)
       });
     }
 
@@ -260,7 +306,8 @@ function doGet(e) {
     return jsonResponse_({
       ok: true,
       count: list.length,
-      activities: list
+      activities: list,
+      templates: getTemplatesList_(sheets.tplSheet)
     });
   } catch (err) {
     return jsonResponse_({ ok: false, error: err.message });
@@ -402,6 +449,66 @@ function doPost(e) {
         action: 'updateReport',
         Activity_ID: activityId,
         Status: data.Status || '已結案'
+      });
+    }
+
+    if (action === 'saveTemplate') {
+      const tpl = data.template || data;
+      const templateId = String(tpl.Template_ID || tpl.id || '').trim() || ('tpl_' + Date.now());
+      const blockType = String(tpl.Block_Type || tpl.blockType || 'purpose').trim();
+      const shortName = String(tpl.Short_Name || tpl.shortName || '').trim();
+      const content = String(tpl.Content || tpl.content || '');
+      const updatedAt = new Date().toISOString();
+
+      if (!shortName) {
+        return jsonResponse_({ ok: false, error: '按鈕短名稱為必填' });
+      }
+
+      const existing = sheetToObjects_(sheets.tplSheet).find(function (r) {
+        return String(r.Template_ID).trim() === templateId;
+      });
+      const rowValues = [templateId, blockType, shortName, content, updatedAt];
+      if (existing) {
+        sheets.tplSheet.getRange(existing._rowIndex, 1, 1, HEADERS_TEMPLATES.length).setValues([rowValues]);
+      } else {
+        sheets.tplSheet.appendRow(rowValues);
+      }
+
+      return jsonResponse_({
+        ok: true,
+        action: 'saveTemplate',
+        Template_ID: templateId,
+        templates: getTemplatesList_(sheets.tplSheet)
+      });
+    }
+
+    if (action === 'deleteTemplate') {
+      const templateId = String(data.Template_ID || data.templateId || data.id || '').trim();
+      const blockType = String(data.Block_Type || data.blockType || '').trim();
+      if (!templateId) {
+        return jsonResponse_({ ok: false, error: '缺少 Template_ID' });
+      }
+
+      const existing = sheetToObjects_(sheets.tplSheet).find(function (r) {
+        return String(r.Template_ID).trim() === templateId;
+      });
+
+      if (templateId.indexOf('builtin_') === 0 || data.isBuiltin === true) {
+        const deletedRow = [templateId, blockType || (existing ? existing.Block_Type : ''), '__DELETED__', '__DELETED__', new Date().toISOString()];
+        if (existing) {
+          sheets.tplSheet.getRange(existing._rowIndex, 1, 1, HEADERS_TEMPLATES.length).setValues([deletedRow]);
+        } else {
+          sheets.tplSheet.appendRow(deletedRow);
+        }
+      } else if (existing) {
+        sheets.tplSheet.deleteRow(existing._rowIndex);
+      }
+
+      return jsonResponse_({
+        ok: true,
+        action: 'deleteTemplate',
+        Template_ID: templateId,
+        templates: getTemplatesList_(sheets.tplSheet)
       });
     }
 

@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261210_v2" />
+  <link rel="stylesheet" href="styles.css?v=20261210_v3" />
 </head>
 <body>
   <!-- 頂部導覽列 -->
@@ -192,7 +192,20 @@
               <span class="text-xs font-bold text-[#0F766E]">免 API Key 即時套用</span>
             </summary>
             <div class="p-3.5 space-y-4 text-sm">
-              <!-- 1. 活動目的積木（8 條多選） -->
+              <!-- 自訂積木新增與管理切換列 -->
+              <div class="space-y-1.5 pb-2 border-b border-[#CBE4E7]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <button id="add-template-block-btn" type="button" class="px-3 py-1.5 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition">
+                    <span>＋ 新增自訂積木</span>
+                  </button>
+                  <button id="toggle-manage-blocks-btn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#68B0B8] text-[#14535B] font-bold text-xs flex items-center gap-1 cursor-pointer transition">
+                    <span>✏️ 管理積木</span>
+                  </button>
+                </div>
+                <p id="template-sync-status" class="hidden text-xs font-bold text-[#0F766E]"></p>
+              </div>
+
+              <!-- 1. 活動目的積木（8 條＋雲端自訂多選） -->
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <p class="font-black text-[#1E3A34]">1. 活動目的積木（多選自動編號 1. 2. 3.）</p>
@@ -784,6 +797,47 @@
     </div>
   </div>
 
+  <!-- 新增／修改臨床標準積木彈窗 -->
+  <div id="template-block-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <div class="glass-card rounded-3xl max-w-lg w-full p-6 bg-white space-y-4">
+      <div class="flex items-center justify-between border-b border-[#D9ECEE] pb-2">
+        <h3 id="tb-modal-title" class="text-xl font-black text-[#132529]">＋ 新增自訂積木</h3>
+        <button id="close-tb-modal-btn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="tb-block-type" class="block text-sm font-bold text-[#132529] mb-1">目標積木區塊</label>
+          <select id="tb-block-type" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-bold bg-white">
+            <option value="purpose">活動目的</option>
+            <option value="method_prep">進行方式－事前準備</option>
+            <option value="method_exec">進行方式－過程執行</option>
+            <option value="method_fb">進行方式－事後回饋</option>
+            <option value="timeline">活動流程時間軸</option>
+          </select>
+        </div>
+        <div>
+          <label for="tb-short-name" class="block text-sm font-bold text-[#132529] mb-1">按鈕短名稱</label>
+          <input id="tb-short-name" type="text" placeholder="例如：公園踏青與自然療癒" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-base font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal" />
+        </div>
+        <div>
+          <label for="tb-content" class="block text-sm font-bold text-[#132529] mb-1">完整敘述內容</label>
+          <textarea id="tb-content" rows="5" placeholder="請輸入點擊積木後要填入企劃書的完整文字敘述…" class="w-full rounded-xl border-2 border-[#9CCED3] px-3.5 py-2 text-sm font-bold text-[#111827] placeholder:text-[#9CA3AF] placeholder:font-normal"></textarea>
+          <p id="tb-timeline-hint" class="hidden text-xs font-bold text-[#0F766E] mt-1 leading-relaxed">
+            時間軸格式：每行一筆「時間｜步驟內容」或「時間｜階段名稱｜步驟內容」，例如：<br />
+            15分｜集合點名與安全叮嚀<br />
+            60分｜搭乘公車前往目的場域
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-[#D9ECEE]">
+        <button id="cancel-tb-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-700 cursor-pointer">取消</button>
+        <button id="confirm-tb-btn" type="button" class="px-5 py-2 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white font-bold cursor-pointer">儲存積木</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 系統連線設定彈窗 -->
   <div id="settings-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
     <div class="glass-card rounded-3xl max-w-xl w-full p-6 md:p-7 bg-white space-y-4">
@@ -853,6 +907,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261210_v2"></script>
+  <script src="app.js?v=20261210_v3"></script>
 </body>
 </html>

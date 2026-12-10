@@ -7,6 +7,7 @@ const SETTINGS_KEY = "ot_system_settings_v1";
 const CACHE_KEY = "ot_activities_cache_v1";
 const CHECKLIST_KEY = "ot_checklist_state_v1";
 const CUSTOM_GOALS_KEY = "ot_custom_goal_chips";
+const CUSTOM_TEMPLATES_KEY = "ot_custom_templates_v1";
 
 const DEFAULT_SETTINGS = {
   geminiKey: "",
@@ -77,6 +78,9 @@ let activeTab = "plan";
 let selectedHistoryId = "";
 let selectedGoals = new Set(["人際互動", "社區適應", "購票與金錢訓練"]);
 let customGoalChips = loadCustomGoals();
+let cloudTemplates = loadCustomTemplates();
+let isManagingBlocks = false;
+let editingTemplateRecord = null;
 
 // ============================================================================
 // 1. 設定、快取與自訂治療目標管理
@@ -98,6 +102,22 @@ function loadSettings() {
 function saveSettings(newSettings) {
   settings = { ...DEFAULT_SETTINGS, ...newSettings };
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function loadCustomTemplates() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TEMPLATES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveCustomTemplates(list) {
+  cloudTemplates = Array.isArray(list) ? list : [];
+  localStorage.setItem(CUSTOM_TEMPLATES_KEY, JSON.stringify(cloudTemplates));
 }
 
 function loadCache() {
@@ -454,6 +474,224 @@ const TIMELINE_PRESETS = [
 let selectedPurposeBlockKeys = [];
 let selectedMethodBlockKeys = [];
 let selectedTimelinePresetId = "";
+
+const CATEGORY_AUTO_BLOCKS = {
+  "社區適應與生活實境": {
+    purposeKeys: ["社區適應與大眾運輸", "金錢預算與消費決策"],
+    methodKeys: ["名單評估與分組編制", "分組任務與情境實作", "學習單檢討與補助核發"],
+    timelineId: "comm_halfday"
+  },
+  "體適能運動與競技賽事": {
+    purposeKeys: ["體耐力調節與安全規範", "人際互動與同儕合作"],
+    methodKeys: ["名單評估與分組編制", "分組輪流計時競賽", "頒獎鼓勵與經驗延伸"],
+    timelineId: "fitness_walk"
+  },
+  "創作工藝與美感表達": {
+    purposeKeys: ["精細操作與執行功能", "情緒調節與正向抒發"],
+    methodKeys: ["器材與作品前置檢核", "團體示範後個別創作", "作品欣賞與策略總結"],
+    timelineId: "craft_indoor"
+  },
+  "節慶同樂與大型團體": {
+    purposeKeys: ["節慶體驗與生活定向", "人際互動與同儕合作"],
+    methodKeys: ["器材與作品前置檢核", "分組輪流計時競賽", "頒獎鼓勵與經驗延伸"],
+    timelineId: "festival_party"
+  },
+  "復健訓練與公益市場": {
+    purposeKeys: ["復健成果肯定與去汙名", "金錢預算與消費決策"],
+    methodKeys: ["名單評估與分組編制", "分組任務與情境實作", "學習單檢討與補助核發"],
+    timelineId: "market_charity"
+  }
+};
+
+function parseTimelineRowsFromText(rawText) {
+  const lines = String(rawText || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    return [{ minutes: "進行", stage: "活動步驟", steps: String(rawText || "").trim() || "請填寫流程內容" }];
+  }
+  return lines.map((line) => {
+    const parts = line.split(/[｜|]/).map((s) => s.trim());
+    if (parts.length >= 3) {
+      return {
+        minutes: parts[0] || "進行",
+        stage: parts[1] || "活動步驟",
+        steps: parts.slice(2).join("｜")
+      };
+    }
+    if (parts.length === 2) {
+      const stepText = parts[1] || "";
+      const autoStage = stepText.replace(/[：:，。].*$/, "").slice(0, 8) || "活動步驟";
+      return {
+        minutes: parts[0] || "進行",
+        stage: autoStage,
+        steps: stepText
+      };
+    }
+    return {
+      minutes: "進行",
+      stage: "活動步驟",
+      steps: parts[0]
+    };
+  });
+}
+
+function formatTimelineRowsToText(rows) {
+  return (rows || [])
+    .map((r) => `${r.minutes || ""}｜${r.stage || ""}｜${r.steps || ""}`)
+    .join("\n");
+}
+
+function getMergedPurposeBlocks() {
+  const cloudMap = new Map(cloudTemplates.map((t) => [t.Template_ID, t]));
+  const merged = [];
+
+  PURPOSE_BLOCKS.forEach((b, idx) => {
+    const id = `builtin_purpose_${idx}`;
+    const override = cloudMap.get(id);
+    if (override) {
+      if (override.Short_Name === "__DELETED__" || override.Content === "__DELETED__") return;
+      merged.push({
+        id,
+        blockType: "purpose",
+        key: override.Short_Name || b.key,
+        defaultKey: b.key,
+        text: override.Content || b.text,
+        isBuiltin: true
+      });
+    } else {
+      merged.push({
+        id,
+        blockType: "purpose",
+        key: b.key,
+        defaultKey: b.key,
+        text: b.text,
+        isBuiltin: true
+      });
+    }
+  });
+
+  cloudTemplates.forEach((t) => {
+    if (
+      t.Block_Type === "purpose" &&
+      !String(t.Template_ID || "").startsWith("builtin_") &&
+      t.Short_Name !== "__DELETED__"
+    ) {
+      merged.push({
+        id: t.Template_ID,
+        blockType: "purpose",
+        key: t.Short_Name,
+        defaultKey: t.Short_Name,
+        text: t.Content,
+        isBuiltin: false
+      });
+    }
+  });
+  return merged;
+}
+
+function getMergedMethodBlocks() {
+  const cloudMap = new Map(cloudTemplates.map((t) => [t.Template_ID, t]));
+  const mergeStage = (defaults, stageName, blockType) => {
+    const out = [];
+    defaults.forEach((m, idx) => {
+      const id = `builtin_method_${stageName}_${idx}`;
+      const override = cloudMap.get(id);
+      if (override) {
+        if (override.Short_Name === "__DELETED__" || override.Content === "__DELETED__") return;
+        out.push({
+          id,
+          blockType,
+          key: override.Short_Name || m.key,
+          defaultKey: m.key,
+          text: override.Content || m.text,
+          isBuiltin: true
+        });
+      } else {
+        out.push({
+          id,
+          blockType,
+          key: m.key,
+          defaultKey: m.key,
+          text: m.text,
+          isBuiltin: true
+        });
+      }
+    });
+    cloudTemplates.forEach((t) => {
+      if (
+        t.Block_Type === blockType &&
+        !String(t.Template_ID || "").startsWith("builtin_") &&
+        t.Short_Name !== "__DELETED__"
+      ) {
+        out.push({
+          id: t.Template_ID,
+          blockType,
+          key: t.Short_Name,
+          defaultKey: t.Short_Name,
+          text: t.Content,
+          isBuiltin: false
+        });
+      }
+    });
+    return out;
+  };
+  return {
+    prep: mergeStage(METHOD_BLOCKS.prep, "prep", "method_prep"),
+    exec: mergeStage(METHOD_BLOCKS.exec, "exec", "method_exec"),
+    fb: mergeStage(METHOD_BLOCKS.fb, "fb", "method_fb")
+  };
+}
+
+function getMergedTimelinePresets() {
+  const cloudMap = new Map(cloudTemplates.map((t) => [t.Template_ID, t]));
+  const out = [];
+  TIMELINE_PRESETS.forEach((t) => {
+    const id = `builtin_timeline_${t.id}`;
+    const override = cloudMap.get(id);
+    if (override) {
+      if (override.Short_Name === "__DELETED__" || override.Content === "__DELETED__") return;
+      out.push({
+        id,
+        rawId: t.id,
+        blockType: "timeline",
+        shortLabel: override.Short_Name || t.shortLabel,
+        label: override.Short_Name || t.label,
+        rows: parseTimelineRowsFromText(override.Content),
+        isBuiltin: true
+      });
+    } else {
+      out.push({
+        id,
+        rawId: t.id,
+        blockType: "timeline",
+        shortLabel: t.shortLabel,
+        label: t.label,
+        rows: t.rows,
+        isBuiltin: true
+      });
+    }
+  });
+  cloudTemplates.forEach((t) => {
+    if (
+      t.Block_Type === "timeline" &&
+      !String(t.Template_ID || "").startsWith("builtin_") &&
+      t.Short_Name !== "__DELETED__"
+    ) {
+      out.push({
+        id: t.Template_ID,
+        rawId: t.Template_ID,
+        blockType: "timeline",
+        shortLabel: t.Short_Name,
+        label: t.Short_Name,
+        rows: parseTimelineRowsFromText(t.Content),
+        isBuiltin: false
+      });
+    }
+  });
+  return out;
+}
 
 function inferLocationAndTransport(title, category) {
   const t = title || "";
@@ -1927,6 +2165,11 @@ async function fetchActivityListFromGAS() {
     cachedActivities = cloudList;
     localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
 
+    if (Array.isArray(data?.templates)) {
+      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
+      renderClinicalBuildingBlocks();
+    }
+
     if (selectedHistoryId && !cachedActivities.some((a) => a.Activity_ID === selectedHistoryId)) {
       selectedHistoryId = "";
     }
@@ -3353,9 +3596,10 @@ function applyLeftHeadersToCurrentPlan() {
 
 function applyPurposeBlocksToPlan() {
   if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  const pool = getMergedPurposeBlocks();
   const lines = selectedPurposeBlockKeys
     .map((key, idx) => {
-      const item = PURPOSE_BLOCKS.find((b) => b.key === key);
+      const item = pool.find((b) => b.id === key || b.key === key);
       return item ? `${idx + 1}. ${item.text}` : "";
     })
     .filter(Boolean);
@@ -3387,10 +3631,64 @@ function applyCategoryMatrixToPlan(catKey, shouldSwitchTab = true) {
   renderClinicalBuildingBlocks();
 }
 
+function applyCategoryPresetBundle(catKey) {
+  const normalized = normalizeClinicalCategory(catKey);
+  const preset = CATEGORY_MATRIX_PRESETS[normalized];
+  const bundle = CATEGORY_AUTO_BLOCKS[normalized];
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+
+  if (preset) {
+    currentActivity.AI_JSON.plan.matrix = { ...preset.matrix };
+  }
+  currentActivity.AI_JSON.category = normalized;
+  if (!currentActivity.AI_JSON.consent) currentActivity.AI_JSON.consent = {};
+  currentActivity.AI_JSON.consent.category = normalized;
+
+  if (bundle) {
+    const purposePool = getMergedPurposeBlocks();
+    const matchedPurposes = bundle.purposeKeys
+      .map((pk) => purposePool.find((b) => b.defaultKey === pk || b.key === pk))
+      .filter(Boolean);
+    selectedPurposeBlockKeys = matchedPurposes.map((b) => b.id);
+    if (matchedPurposes.length) {
+      currentActivity.AI_JSON.plan.purpose = matchedPurposes
+        .map((b, idx) => `${idx + 1}. ${b.text}`)
+        .join("\n");
+    }
+
+    const methodPools = getMergedMethodBlocks();
+    const allMethods = [...methodPools.prep, ...methodPools.exec, ...methodPools.fb];
+    const matchedMethods = bundle.methodKeys
+      .map((mk) => allMethods.find((m) => m.defaultKey === mk || m.key === mk))
+      .filter(Boolean);
+    selectedMethodBlockKeys = matchedMethods.map((m) => m.id);
+    if (matchedMethods.length) {
+      currentActivity.AI_JSON.plan.method = matchedMethods
+        .map((m, idx) => `${idx + 1}. ${m.text}`)
+        .join("\n");
+    }
+
+    const timelinePool = getMergedTimelinePresets();
+    const matchedTimeline = timelinePool.find(
+      (t) => t.rawId === bundle.timelineId || t.id === bundle.timelineId || t.id === `builtin_timeline_${bundle.timelineId}`
+    );
+    if (matchedTimeline) {
+      selectedTimelinePresetId = matchedTimeline.id;
+      currentActivity.AI_JSON.plan.timeline = matchedTimeline.rows.map((r) => ({ ...r }));
+    }
+  }
+
+  applyLeftHeadersToCurrentPlan();
+  renderActivityPreview(currentActivity);
+  if (activeTab !== "plan") switchTab("plan");
+  renderClinicalBuildingBlocks();
+}
+
 function applyMethodBlocksToPlan() {
   if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
-  const allMethods = [...METHOD_BLOCKS.prep, ...METHOD_BLOCKS.exec, ...METHOD_BLOCKS.fb];
-  const chosen = allMethods.filter((m) => selectedMethodBlockKeys.includes(m.key));
+  const pools = getMergedMethodBlocks();
+  const allMethods = [...pools.prep, ...pools.exec, ...pools.fb];
+  const chosen = allMethods.filter((m) => selectedMethodBlockKeys.includes(m.id) || selectedMethodBlockKeys.includes(m.key));
   currentActivity.AI_JSON.plan.method = chosen.length
     ? chosen.map((m, idx) => `${idx + 1}. ${m.text}`).join("\n")
     : "1. \n2. \n3. ";
@@ -3401,7 +3699,8 @@ function applyMethodBlocksToPlan() {
 }
 
 function applyTimelinePresetToPlan(presetId) {
-  const preset = TIMELINE_PRESETS.find((t) => t.id === presetId);
+  const pool = getMergedTimelinePresets();
+  const preset = pool.find((t) => t.id === presetId || t.rawId === presetId);
   if (!preset) return;
   if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
   selectedTimelinePresetId = preset.id;
@@ -3412,28 +3711,259 @@ function applyTimelinePresetToPlan(presetId) {
   renderClinicalBuildingBlocks();
 }
 
+function setTemplateSyncStatus(message, tone = "info") {
+  const el = document.getElementById("template-sync-status");
+  if (!el) return;
+  if (!message) {
+    el.classList.add("hidden");
+    el.textContent = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.className = `text-xs font-bold ${
+    tone === "error" ? "text-rose-700" : tone === "warn" ? "text-amber-700" : "text-[#0F766E]"
+  }`;
+  el.textContent = message;
+}
+
+async function saveTemplateToGASAndLocal(record) {
+  const nextList = [...cloudTemplates];
+  const idx = nextList.findIndex((t) => t.Template_ID === record.Template_ID);
+  if (idx >= 0) {
+    nextList[idx] = record;
+  } else {
+    nextList.push(record);
+  }
+  saveCustomTemplates(nextList);
+  renderClinicalBuildingBlocks();
+
+  if (!settings.gasUrl) {
+    setTemplateSyncStatus(`✅ 已將「${record.Short_Name}」儲存於本機（未設定 GAS 時僅本機生效）`, "warn");
+    return;
+  }
+
+  setTemplateSyncStatus("⏳ 正在同步自訂積木至 Google 試算表 (OT_Templates)…");
+  try {
+    const res = await fetch(settings.gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "saveTemplate", template: record })
+    });
+    const data = await res.json();
+    if (!(data.ok === true || data.status === "ok")) {
+      throw new Error(data.error || "GAS 儲存積木失敗");
+    }
+    if (Array.isArray(data.templates)) {
+      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
+      renderClinicalBuildingBlocks();
+    }
+    setTemplateSyncStatus(`✅ 已儲存「${record.Short_Name}」並同步至雲端 OT_Templates`);
+  } catch (err) {
+    setTemplateSyncStatus(`⚠️ 已儲存於本機，雲端同步失敗（請確認 GAS 已更新部署）：${err.message}`, "warn");
+  }
+}
+
+async function deleteTemplateFromGASAndLocal(blockMeta) {
+  const ok = window.confirm(`確定要移除「${blockMeta.shortName}」積木嗎？`);
+  if (!ok) return;
+
+  const nextList = [...cloudTemplates];
+  const idx = nextList.findIndex((t) => t.Template_ID === blockMeta.id);
+  if (blockMeta.isBuiltin) {
+    const tombstone = {
+      Template_ID: blockMeta.id,
+      Block_Type: blockMeta.blockType,
+      Short_Name: "__DELETED__",
+      Content: "__DELETED__",
+      Updated_At: new Date().toISOString()
+    };
+    if (idx >= 0) nextList[idx] = tombstone;
+    else nextList.push(tombstone);
+  } else if (idx >= 0) {
+    nextList.splice(idx, 1);
+  }
+
+  selectedPurposeBlockKeys = selectedPurposeBlockKeys.filter((k) => k !== blockMeta.id);
+  selectedMethodBlockKeys = selectedMethodBlockKeys.filter((k) => k !== blockMeta.id);
+  if (selectedTimelinePresetId === blockMeta.id) selectedTimelinePresetId = "";
+
+  saveCustomTemplates(nextList);
+  renderClinicalBuildingBlocks();
+
+  if (!settings.gasUrl) {
+    setTemplateSyncStatus(`✅ 已從本機移除「${blockMeta.shortName}」`, "warn");
+    return;
+  }
+
+  setTemplateSyncStatus("⏳ 正在從雲端 OT_Templates 移除積木…");
+  try {
+    const res = await fetch(settings.gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "deleteTemplate",
+        Template_ID: blockMeta.id,
+        Block_Type: blockMeta.blockType,
+        isBuiltin: Boolean(blockMeta.isBuiltin)
+      })
+    });
+    const data = await res.json();
+    if (!(data.ok === true || data.status === "ok")) {
+      throw new Error(data.error || "GAS 刪除積木失敗");
+    }
+    if (Array.isArray(data.templates)) {
+      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
+      renderClinicalBuildingBlocks();
+    }
+    setTemplateSyncStatus(`✅ 已從雲端移除「${blockMeta.shortName}」`);
+  } catch (err) {
+    setTemplateSyncStatus(`⚠️ 本機已移除，雲端同步失敗：${err.message}`, "warn");
+  }
+}
+
+function updateTbModalHint() {
+  const typeEl = document.getElementById("tb-block-type");
+  const hintEl = document.getElementById("tb-timeline-hint");
+  const contentEl = document.getElementById("tb-content");
+  if (!typeEl || !hintEl || !contentEl) return;
+  const isTimeline = typeEl.value === "timeline";
+  hintEl.classList.toggle("hidden", !isTimeline);
+  contentEl.placeholder = isTimeline
+    ? "15分｜集合點名與安全叮嚀\n60分｜搭乘大眾運輸前往目的地\n60分｜主題探索與分組實作"
+    : "請輸入點擊積木後要填入企劃書的完整文字敘述…";
+}
+
+function openTemplateModalForCreate() {
+  const modal = document.getElementById("template-block-modal");
+  if (!modal) return;
+  editingTemplateRecord = null;
+  document.getElementById("tb-modal-title").textContent = "＋ 新增自訂積木";
+  const typeEl = document.getElementById("tb-block-type");
+  typeEl.disabled = false;
+  typeEl.value = "purpose";
+  document.getElementById("tb-short-name").value = "";
+  document.getElementById("tb-content").value = "";
+  updateTbModalHint();
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function openTemplateModalForEdit(blockMeta) {
+  const modal = document.getElementById("template-block-modal");
+  if (!modal) return;
+  editingTemplateRecord = blockMeta;
+  document.getElementById("tb-modal-title").textContent = "✏️ 修改積木內容";
+  const typeEl = document.getElementById("tb-block-type");
+  typeEl.value = blockMeta.blockType;
+  typeEl.disabled = true;
+  document.getElementById("tb-short-name").value = blockMeta.shortName || "";
+  document.getElementById("tb-content").value = blockMeta.rawContent || "";
+  updateTbModalHint();
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeTemplateModal() {
+  const modal = document.getElementById("template-block-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function createBlockPillElement({
+  id,
+  displayText,
+  titleText,
+  isSelected,
+  selectedClass,
+  onToggle,
+  blockType,
+  shortName,
+  rawContent,
+  isBuiltin
+}) {
+  const wrap = document.createElement("div");
+  wrap.className = "block-pill-wrap";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `block-pill ${isSelected ? selectedClass : ""}`;
+  btn.textContent = displayText;
+  btn.title = titleText;
+  btn.addEventListener("click", onToggle);
+  wrap.appendChild(btn);
+
+  if (isManagingBlocks) {
+    const actions = document.createElement("span");
+    actions.className = "block-manage-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "block-edit-mini";
+    editBtn.title = "修改積木";
+    editBtn.textContent = "✎";
+    editBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openTemplateModalForEdit({ id, blockType, shortName, rawContent, isBuiltin });
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "block-del-mini";
+    delBtn.title = "刪除積木";
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      deleteTemplateFromGASAndLocal({ id, blockType, shortName, isBuiltin });
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+    wrap.appendChild(actions);
+  }
+
+  return wrap;
+}
+
 function renderClinicalBuildingBlocks() {
+  const manageBtn = document.getElementById("toggle-manage-blocks-btn");
+  if (manageBtn) {
+    manageBtn.setAttribute("aria-pressed", String(isManagingBlocks));
+    manageBtn.className = isManagingBlocks
+      ? "px-3 py-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white font-bold text-xs flex items-center gap-1 cursor-pointer shadow-sm transition"
+      : "px-3 py-1.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#68B0B8] text-[#14535B] font-bold text-xs flex items-center gap-1 cursor-pointer transition";
+    manageBtn.innerHTML = isManagingBlocks ? "<span>✅ 完成管理積木</span>" : "<span>✏️ 管理積木</span>";
+  }
+
   // 1) 活動目的積木
   const purposeWrap = document.getElementById("block-purpose-pills");
   if (purposeWrap) {
     purposeWrap.innerHTML = "";
-    PURPOSE_BLOCKS.forEach((b) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isSelected = selectedPurposeBlockKeys.includes(b.key);
-      btn.className = `block-pill ${isSelected ? "selected" : ""}`;
-      const orderNum = isSelected ? `${selectedPurposeBlockKeys.indexOf(b.key) + 1}. ` : "";
-      btn.textContent = `${orderNum}${b.key}`;
-      btn.title = b.text;
-      btn.addEventListener("click", () => {
-        if (selectedPurposeBlockKeys.includes(b.key)) {
-          selectedPurposeBlockKeys = selectedPurposeBlockKeys.filter((k) => k !== b.key);
-        } else {
-          selectedPurposeBlockKeys.push(b.key);
-        }
-        applyPurposeBlocksToPlan();
-      });
-      purposeWrap.appendChild(btn);
+    getMergedPurposeBlocks().forEach((b) => {
+      const isSelected = selectedPurposeBlockKeys.includes(b.id) || selectedPurposeBlockKeys.includes(b.key);
+      const selectedIdx = selectedPurposeBlockKeys.indexOf(b.id);
+      const orderNum = isSelected && selectedIdx >= 0 ? `${selectedIdx + 1}. ` : "";
+      purposeWrap.appendChild(
+        createBlockPillElement({
+          id: b.id,
+          displayText: `${orderNum}${b.key}`,
+          titleText: b.text,
+          isSelected,
+          selectedClass: "selected",
+          onToggle: () => {
+            if (selectedPurposeBlockKeys.includes(b.id)) {
+              selectedPurposeBlockKeys = selectedPurposeBlockKeys.filter((k) => k !== b.id);
+            } else {
+              selectedPurposeBlockKeys.push(b.id);
+            }
+            applyPurposeBlocksToPlan();
+          },
+          blockType: "purpose",
+          shortName: b.key,
+          rawContent: b.text,
+          isBuiltin: b.isBuiltin
+        })
+      );
     });
   }
 
@@ -3455,56 +3985,101 @@ function renderClinicalBuildingBlocks() {
   }
 
   // 3) 進行方式三階段積木
+  const methodPools = getMergedMethodBlocks();
   const renderMethodGroup = (containerId, items) => {
     const wrap = document.getElementById(containerId);
     if (!wrap) return;
     wrap.innerHTML = "";
     items.forEach((m) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isSelected = selectedMethodBlockKeys.includes(m.key);
-      btn.className = `block-pill ${isSelected ? "selected" : ""}`;
-      btn.textContent = m.key;
-      btn.title = m.text;
-      btn.addEventListener("click", () => {
-        if (selectedMethodBlockKeys.includes(m.key)) {
-          selectedMethodBlockKeys = selectedMethodBlockKeys.filter((k) => k !== m.key);
-        } else {
-          selectedMethodBlockKeys.push(m.key);
-        }
-        applyMethodBlocksToPlan();
-      });
-      wrap.appendChild(btn);
+      const isSelected = selectedMethodBlockKeys.includes(m.id) || selectedMethodBlockKeys.includes(m.key);
+      wrap.appendChild(
+        createBlockPillElement({
+          id: m.id,
+          displayText: m.key,
+          titleText: m.text,
+          isSelected,
+          selectedClass: "selected",
+          onToggle: () => {
+            if (selectedMethodBlockKeys.includes(m.id)) {
+              selectedMethodBlockKeys = selectedMethodBlockKeys.filter((k) => k !== m.id);
+            } else {
+              selectedMethodBlockKeys.push(m.id);
+            }
+            applyMethodBlocksToPlan();
+          },
+          blockType: m.blockType,
+          shortName: m.key,
+          rawContent: m.text,
+          isBuiltin: m.isBuiltin
+        })
+      );
     });
   };
-  renderMethodGroup("block-method-prep-pills", METHOD_BLOCKS.prep);
-  renderMethodGroup("block-method-exec-pills", METHOD_BLOCKS.exec);
-  renderMethodGroup("block-method-fb-pills", METHOD_BLOCKS.fb);
+  renderMethodGroup("block-method-prep-pills", methodPools.prep);
+  renderMethodGroup("block-method-exec-pills", methodPools.exec);
+  renderMethodGroup("block-method-fb-pills", methodPools.fb);
 
   // 4) 活動流程時間軸積木
+  const timelinePool = getMergedTimelinePresets();
   const timelineSel = document.getElementById("block-timeline-select");
   if (timelineSel) {
-    if (timelineSel.options.length <= 1) {
-      timelineSel.innerHTML = `<option value="">-- 選擇標準流程套餐 --</option>` +
-        TIMELINE_PRESETS.map((t) => `<option value="${t.id}">${t.label}</option>`).join("");
-    }
+    timelineSel.innerHTML = `<option value="">-- 選擇標準時間軸套餐並立即填入流程表 --</option>` +
+      timelinePool.map((t) => `<option value="${t.id}">${t.label}</option>`).join("");
     timelineSel.value = selectedTimelinePresetId || "";
   }
   const timelineWrap = document.getElementById("block-timeline-pills");
   if (timelineWrap) {
     timelineWrap.innerHTML = "";
-    TIMELINE_PRESETS.forEach((t) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isSelected = selectedTimelinePresetId === t.id;
-      btn.className = `block-pill ${isSelected ? "sand-selected" : ""}`;
-      btn.textContent = t.shortLabel;
-      btn.title = t.label;
-      btn.addEventListener("click", () => applyTimelinePresetToPlan(t.id));
-      timelineWrap.appendChild(btn);
+    timelinePool.forEach((t) => {
+      const isSelected = selectedTimelinePresetId === t.id || selectedTimelinePresetId === t.rawId;
+      timelineWrap.appendChild(
+        createBlockPillElement({
+          id: t.id,
+          displayText: t.shortLabel,
+          titleText: t.label,
+          isSelected,
+          selectedClass: "sand-selected",
+          onToggle: () => applyTimelinePresetToPlan(t.id),
+          blockType: "timeline",
+          shortName: t.shortLabel,
+          rawContent: formatTimelineRowsToText(t.rows),
+          isBuiltin: t.isBuiltin
+        })
+      );
     });
   }
 }
+
+document.getElementById("add-template-block-btn")?.addEventListener("click", openTemplateModalForCreate);
+document.getElementById("toggle-manage-blocks-btn")?.addEventListener("click", () => {
+  isManagingBlocks = !isManagingBlocks;
+  renderClinicalBuildingBlocks();
+});
+document.getElementById("tb-block-type")?.addEventListener("change", updateTbModalHint);
+document.getElementById("close-tb-modal-btn")?.addEventListener("click", closeTemplateModal);
+document.getElementById("cancel-tb-btn")?.addEventListener("click", closeTemplateModal);
+document.getElementById("confirm-tb-btn")?.addEventListener("click", async () => {
+  const blockType = document.getElementById("tb-block-type").value;
+  const shortName = document.getElementById("tb-short-name").value.trim();
+  const content = document.getElementById("tb-content").value.trim();
+  if (!shortName) {
+    alert("請輸入「按鈕短名稱」");
+    return;
+  }
+  if (!content) {
+    alert("請輸入「完整敘述內容」");
+    return;
+  }
+  const record = {
+    Template_ID: editingTemplateRecord ? editingTemplateRecord.id : `tpl_${Date.now()}`,
+    Block_Type: editingTemplateRecord ? editingTemplateRecord.blockType : blockType,
+    Short_Name: shortName,
+    Content: content,
+    Updated_At: new Date().toISOString()
+  };
+  closeTemplateModal();
+  await saveTemplateToGASAndLocal(record);
+});
 
 document.getElementById("clear-purpose-blocks-btn")?.addEventListener("click", () => {
   selectedPurposeBlockKeys = [];
@@ -3531,7 +4106,7 @@ document.getElementById("block-timeline-select")?.addEventListener("change", fun
 });
 
 document.getElementById("inp-category")?.addEventListener("change", function () {
-  applyCategoryMatrixToPlan(this.value, false);
+  applyCategoryPresetBundle(this.value);
 });
 
 // 初始化首次畫面：預設進入「＋ 建立全新空白活動（清空欄位）」狀態並顯示反白範例提示

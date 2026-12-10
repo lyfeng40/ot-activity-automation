@@ -187,6 +187,57 @@ body {
   box-shadow: 0 2px 6px rgba(139, 105, 48, 0.22);
 }
 
+.block-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.block-manage-actions {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  z-index: 10;
+}
+
+.block-edit-mini,
+.block-del-mini {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  padding: 0;
+}
+
+.block-edit-mini {
+  background: #0284C7;
+  color: #FFFFFF;
+}
+
+.block-edit-mini:hover {
+  background: #0369A1;
+}
+
+.block-del-mini {
+  background: #E11D48;
+  color: #FFFFFF;
+}
+
+.block-del-mini:hover {
+  background: #BE123C;
+}
+
 /* 活動總覽大廳卡片（含頂部 88px 漸層視覺橫幅，無多餘外層留白） */
 .lobby-square-card {
   min-height: 360px;
