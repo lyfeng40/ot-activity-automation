@@ -163,12 +163,12 @@
       background: rgba(255, 255, 255, 0.28);
     }
 
-    /* 活動總覽大廳正方形卡片 */
+    /* 活動總覽大廳卡片（含頂部視覺橫幅與固定比例） */
     .lobby-square-card {
-      aspect-ratio: 1 / 1;
+      min-height: 360px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      overflow: hidden;
     }
 
     /* 列印設定：嚴格只列印當前顯示頁籤 */
@@ -308,11 +308,11 @@
             準備就緒
           </span>
         </div>
-        <div class="flex gap-2">
-          <select id="history-select" class="flex-1 rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
+        <div class="flex items-center gap-2 w-full">
+          <select id="history-select" class="flex-1 min-w-0 w-full rounded-xl border-2 border-[#CBD5E1] bg-[#FCFDFC] px-3 py-2.5 text-base font-bold text-[#111827] focus:border-[#0D9488] outline-none">
             <option value="">＋ 建立全新空白活動（清空欄位）</option>
           </select>
-          <button id="refresh-list-btn" type="button" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#88C2C8] text-[#14535B] font-bold cursor-pointer whitespace-nowrap" title="重新從 GAS 讀取清單">
+          <button id="refresh-list-btn" type="button" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border border-[#88C2C8] text-[#14535B] font-bold cursor-pointer whitespace-nowrap" title="重新從 GAS 讀取清單">
             <i data-lucide="refresh-cw" class="w-5 h-5"></i>
           </button>
         </div>

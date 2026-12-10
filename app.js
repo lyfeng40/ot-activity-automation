@@ -1320,6 +1320,53 @@ async function loadRegistry() {
   renderLobbyCards();
 }
 
+function getCardThemeBanner(title, category) {
+  const txt = `${title || ""} ${category || ""}`;
+  if (/博物館|展|法老|藝術/.test(txt)) {
+    return {
+      bg: "linear-gradient(135deg, #F5EFE6 0%, #E8DFCA 100%)",
+      icon: "🏛️",
+      sublabel: "藝文展覽導覽",
+      textColor: "#6B532B",
+      borderColor: "#DFD3B8"
+    };
+  }
+  if (/Outlet|購物|餐|吃|市集/i.test(txt)) {
+    return {
+      bg: "linear-gradient(135deg, #F9ECEC 0%, #F2D7D5 100%)",
+      icon: "🛍️",
+      sublabel: "商場消費與社區體驗",
+      textColor: "#7A3E3B",
+      borderColor: "#E8C5C2"
+    };
+  }
+  if (/公車|火車|公園|踏青|健行/.test(txt)) {
+    return {
+      bg: "linear-gradient(135deg, #EAF4F0 0%, #D4E8DF 100%)",
+      icon: "🚌",
+      sublabel: "大眾運輸與戶外適應",
+      textColor: "#245744",
+      borderColor: "#BDD8CB"
+    };
+  }
+  if (/柚子|中秋|節|手作|義賣|燈籠/.test(txt)) {
+    return {
+      bg: "linear-gradient(135deg, #FDF2E9 0%, #FAE5D3 100%)",
+      icon: "🏮",
+      sublabel: "節慶手作與公益參與",
+      textColor: "#844D1B",
+      borderColor: "#F0D3B8"
+    };
+  }
+  return {
+    bg: "linear-gradient(135deg, #E6F4F1 0%, #CCE8E2 100%)",
+    icon: "📋",
+    sublabel: "職能治療團體活動",
+    textColor: "#14535B",
+    borderColor: "#B3DBD3"
+  };
+}
+
 function renderLobbyCards() {
   const grid = document.getElementById("lobby-cards-grid");
   if (!grid) return;
@@ -1327,12 +1374,16 @@ function renderLobbyCards() {
 
   const cards = [];
 
-  // 1) 加入 GAS / 本機策展活動
+  // 1) 加入 GAS / 本機已建立的正式活動（隱藏未儲存的空白草稿佔位卡）
   cachedActivities.forEach((act) => {
+    const title = String(act.Title || "").trim();
+    if (!title || act.Status === "空白草稿" || /新活動企劃草稿|尚未建立/.test(title)) {
+      return;
+    }
     cards.push({
       kind: "gas",
       id: act.Activity_ID,
-      title: act.Title || "未命名活動",
+      title,
       date: act.Date || "-",
       category: act.AI_JSON?.category || "社區適應外出",
       status: act.Status || "籌備中",
@@ -1365,43 +1416,54 @@ function renderLobbyCards() {
   });
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-10 text-center text-lg font-bold text-[#476268]">找不到符合條件的活動，請試試其他關鍵字或點擊「＋ 新增五合一活動」！</div>`;
+    grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-10 text-center text-lg font-bold text-[#476268]">目前尚無活動或找不到符合關鍵字的紀錄，請點擊右上角「＋ 新增／編輯活動」建立第一筆企劃！</div>`;
     return;
   }
 
   grid.innerHTML = filtered
-    .map(
-      (c, idx) => `
-      <article class="glass-card rounded-3xl p-6 lobby-square-card border-2 border-white/95 hover:border-[#0D9488] transition shadow-md">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-3 py-1 rounded-full bg-[#E4F2F3] text-[#14535B] font-black text-xs border border-[#9CCED3]">${c.category}</span>
-            <span class="px-2.5 py-1 rounded-full ${c.status === "已結案" ? "bg-emerald-100 text-emerald-800" : "bg-[#FEF3C7] text-[#92400E]"} font-black text-xs">${c.status}</span>
+    .map((c, idx) => {
+      const banner = getCardThemeBanner(c.title, c.category);
+      return `
+      <article class="glass-card rounded-3xl lobby-square-card border-2 border-white/95 hover:border-[#0D9488] transition shadow-md">
+        <!-- 智慧主題視覺橫幅（88px 高，低飽和莫蘭迪漸層＋大圖示，免外部圖片防破圖） -->
+        <div class="h-[88px] px-5 flex items-center justify-between gap-3 shrink-0" style="background: ${banner.bg}; border-bottom: 1.5px solid ${banner.borderColor};">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-12 h-12 rounded-2xl bg-white/80 shadow-sm flex items-center justify-center text-3xl shrink-0" aria-hidden="true">${banner.icon}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-black tracking-wide truncate" style="color: ${banner.textColor};">${banner.sublabel}</p>
+              <p class="text-xs font-bold opacity-85 truncate" style="color: ${banner.textColor};">${c.category}</p>
+            </div>
           </div>
-          <p class="text-sm font-bold text-[#2A6F77] flex items-center gap-1.5">
-            <span>📅 ${c.date}</span>
-            ${c.regCount !== null ? `<span>｜👥 ${c.regCount} 人報名</span>` : `<span>｜🏺 專題網頁</span>`}
-          </p>
-          <a href="${c.promoHref}" target="_blank" rel="noopener noreferrer" class="block text-xl font-black text-[#132529] hover:text-[#0F766E] leading-snug line-clamp-3 transition">${c.title}</a>
-          <p class="text-xs font-mono text-[#5B7A80]">${c.id}</p>
+          <span class="px-2.5 py-1 rounded-full shrink-0 ${c.status === "已結案" ? "bg-emerald-100 text-emerald-800" : "bg-white/85 text-[#92400E]"} font-black text-xs shadow-sm">${c.status}</span>
         </div>
 
-        <div class="space-y-2 pt-3 border-t border-[#DCECEE]">
-          <a href="${c.promoHref}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] text-white font-black text-sm flex items-center justify-center gap-1.5 shadow-sm hover:brightness-105 transition">
-            <span>🎮 開啟 15 分鐘互動報名網頁</span>
-          </a>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-load-card="${idx}" class="py-2 px-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border-2 border-[#68B0B8] text-[#14535B] font-black text-sm flex items-center justify-center gap-1 cursor-pointer transition">
-              <span>✏️ 編輯</span>
-            </button>
-            <a href="report.html" class="py-2 px-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE0CE] border border-[#D4BA88] text-[#5C4318] font-bold text-sm flex items-center justify-center gap-1 transition">
-              <span>📊 成果結案</span>
+        <div class="p-5 flex-1 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <p class="text-sm font-bold text-[#2A6F77] flex items-center gap-1.5">
+              <span>📅 ${c.date}</span>
+              ${c.regCount !== null ? `<span>｜👥 ${c.regCount} 人報名</span>` : `<span>｜🏺 專題網頁</span>`}
+            </p>
+            <a href="${c.promoHref}" target="_blank" rel="noopener noreferrer" class="block text-xl font-black text-[#132529] hover:text-[#0F766E] leading-snug line-clamp-3 transition">${c.title}</a>
+            <p class="text-xs font-mono text-[#5B7A80] truncate">${c.id}</p>
+          </div>
+
+          <div class="space-y-2 pt-3 border-t border-[#DCECEE]">
+            <a href="${c.promoHref}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0D9488] to-[#0F766E] text-white font-black text-sm flex items-center justify-center gap-1.5 shadow-sm hover:brightness-105 transition">
+              <span>🎮 開啟 15 分鐘互動報名網頁</span>
             </a>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-load-card="${idx}" class="py-2 px-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border-2 border-[#68B0B8] text-[#14535B] font-black text-sm flex items-center justify-center gap-1 cursor-pointer transition">
+                <span>✏️ 編輯</span>
+              </button>
+              <a href="report.html" class="py-2 px-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE0CE] border border-[#D4BA88] text-[#5C4318] font-bold text-sm flex items-center justify-center gap-1 transition">
+                <span>📊 成果結案</span>
+              </a>
+            </div>
           </div>
         </div>
       </article>
-    `
-    )
+    `;
+    })
     .join("");
 
   grid.querySelectorAll("[data-load-card]").forEach((btn) => {
