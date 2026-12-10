@@ -1122,12 +1122,11 @@ function renderActivityPreview(activityObj) {
   document.querySelectorAll("[data-bind]").forEach((el) => {
     const key = el.getAttribute("data-bind");
     const val = getNestedValue(ai, key);
-    if (val !== undefined && val !== "") {
-      if (key === "plan.purpose" || key === "plan.method") {
-        renderNumberedListIntoCell(el, String(val));
-      } else {
-        el.innerText = String(val);
-      }
+    const textVal = val !== undefined && val !== null ? String(val) : "";
+    if (key === "plan.purpose" || key === "plan.method") {
+      renderNumberedListIntoCell(el, textVal);
+    } else {
+      el.innerText = textVal;
     }
   });
 
@@ -1444,48 +1443,136 @@ function renderLobbyCards() {
   });
 }
 
+function buildBlankDraftActivity(freshId) {
+  return {
+    Activity_ID: freshId,
+    Created_At: new Date().toISOString(),
+    Date: "",
+    Time: "",
+    Title: "",
+    Location: "",
+    Cost_Info: "",
+    Transport: "",
+    Attendance_Count: "",
+    Satisfaction_Avg: "",
+    Status: "空白草稿",
+    AI_JSON: {
+      category: "社區適應外出",
+      goals: [],
+      notes: "",
+      autoLocation: "",
+      autoTransport: "",
+      plan: {
+        groupName: "",
+        leaders: "",
+        dateTime: "",
+        location: "",
+        topic: "",
+        purpose: "1. \n2. \n3. ",
+        matrix: {
+          主動性: "低-中",
+          體力: "中",
+          注意力: "中",
+          粗動作: "低-中",
+          精細動作: "低",
+          知覺動作: "中",
+          認知: "中-高",
+          人際互動: "中-高"
+        },
+        method: "1. \n2. \n3. ",
+        timeline: [
+          { minutes: "", stage: "報到暖身", steps: "" },
+          { minutes: "", stage: "主要活動", steps: "" },
+          { minutes: "", stage: "總結分享", steps: "" }
+        ],
+        observation: "活動觀察記錄或特殊表現：\n",
+        reflection: "檢討建議與回饋：\n1. \n2. "
+      },
+      intent: {
+        title: "＿＿＿＿＿＿＿＿ 意向書",
+        dateTime: "",
+        content: "",
+        cost: "",
+        transport: "",
+        itinerary: "",
+        precautions: DEFAULT_INTENT_PRECAUTIONS
+      },
+      consent: {
+        category: "社區適應外出",
+        title: "＿＿＿＿＿＿＿＿",
+        purpose: "",
+        time: "",
+        meetingPlace: "奇美醫學中心精神醫學部門診大廳（請提前 15 分鐘報到）",
+        location: "",
+        cost: "",
+        uniformNote: "依團體服規定穿著",
+        slipTitle: "＿＿＿＿＿＿＿＿"
+      },
+      survey: {
+        greeting: "您好，感謝您參加職能治療師帶領的「＿＿＿＿＿＿＿＿」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。",
+        importanceExample: "（例：）",
+        engagementExample: "（例：）",
+        resourceItems: ["", "", "", "", ""],
+        openQuestions: normalizeOpenQuestions([
+          "四、",
+          "五、",
+          "五-1、",
+          "六、",
+          "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+        ]),
+        benefitExamples: {
+          cognitive: "（例：）",
+          lifeSkill: "（例：）",
+          leisure: "（例：）",
+          social: "（例：）"
+        },
+        festivalDeleted: false,
+        enablePage3: false,
+        festivalPrompt: "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：",
+        festivalItems:
+          "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+          "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+          "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿"
+      },
+      game: {
+        templateType: "ai_custom",
+        highlights: { date: "", meetingTime: "", location: "", feature: "" },
+        stage1Quiz: [],
+        stage2Challenges: [],
+        stage3Goals: []
+      }
+    }
+  };
+}
+
 function resetEditorToBlank() {
   selectedHistoryId = "";
+  const freshId = `act_${Date.now()}`;
+
   const catEl = document.getElementById("inp-category");
   if (catEl) catEl.value = "社區適應外出";
   const tplEl = document.getElementById("inp-promo-template");
   if (tplEl) tplEl.value = "ai_custom";
+
   ["inp-title", "inp-date", "inp-time", "inp-location", "inp-cost", "inp-transport", "inp-leader", "inp-notes"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
 
+  selectedGoals = new Set();
+  renderGoalChips();
+
   const sel = document.getElementById("history-select");
   if (sel) sel.value = "";
 
-  const previewInput = {
-    category: "社區適應外出",
-    promoTemplate: "ai_custom",
-    title: "（新活動企劃草稿）",
-    date: "115年12月20日",
-    time: "13:00-16:30",
-    location: "奇美博物館（台南市仁德區文華路二段66號）",
-    cost: "依實際活動公告",
-    transport: "大台南公車",
-    leader: "李宜峰職能治療師",
-    notes: "",
-    goals: Array.from(selectedGoals)
-  };
-
-  const blankActivity = {
-    Activity_ID: "尚未建立",
-    Created_At: new Date().toISOString(),
-    Date: previewInput.date,
-    Time: previewInput.time,
-    Title: "尚未建立活動",
-    Location: previewInput.location,
-    Cost_Info: previewInput.cost,
-    Transport: previewInput.transport,
-    AI_JSON: buildSmartTemplate(previewInput),
-    Status: "空白草稿"
-  };
-
+  const blankActivity = buildBlankDraftActivity(freshId);
   renderActivityPreview(blankActivity);
+
+  const badge = document.getElementById("sync-status-badge");
+  if (badge) {
+    badge.textContent = "準備就緒（新空白草稿）";
+    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#E4F2F3] text-[#14535B] border border-[#96CDD3]";
+  }
   const statusEl = document.getElementById("generate-status");
   if (statusEl) statusEl.textContent = "";
 }
@@ -1503,7 +1590,9 @@ function loadActivityIntoEditor(act) {
   document.getElementById("inp-transport").value = act.Transport || "";
   const leaderEl = document.getElementById("inp-leader");
   if (leaderEl) leaderEl.value = act.AI_JSON?.plan?.leaders || "";
-  if (Array.isArray(act.AI_JSON?.goals) && act.AI_JSON.goals.length > 0) {
+  const notesEl = document.getElementById("inp-notes");
+  if (notesEl) notesEl.value = act.AI_JSON?.notes || "";
+  if (Array.isArray(act.AI_JSON?.goals)) {
     selectedGoals = new Set(act.AI_JSON.goals);
     renderGoalChips();
   }
@@ -1516,10 +1605,11 @@ async function syncActivityToGAS(activityObj) {
   if (!settings.gasUrl) {
     badge.textContent = "已暫存於本機（未設定 GAS）";
     badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]";
-    return false;
+    return { synced: false, id: activityObj.Activity_ID };
   }
 
   badge.textContent = "雲端同步中…";
+  badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]";
   try {
     const res = await fetch(settings.gasUrl, {
       method: "POST",
@@ -1527,14 +1617,29 @@ async function syncActivityToGAS(activityObj) {
       body: JSON.stringify({ action: "saveActivity", activity: activityObj })
     });
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "GAS 寫入失敗");
-    badge.textContent = "已同步 Google 試算表";
-    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#CCFBF1] text-[#115E59] border border-[#14B8A6]";
-    return true;
+    const isOk = data.ok === true || data.status === "ok";
+    if (!isOk) throw new Error(data.error || data.message || "GAS 寫入失敗");
+
+    const returnedId = String(data.id || data.Activity_ID || activityObj.Activity_ID || "").trim();
+    if (returnedId) {
+      activityObj.Activity_ID = returnedId;
+      selectedHistoryId = returnedId;
+      document.getElementById("display-activity-id").textContent = returnedId;
+      const promoUrl = getPromoUrl(returnedId);
+      document.getElementById("display-promo-url").textContent = promoUrl;
+      renderQRCode(promoUrl);
+    }
+
+    upsertCache(activityObj);
+    renderHistorySelect();
+
+    badge.textContent = "雲端已同步";
+    badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-400";
+    return { synced: true, id: activityObj.Activity_ID };
   } catch (err) {
     badge.textContent = "雲端同步失敗（已本機備份）";
     badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-[#FEE2E2] text-[#991B1B] border border-[#F87171]";
-    return false;
+    return { synced: false, id: activityObj.Activity_ID };
   }
 }
 
@@ -1552,7 +1657,8 @@ async function fetchActivityListFromGAS() {
     const sep = settings.gasUrl.includes("?") ? "&" : "?";
     const res = await fetch(`${settings.gasUrl}${sep}action=list`);
     const data = await res.json();
-    if (data.ok && Array.isArray(data.activities)) {
+    const isOk = data.ok === true || data.status === "ok";
+    if (isOk && Array.isArray(data.activities)) {
       cachedActivities = data.activities.map((a) => ({
         ...a,
         AI_JSON: a.AI_JSON || buildSmartTemplate({
@@ -2546,29 +2652,32 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
     if (input.locationWasBlank) document.getElementById("inp-location").value = finalLocation;
     if (input.transportWasBlank) document.getElementById("inp-transport").value = finalTransport;
 
-    const dateNum = input.date.replace(/\D/g, "").slice(0, 8) || "1151220";
-    const activityId = `ACT-${dateNum}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const existingId = currentActivity?.Activity_ID && currentActivity.Activity_ID !== "尚未建立"
+      ? currentActivity.Activity_ID
+      : `act_${Date.now()}`;
+    const activityId = existingId;
 
     const newActivity = {
       Activity_ID: activityId,
-      Created_At: new Date().toISOString(),
+      Created_At: currentActivity?.Created_At || new Date().toISOString(),
       Date: input.date,
       Time: input.time,
       Title: input.title,
       Location: finalLocation,
       Cost_Info: input.cost,
       Transport: finalTransport,
-      AI_JSON: aiData,
-      Attendance_Count: "",
-      Satisfaction_Avg: "",
-      Status: "籌備中"
+      AI_JSON: { ...aiData, notes: input.notes },
+      Attendance_Count: currentActivity?.Attendance_Count || "",
+      Satisfaction_Avg: currentActivity?.Satisfaction_Avg || "",
+      Status: currentActivity?.Status === "已結案" ? "已結案" : "籌備中"
     };
 
     selectedHistoryId = newActivity.Activity_ID;
     upsertCache(newActivity);
     renderActivityPreview(newActivity);
-    setGenerateProgress(94, "⚡ 正在背景寫入 Google 試算表…");
-    syncActivityToGAS(newActivity); // 背景靜默同步，不卡住使用者預覽時間
+    setGenerateProgress(92, "⚡ 正在存入 Google 試算表並鎖定活動編號…");
+    const syncRes = await syncActivityToGAS(newActivity);
+    const lockedId = syncRes?.id || newActivity.Activity_ID;
 
     const activeModelLabel = settings.geminiModel && settings.geminiModel !== "auto"
       ? settings.geminiModel
@@ -2577,8 +2686,8 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
     setGenerateProgress(
       100,
       settings.geminiKey
-        ? `✅ AI 五合一企劃生成完成！（${activityId}｜模型：${activeModelLabel}）`
-        : `✅ 已生成臨床範本企劃（${activityId}），可至「系統設定」填入 Gemini API Key 啟用極速 AI 客製。`
+        ? `✅ AI 五合一企劃生成完成並已存檔！（${lockedId}｜模型：${activeModelLabel}）`
+        : `✅ 已生成臨床範本企劃（${lockedId}），可至「系統設定」填入 Gemini API Key 啟用極速 AI 客製。`
     );
   } catch (err) {
     console.error(err);
@@ -2587,7 +2696,9 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
       `⚠️ 生成發生錯誤：${err.message}（已改用智慧範本載入）`
     );
     const fallback = buildSmartTemplate(input);
-    const activityId = `ACT-${Date.now().toString().slice(-6)}`;
+    const activityId = currentActivity?.Activity_ID && currentActivity.Activity_ID !== "尚未建立"
+      ? currentActivity.Activity_ID
+      : `act_${Date.now()}`;
     const newActivity = {
       Activity_ID: activityId,
       Created_At: new Date().toISOString(),
@@ -2597,12 +2708,13 @@ document.getElementById("activity-form").addEventListener("submit", async (e) =>
       Location: input.location,
       Cost_Info: input.cost,
       Transport: input.transport,
-      AI_JSON: fallback,
+      AI_JSON: { ...fallback, notes: input.notes },
       Status: "籌備中"
     };
     selectedHistoryId = newActivity.Activity_ID;
     upsertCache(newActivity);
     renderActivityPreview(newActivity);
+    await syncActivityToGAS(newActivity);
   } finally {
     btn.disabled = false;
     btn.classList.remove("opacity-70");
@@ -2638,9 +2750,78 @@ document.getElementById("history-select").addEventListener("change", function ()
 document.getElementById("refresh-list-btn").addEventListener("click", fetchActivityListFromGAS);
 
 document.getElementById("save-edits-btn").addEventListener("click", async () => {
+  if (!currentActivity) return;
+  if (!currentActivity.Activity_ID || currentActivity.Activity_ID === "尚未建立") {
+    currentActivity.Activity_ID = `act_${Date.now()}`;
+  }
+
+  // 途徑 B（手動存檔）：同步左側表單手動填寫內容 ＋ 右側 contenteditable 文件微調
+  const leftTitle = document.getElementById("inp-title").value.trim();
+  const leftDate = document.getElementById("inp-date").value.trim();
+  const leftTime = document.getElementById("inp-time").value.trim();
+  const leftLoc = document.getElementById("inp-location").value.trim();
+  const leftCost = document.getElementById("inp-cost").value.trim();
+  const leftTrans = document.getElementById("inp-transport").value.trim();
+  const leftLeader = document.getElementById("inp-leader").value.trim();
+  const leftNotes = document.getElementById("inp-notes").value.trim();
+  const leftCat = document.getElementById("inp-category").value;
+
   harvestDomEdits();
-  await syncActivityToGAS(currentActivity);
-  document.getElementById("generate-status").textContent = "✅ 已儲存您的線上微調內容！";
+
+  if (leftTitle) {
+    currentActivity.Title = leftTitle;
+    if (!currentActivity.AI_JSON.plan.topic) currentActivity.AI_JSON.plan.topic = leftTitle;
+    if (!currentActivity.AI_JSON.intent.title || currentActivity.AI_JSON.intent.title.includes("＿＿＿＿")) {
+      currentActivity.AI_JSON.intent.title = `${leftTitle} 意向書`;
+    }
+    if (!currentActivity.AI_JSON.consent.title || currentActivity.AI_JSON.consent.title.includes("＿＿＿＿")) {
+      currentActivity.AI_JSON.consent.title = leftTitle;
+      currentActivity.AI_JSON.consent.slipTitle = leftTitle;
+    }
+  }
+  if (leftDate) currentActivity.Date = leftDate;
+  if (leftTime) currentActivity.Time = leftTime;
+  if (leftDate || leftTime) {
+    const dt = `${currentActivity.Date || ""} ${currentActivity.Time || ""}`.trim();
+    if (!currentActivity.AI_JSON.plan.dateTime) currentActivity.AI_JSON.plan.dateTime = dt;
+    if (!currentActivity.AI_JSON.intent.dateTime) currentActivity.AI_JSON.intent.dateTime = dt;
+    if (!currentActivity.AI_JSON.consent.time) currentActivity.AI_JSON.consent.time = dt;
+  }
+  if (leftLoc) {
+    currentActivity.Location = leftLoc;
+    if (!currentActivity.AI_JSON.plan.location) currentActivity.AI_JSON.plan.location = leftLoc;
+    if (!currentActivity.AI_JSON.consent.location) currentActivity.AI_JSON.consent.location = leftLoc;
+  }
+  if (leftCost) {
+    currentActivity.Cost_Info = leftCost;
+    if (!currentActivity.AI_JSON.intent.cost) currentActivity.AI_JSON.intent.cost = leftCost;
+    if (!currentActivity.AI_JSON.consent.cost) currentActivity.AI_JSON.consent.cost = leftCost;
+  }
+  if (leftTrans) {
+    currentActivity.Transport = leftTrans;
+    if (!currentActivity.AI_JSON.intent.transport) currentActivity.AI_JSON.intent.transport = leftTrans;
+  }
+  if (leftLeader && !currentActivity.AI_JSON.plan.leaders) {
+    currentActivity.AI_JSON.plan.leaders = leftLeader;
+  }
+  currentActivity.AI_JSON.category = leftCat;
+  currentActivity.AI_JSON.notes = leftNotes;
+  currentActivity.AI_JSON.goals = Array.from(selectedGoals);
+  if (currentActivity.Status === "空白草稿") currentActivity.Status = "籌備中";
+
+  selectedHistoryId = currentActivity.Activity_ID;
+  upsertCache(currentActivity);
+  renderActivityPreview(currentActivity);
+  renderHistorySelect();
+
+  const btn = document.getElementById("save-edits-btn");
+  btn.disabled = true;
+  const syncRes = await syncActivityToGAS(currentActivity);
+  btn.disabled = false;
+
+  document.getElementById("generate-status").textContent = syncRes?.synced
+    ? `✅ 已儲存並同步至雲端！（${currentActivity.Activity_ID}）`
+    : `✅ 已暫存於本機與選單（${currentActivity.Activity_ID}）`;
 });
 
 document.getElementById("download-current-docx-btn").addEventListener("click", downloadCurrentDocx);
@@ -2835,16 +3016,26 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
   const url = document.getElementById("cfg-gas-url").value.trim();
   const out = document.getElementById("gas-test-result");
   if (!url) {
-    out.textContent = "請先貼上 GAS Web App URL";
+    out.className = "text-xs font-bold mt-1 text-amber-700";
+    out.textContent = "⚠️ 請先貼上 GAS Web App URL";
     return;
   }
+  out.className = "text-xs font-bold mt-1 text-[#0F766E]";
   out.textContent = "測試連線中…";
   try {
     const sep = url.includes("?") ? "&" : "?";
     const res = await fetch(`${url}${sep}action=ping`);
     const data = await res.json();
-    out.textContent = data.ok ? `✅ ${data.message}` : `⚠️ ${data.error}`;
+    const isOk = data.ok === true || data.status === "ok";
+    if (isOk) {
+      out.className = "text-xs font-bold mt-1 text-emerald-700";
+      out.textContent = `✅ ${data.message || "GAS 雲端資料庫連線成功，資料表已就緒！"}`;
+    } else {
+      out.className = "text-xs font-bold mt-1 text-amber-700";
+      out.textContent = `⚠️ ${data.error || data.message || "後端回傳異常狀態"}`;
+    }
   } catch (err) {
+    out.className = "text-xs font-bold mt-1 text-rose-700";
     out.textContent = `❌ 無法連線（請確認 GAS 已部署且存取權限為「所有人」）：${err.message}`;
   }
 });
