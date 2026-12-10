@@ -946,8 +946,12 @@
     }
 
     function inferSharePointTheme(category) {
-      if (category === "院內節慶與公益活動") return "精神病去汙名化之病友活動";
-      if (category === "義賣與復健市集") return "精神病去汙名化之病友社區適應活動(自我汙名、社會汙名)";
+      if (["創作工藝與美感表達", "節慶同樂與大型團體", "院內節慶與公益活動"].includes(category)) {
+        return "精神病去汙名化之病友活動";
+      }
+      if (["復健訓練與公益市場", "義賣與復健市集"].includes(category)) {
+        return "精神病去汙名化之病友社區適應活動(自我汙名、社會汙名)";
+      }
       return "精神病去汙名化之病友社區適應活動";
     }
 
@@ -1030,17 +1034,51 @@
       };
     }
 
+    function formatROCDateForReport(val) {
+      const s = String(val || "").trim();
+      if (!s) return "";
+      if (/^\d{2,3}年\d{1,2}月\d{1,2}日$/.test(s)) return s;
+      const jsDateMatch = s.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\b/);
+      if (jsDateMatch) {
+        const monthMap = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+        const m = monthMap[jsDateMatch[1]];
+        const d = parseInt(jsDateMatch[2], 10);
+        let y = parseInt(jsDateMatch[3], 10);
+        if (y >= 1911) y -= 1911;
+        if (m && d) return `${y}年${String(m).padStart(2, "0")}月${String(d).padStart(2, "0")}日`;
+      }
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T|$)/);
+      if (isoMatch) {
+        let y = parseInt(isoMatch[1], 10);
+        if (y >= 1911) y -= 1911;
+        return `${y}年${String(parseInt(isoMatch[2], 10)).padStart(2, "0")}月${String(parseInt(isoMatch[3], 10)).padStart(2, "0")}日`;
+      }
+      return s;
+    }
+
     async function loadActivities() {
+      const urlId = (new URLSearchParams(window.location.search).get("id") || "").trim();
       let cache = [];
       try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]"); } catch (e) {}
+      activities = [];
 
       if (settings.gasUrl) {
         try {
           const sep = settings.gasUrl.includes("?") ? "&" : "?";
-          const res = await fetch(`${settings.gasUrl}${sep}action=list`);
+          const res = await fetch(`${settings.gasUrl}${sep}action=list&_t=${Date.now()}`, { cache: "no-store" });
           const data = await res.json();
-          if (data.ok && Array.isArray(data.activities) && data.activities.length > 0) {
-            activities = data.activities;
+          if (data.ok && Array.isArray(data.activities)) {
+            activities = data.activities.map((a) => {
+              let parsedAi = a.AI_JSON;
+              if (typeof parsedAi === "string") {
+                try { parsedAi = JSON.parse(parsedAi); } catch (e) { parsedAi = {}; }
+              }
+              return {
+                ...a,
+                Date: formatROCDateForReport(a.Date || ""),
+                AI_JSON: parsedAi || {}
+              };
+            });
             localStorage.setItem(CACHE_KEY, JSON.stringify(activities.slice(0, 40)));
           }
         } catch (err) {}
@@ -1055,7 +1093,7 @@
           Location: "MITSUI OUTLET PARK 台南（台南市歸仁區歸仁大道101號）",
           Cost_Info: "午餐自理、車資愛心卡",
           AI_JSON: {
-            category: "社區適應外出",
+            category: "社區適應與生活實境",
             goals: ["人際互動", "社區適應", "購票與金錢訓練"],
             plan: {
               purpose: "1. 提升社區交通與自主預算管理能力。\n2. 增進同儕合宜社交互動與社區適應自信心。",
@@ -1068,18 +1106,27 @@
 
       const sel = document.getElementById("activity-select");
       sel.innerHTML = activities
-        .map((a) => `<option value="${a.Activity_ID}">${a.Date || ""}｜${a.Title} (${a.Status || "籌備中"})</option>`)
+        .map((a) => `<option value="${a.Activity_ID}">${formatROCDateForReport(a.Date) || ""}｜${a.Title} (${a.Status || "籌備中"})</option>`)
         .join("");
 
-      selectActivity(activities[0].Activity_ID);
+      const initialId = urlId && activities.some((a) => a.Activity_ID === urlId)
+        ? urlId
+        : activities[0].Activity_ID;
+      sel.value = initialId;
+      selectActivity(initialId);
     }
 
     function selectActivity(activityId) {
       selectedActivity = activities.find((a) => a.Activity_ID === activityId) || activities[0];
       if (!selectedActivity) return;
+      if (typeof selectedActivity.AI_JSON === "string") {
+        try { selectedActivity.AI_JSON = JSON.parse(selectedActivity.AI_JSON); } catch (e) { selectedActivity.AI_JSON = {}; }
+      }
 
       const roster = getMergedRoster(selectedActivity);
-      document.getElementById("nav-promo-link").href = `promo.html?id=${encodeURIComponent(selectedActivity.Activity_ID)}`;
+      const promoUrlObj = new URL(`promo.html?id=${encodeURIComponent(selectedActivity.Activity_ID)}`, window.location.href);
+      if (settings.gasUrl) promoUrlObj.searchParams.set("gas", settings.gasUrl);
+      document.getElementById("nav-promo-link").href = promoUrlObj.href;
       document.getElementById("reg-count-badge").textContent = `${roster.length} 人已線上報名`;
 
       const { rocYear, isoDate } = parseDateToRocAndIso(selectedActivity.Date);

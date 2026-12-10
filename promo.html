@@ -349,20 +349,61 @@
       };
     }
 
+    function formatROCDate(val) {
+      const s = String(val || "").trim();
+      if (!s) return "";
+      if (/^\d{2,3}年\d{1,2}月\d{1,2}日$/.test(s)) return s;
+      const rocMatch = s.match(/^(\d{2,3})[年\/\-\.](\d{1,2})[月\/\-\.](\d{1,2})日?$/);
+      if (rocMatch) {
+        let y = parseInt(rocMatch[1], 10);
+        if (y >= 1911) y -= 1911;
+        return `${y}年${String(parseInt(rocMatch[2], 10)).padStart(2, "0")}月${String(parseInt(rocMatch[3], 10)).padStart(2, "0")}日`;
+      }
+      const jsDateMatch = s.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\b/);
+      if (jsDateMatch) {
+        const monthMap = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+        const m = monthMap[jsDateMatch[1]];
+        const d = parseInt(jsDateMatch[2], 10);
+        let y = parseInt(jsDateMatch[3], 10);
+        if (y >= 1911) y -= 1911;
+        if (m && d) return `${y}年${String(m).padStart(2, "0")}月${String(d).padStart(2, "0")}日`;
+      }
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:T|$)/);
+      if (isoMatch) {
+        let y = parseInt(isoMatch[1], 10);
+        if (y >= 1911) y -= 1911;
+        return `${y}年${String(parseInt(isoMatch[2], 10)).padStart(2, "0")}月${String(parseInt(isoMatch[3], 10)).padStart(2, "0")}日`;
+      }
+      return s;
+    }
+
     async function loadActivity() {
       const params = new URLSearchParams(window.location.search);
       const targetId = params.get("id");
+      const paramGas = (params.get("gas") || "").trim();
+      if (paramGas) {
+        settings.gasUrl = paramGas;
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (e) {}
+      } else {
+        try {
+          const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+          if (stored.gasUrl) settings.gasUrl = stored.gasUrl;
+        } catch (e) {}
+      }
 
       let cache = [];
       try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "[]"); } catch (e) {}
 
+      activity = null;
       if (settings.gasUrl) {
         try {
           const sep = settings.gasUrl.includes("?") ? "&" : "?";
           const url = targetId
-            ? `${settings.gasUrl}${sep}action=get&id=${encodeURIComponent(targetId)}`
-            : `${settings.gasUrl}${sep}action=list`;
-          const res = await fetch(url);
+            ? `${settings.gasUrl}${sep}action=get&id=${encodeURIComponent(targetId)}&_t=${Date.now()}`
+            : `${settings.gasUrl}${sep}action=list&_t=${Date.now()}`;
+          const res = await fetch(url, { cache: "no-store" });
           const data = await res.json();
           if (data.ok) {
             activity = targetId ? data.activity : (data.activities?.[0] || null);
@@ -378,6 +419,13 @@
 
       if (!activity) {
         activity = getFallbackActivity();
+      }
+
+      if (typeof activity.AI_JSON === "string") {
+        try { activity.AI_JSON = JSON.parse(activity.AI_JSON); } catch (e) { activity.AI_JSON = {}; }
+      }
+      if (activity.Date) {
+        activity.Date = formatROCDate(activity.Date);
       }
 
       renderPage();
@@ -1153,14 +1201,20 @@
       });
       localStorage.setItem(LOCAL_REG_KEY, JSON.stringify(localMap));
 
+      const activeGasUrl = (
+        settings.gasUrl ||
+        new URLSearchParams(window.location.search).get("gas") ||
+        ""
+      ).trim();
+
       let syncMsg = "✅ 已儲存本機通行證（若要跨裝置同步至試算表，請於主控台設定 GAS URL）";
-      if (settings.gasUrl) {
-        try {
-          const res = await fetch(settings.gasUrl, {
+      if (activeGasUrl) {
+        const postReg = async (actName) => {
+          const res = await fetch(activeGasUrl, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
-              action: "registerMember",
+              action: actName,
               Activity_ID: activity.Activity_ID,
               Member_Name: memberName,
               Goal_Selected: goalSelected,
@@ -1168,13 +1222,23 @@
               Source: isProjectorMode ? "大螢幕投影現場" : "手機掃碼"
             })
           });
-          const data = await res.json();
+          return res.json();
+        };
+
+        try {
+          let data = await postReg("register");
+          if (!data.ok && /未知的\s*action/i.test(data.error || "")) {
+            data = await postReg("registerMember");
+          }
           if (data.ok) {
-            syncMsg = `✅ 已即時寫入 Google 試算表名單（目前共 ${data.registrationCount} 位夥伴）`;
-            renderRoster(data.registrations || []);
+            activity.Registrations = data.registrations || [];
+            syncMsg = `✅ 已即時寫入 Google 試算表名單（目前共 ${data.registrationCount ?? activity.Registrations.length} 位夥伴）`;
+            renderRoster(mergeLocalRegistrations(activity.Registrations));
+          } else {
+            throw new Error(data.error || "GAS 寫入失敗");
           }
         } catch (err) {
-          syncMsg = "⚠️ 雲端連線異常，已先在本機保留您的通行證紀錄";
+          syncMsg = `⚠️ 雲端寫入失敗（${err.message}），已先在本機保留您的通行證紀錄`;
           renderRoster(mergeLocalRegistrations(activity.Registrations || []));
         }
       } else {

@@ -371,7 +371,7 @@ function doPost(e) {
       });
     }
 
-    if (action === 'registerMember') {
+    if (action === 'registerMember' || action === 'register') {
       const activityId = String(data.Activity_ID || data.activityId || '').trim();
       const memberName = String(data.Member_Name || data.memberName || '').trim();
       const goalSelected = String(data.Goal_Selected || data.goalSelected || '').trim();

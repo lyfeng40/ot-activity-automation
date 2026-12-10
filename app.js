@@ -78,7 +78,8 @@ let activeTab = "plan";
 let selectedHistoryId = "";
 let selectedGoals = new Set(["人際互動", "社區適應", "購票與金錢訓練"]);
 let customGoalChips = loadCustomGoals();
-let cloudTemplates = loadCustomTemplates();
+let customTemplates = loadCustomTemplates();
+let cloudTemplates = customTemplates;
 let isManagingBlocks = false;
 let editingTemplateRecord = null;
 
@@ -104,20 +105,38 @@ function saveSettings(newSettings) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+function normalizeTemplateRecord(t) {
+  if (!t || typeof t !== "object") return null;
+  const id = String(t.Template_ID || t.templateId || t.id || "").trim();
+  const blockType = String(t.Block_Type || t.blockType || t.type || "").trim();
+  const shortName = String(t.Short_Name || t.shortName || t.name || t.key || "").trim();
+  const content = String(t.Content ?? t.content ?? t.text ?? "");
+  if (!id || !blockType) return null;
+  return {
+    Template_ID: id,
+    Block_Type: blockType,
+    Short_Name: shortName,
+    Content: content,
+    Updated_At: t.Updated_At || t.updatedAt || ""
+  };
+}
+
 function loadCustomTemplates() {
   try {
     const raw = localStorage.getItem(CUSTOM_TEMPLATES_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      return Array.isArray(parsed) ? parsed.map(normalizeTemplateRecord).filter(Boolean) : [];
     }
   } catch (e) {}
   return [];
 }
 
 function saveCustomTemplates(list) {
-  cloudTemplates = Array.isArray(list) ? list : [];
-  localStorage.setItem(CUSTOM_TEMPLATES_KEY, JSON.stringify(cloudTemplates));
+  const normalized = (Array.isArray(list) ? list : []).map(normalizeTemplateRecord).filter(Boolean);
+  customTemplates = normalized;
+  cloudTemplates = customTemplates;
+  localStorage.setItem(CUSTOM_TEMPLATES_KEY, JSON.stringify(customTemplates));
 }
 
 function loadCache() {
@@ -500,6 +519,129 @@ const CATEGORY_AUTO_BLOCKS = {
     purposeKeys: ["復健成果肯定與去汙名", "金錢預算與消費決策"],
     methodKeys: ["名單評估與分組編制", "分組任務與情境實作", "學習單檢討與補助核發"],
     timelineId: "market_charity"
+  }
+};
+
+const CATEGORY_SURVEY_BANK = {
+  "社區適應與生活實境": {
+    importanceExample: "（例：練習社區交通搭乘、消費預算與生活自理對我恢復正常生活的重要性）",
+    engagementExample: "（例：在本次社區適應活動中我主動參與討論、遵守乘車禮儀與完成任務的程度）",
+    resourceItems: [
+      "我學會查詢大眾運輸路線與購票刷卡流程",
+      "我能遵守外出乘車與公共場所禮儀",
+      "我能順利完成點餐與金錢預算計算",
+      "我能與組員合作完成任務學習單",
+      "這次活動讓我更有信心走入社區生活"
+    ],
+    openQuestions: [
+      "四、今天我們是搭乘什麼交通工具前往活動地點？請問你還記得上下車的站名或路線編號嗎？",
+      "五、今天在社區消費或買票時，你總共花了多少錢？大約還剩下多少零錢／愛心卡餘額？",
+      "五-1、如果在社區裡不小心跟隊伍走散，或忘記帶錢／愛心卡時，你會怎麼處理？",
+      "六、今天參訪或活動的場域位於哪一個行政區？你印象最深刻的一個亮點是什麼？",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+    ],
+    benefitExamples: {
+      cognitive: "（例：路線方向辨識與購物預算計算）",
+      lifeSkill: "（例：獨立搭乘大眾運輸與外出隨身物品管理）",
+      leisure: "（例：認識台南在地藝文與社區休閒去處）",
+      social: "（例：分組合作尋寶與店員點餐合宜應對）"
+    }
+  },
+  "體適能運動與競技賽事": {
+    importanceExample: "（例：培養規律體能運動、調節體耐力與團隊合作對我身心復元的重要性）",
+    engagementExample: "（例：在本次體適能與競賽活動中我全程投入暖身、配速與配合團隊的程度）",
+    resourceItems: [
+      "我能跟上團體暖身與運動節奏",
+      "活動中我能覺察並調節自己的體力負荷",
+      "我能遵守比賽規則並展現運動家精神",
+      "我能與隊友互相加油與合作",
+      "運動後我感到身心舒暢更有活力"
+    ],
+    openQuestions: [
+      "四、運動前做「動態暖身」與運動後做「緩和伸展」，最主要的目的是什麼？",
+      "五、在運動過程中，當你感覺心跳加速、很喘或頭暈時，應該採取哪個安全做法？",
+      "五-1、戶外運動時，除了帶水壺補充水分，還需要注意哪些防曬或防中暑措施？",
+      "六、今天這項運動主要訓練到身體的哪個部位或能力？你給自己今天的體力表現打幾分？",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+    ],
+    benefitExamples: {
+      cognitive: "（例：競賽規則理解與運動配速策略規劃）",
+      lifeSkill: "（例：體耐力提升以應付日常家務與採買步行）",
+      leisure: "（例：培養規律戶外健走與健康運動休閒習慣）",
+      social: "（例：團隊接力默契配合與正向互相激勵）"
+    }
+  },
+  "創作工藝與美感表達": {
+    importanceExample: "（例：練習手部精細操作、專注步驟規劃與情緒抒發對我恢復生活功能的重要性）",
+    engagementExample: "（例：在本次創作工藝活動中我專注聽取示範、動手實作與分享作品的程度）",
+    resourceItems: [
+      "我能專注聽懂老師的步驟示範與工具用法",
+      "我能耐心完成手部剪貼或組裝精細動作",
+      "我在創作過程中能發揮自己的想法與配色創意",
+      "完成作品讓我感到很有成就感",
+      "這次手作活動幫助我放鬆心情與抒發壓力"
+    ],
+    openQuestions: [
+      "四、今天這件手作作品使用了哪些主要材料或環保回收素材？",
+      "五、請寫出今天創作過程中最關鍵的兩個製作步驟：",
+      "五-1、在操作剪刀、白膠或彩繪工具時，你遇到了什麼小困難？後來用了什麼方法解決？",
+      "六、你為自己的這件作品取了什麼名字？回家後你打算把它擺放在哪裡欣賞或使用？",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+    ],
+    benefitExamples: {
+      cognitive: "（例：多步驟製作流程記憶與空間構圖規劃）",
+      lifeSkill: "（例：工具安全操作與環保素材分類再利用）",
+      leisure: "（例：發展居家靜態手作與美感創作興趣）",
+      social: "（例：同儕材料借用禮儀與作品分享讚美）"
+    }
+  },
+  "節慶同樂與大型團體": {
+    importanceExample: "（例：透過參與節慶同樂與大型社交互動維持生活定向與愉快心情的重要性）",
+    engagementExample: "（例：在本次節慶團體活動中我主動參與遊戲、遵守規則與祝福同儕的程度）",
+    resourceItems: [
+      "這個活動讓我感受到濃厚的節慶氣氛與生活樂趣",
+      "我在競賽與遊戲中能積極參與並遵守規則",
+      "我能與其他病友開心互動與交流",
+      "看到大家的表現與分享讓我覺得很溫暖",
+      "我期待未來能繼續參加這類大型節慶團體"
+    ],
+    openQuestions: [
+      "四、今天慶祝的是哪一個重要節日？這個節日有哪些代表性的傳統習俗或應景食物？",
+      "五、在分組趣味競賽中，你們這一組用了什麼團隊策略或分工方式來爭取勝利？",
+      "五-1、參加大型團體活動時，如果遇到規則聽不清楚或抽獎沒抽到想要的禮物，你會如何調適心情？",
+      "六、今天活動中最讓你感到開心或印象深刻的一個片段是什麼？",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+    ],
+    benefitExamples: {
+      cognitive: "（例：節慶時序現實感定向與遊戲規則反應）",
+      lifeSkill: "（例：節慶應景食材處理與活動場地善後整理）",
+      leisure: "（例：參與大型節慶社交聚會與才藝娛樂體驗）",
+      social: "（例：跨組團體交流、輪流等待與同儕祝福分享）"
+    }
+  },
+  "復健訓練與公益市場": {
+    importanceExample: "（例：透過工作技能訓練、金錢找零與社會服務展現復健成果的重要性）",
+    engagementExample: "（例：在本次公益市集／復健訓練中我主動招呼、承擔分工與團隊補位的程度）",
+    resourceItems: [
+      "我清楚自己在攤位上的工作分工與任務",
+      "面對顧客詢問時我能有禮貌地應對與介紹",
+      "我能正確協助商品點交或收銀找零",
+      "我為自己能透過工作能力服務社區感到驕傲",
+      "這次擺攤經驗提升了我的工作自信心"
+    ],
+    openQuestions: [
+      "四、今天你在攤位上主要負責哪一項工作任務（招呼介紹／收銀找零／商品補貨）？",
+      "五、假設顧客買了一件 80 元的商品並拿出 100 元紙鈔，請問應該找給他多少元？",
+      "五-1、當顧客詢問商品特色或猶豫要不要購買時，你會用哪一句話向他推薦？",
+      "六、透過今天的社區擺攤與民眾互動，你覺得自己哪一項工作能力進步最多？",
+      "六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點："
+    ],
+    benefitExamples: {
+      cognitive: "（例：商品價格心算找零與顧客需求即時應變）",
+      lifeSkill: "（例：攤位陳列收納整理與盤點核對紀律）",
+      leisure: "（例：參與公益市集文創推廣與社區共融活動）",
+      social: "（例：主動招呼民眾、產品介紹與團隊補位合作）"
+    }
   }
 };
 
@@ -1063,38 +1205,24 @@ function buildSmartTemplate(input) {
       uniformNote: uniformNote,
       slipTitle: input.title
     },
-    survey: {
-      greeting: `您好，感謝您參加職能治療師 ${input.date}(${wd})${input.time} 帶領的「${input.title}」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。`,
-      importanceExample: `（例：練習「${firstGoal}」與「${secondGoal}」對我恢復正常生活的重要性）`,
-      engagementExample: `（例：在「${input.title}」中我主動參與討論、配合團體與練習${firstGoal}的程度）`,
-      resourceItems: [
-        `透過本次活動，我對「${firstGoal}」的實際應用更有把握`,
-        `我能在活動中適切練習「${secondGoal}」並完成小組任務`,
-        `我知道活動中遇身體不適或有疑問時，如何主動向治療師或工作人員求助`,
-        `我能清楚理解場地動線、時間規劃或相關生活資訊`,
-        `未來再次參與「${input.title}」類似活動時，我更有信心運用今天學到的經驗`
-      ],
-      openQuestions: normalizeOpenQuestions([
-        `四、請回想今天在「${shortLoc}」參與活動時，印象最深刻的一個場景或流程是什麼？`,
-        `五、針對今天練習的「${firstGoal}」，你覺得自己做得最棒的地方是什麼？`,
-        `五-1、如果下次參與活動時突然覺得累了或不舒服，應該先怎麼做才最安全？`,
-        `六、關於今天活動中的「${secondGoal}」，下次你最想再挑戰什麼小目標？`,
-        `六-1、請寫下一位今天陪你一起參與活動的夥伴名字（或代號），並稱讚他一個優點：`
-      ]),
-      benefitExamples: {
-        cognitive: `（例：記住活動流程順序、練習${firstGoal}步驟規劃）`,
-        lifeSkill: `（例：練習${secondGoal}、整理隨身物品與時間掌控）`,
-        leisure: `（例：體驗多元社區／團體休閒活動、放鬆心情）`,
-        social: `（例：主動跟同學打招呼聊天、遵守規範與互相照應）`
-      },
-      festivalDeleted: false,
-      enablePage3: false,
-      festivalPrompt: "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：",
-      festivalItems:
-        "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
-        "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
-        "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿"
-    },
+    survey: (() => {
+      const bank = CATEGORY_SURVEY_BANK[normCat] || CATEGORY_SURVEY_BANK["社區適應與生活實境"];
+      return {
+        greeting: `您好，感謝您參加職能治療師 ${formattedDate}(${wd})${input.time} 帶領的「${input.title}」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。`,
+        importanceExample: bank.importanceExample,
+        engagementExample: bank.engagementExample,
+        resourceItems: [...bank.resourceItems],
+        openQuestions: normalizeOpenQuestions(bank.openQuestions),
+        benefitExamples: { ...bank.benefitExamples },
+        festivalDeleted: false,
+        enablePage3: false,
+        festivalPrompt: "設想你是活動主辦者，關於下次的中秋節、端午節、聖誕節等室內活動，你會想到那些主題與活動內容：",
+        festivalItems:
+          "• 中　秋：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+          "• 端　午：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿\n" +
+          "• 聖誕節：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿"
+      };
+    })(),
     game: buildPromoTemplateGameData(input)
   };
 }
@@ -1338,7 +1466,11 @@ async function generateWithGemini(input) {
 // 4. 畫面渲染（4 份 A4 ＋ 動態滿意度問答編輯器 ＋ 雙向同步）
 // ============================================================================
 function getPromoUrl(activityId) {
-  return new URL(`promo.html?id=${encodeURIComponent(activityId)}`, window.location.href).href;
+  const url = new URL(`promo.html?id=${encodeURIComponent(activityId)}`, window.location.href);
+  if (settings.gasUrl) {
+    url.searchParams.set("gas", settings.gasUrl);
+  }
+  return url.href;
 }
 
 function renderQRCode(promoUrl) {
@@ -1542,13 +1674,13 @@ function renderActivityPreview(activityObj) {
   document.getElementById("display-activity-id").textContent = activityObj.Activity_ID;
   document.getElementById("display-promo-url").textContent = promoUrl;
   const navPromoEl = document.getElementById("nav-promo-link");
-  if (navPromoEl) navPromoEl.href = `promo.html?id=${encodeURIComponent(activityObj.Activity_ID)}`;
+  if (navPromoEl) navPromoEl.href = promoUrl;
 
   document.querySelectorAll("[data-bind]").forEach((el) => {
     const key = el.getAttribute("data-bind");
     const val = getNestedValue(ai, key);
     const textVal = val !== undefined && val !== null ? String(val) : "";
-    if (key === "plan.purpose" || key === "plan.method") {
+    if (key === "plan.purpose" || key === "plan.method" || key === "consent.purpose") {
       renderNumberedListIntoCell(el, textVal);
     } else {
       el.innerText = textVal;
@@ -1678,7 +1810,7 @@ function harvestDomEdits() {
   document.querySelectorAll("[data-bind]").forEach((el) => {
     const key = el.getAttribute("data-bind");
     const rawVal = el.innerText.trim();
-    const cleanedVal = (key === "plan.purpose" || key === "plan.method")
+    const cleanedVal = (key === "plan.purpose" || key === "plan.method" || key === "consent.purpose")
       ? splitNumberedListLines(rawVal).join("\n")
       : rawVal;
     setNestedValue(ai, key, cleanedVal);
@@ -1813,7 +1945,7 @@ function renderLobbyCards() {
       category: normalizeClinicalCategory(act.AI_JSON?.category || "社區適應與生活實境"),
       status: act.Status || "籌備中",
       regCount: Number(act.Registration_Count || (act.Registrations ? act.Registrations.length : 0)),
-      promoHref: `promo.html?id=${encodeURIComponent(act.Activity_ID)}`,
+      promoHref: getPromoUrl(act.Activity_ID),
       actObj: act
     });
   });
@@ -1863,7 +1995,7 @@ function renderLobbyCards() {
               <button type="button" data-load-card="${idx}" class="py-2 px-2.5 rounded-xl bg-white hover:bg-[#E4F2F3] border-2 border-[#68B0B8] text-[#14535B] font-black text-sm flex items-center justify-center gap-1 cursor-pointer transition">
                 <span>✏️ 編輯</span>
               </button>
-              <a href="report.html" class="py-2 px-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE0CE] border border-[#D4BA88] text-[#5C4318] font-bold text-sm flex items-center justify-center gap-1 transition">
+              <a href="report.html?id=${encodeURIComponent(c.id)}" class="py-2 px-2.5 rounded-xl bg-[#F4EFE6] hover:bg-[#EAE0CE] border border-[#D4BA88] text-[#5C4318] font-bold text-sm flex items-center justify-center gap-1 transition">
                 <span>📊 成果結案</span>
               </a>
             </div>
@@ -2166,7 +2298,7 @@ async function fetchActivityListFromGAS() {
     localStorage.setItem(CACHE_KEY, JSON.stringify(cachedActivities.slice(0, 50)));
 
     if (Array.isArray(data?.templates)) {
-      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
+      saveCustomTemplates(data.templates.map(normalizeTemplateRecord).filter(Boolean));
       renderClinicalBuildingBlocks();
     }
 
@@ -2619,7 +2751,7 @@ function buildConsentDocx() {
       height: { value: 1680, rule: HeightRule.ATLEAST },
       children: [
         makeTableCell(makeParagraph("活動目的", { bold: true, size: 28, align: AlignmentType.CENTER, line: 324 }), { widthDxa: 2512, margins: p1Margins }),
-        makeTableCell(makeParagraph(c.purpose || "", { size: 28, line: 324 }), { widthDxa: 7954, margins: p1Margins })
+        makeTableCell(makeHangingParagraphs(c.purpose || "", { size: 28, line: 324 }), { widthDxa: 7954, margins: p1Margins })
       ]
     }),
     new TableRow({
@@ -3314,6 +3446,12 @@ document.getElementById("save-edits-btn").addEventListener("click", async () => 
   currentActivity.AI_JSON.category = leftCat;
   currentActivity.AI_JSON.notes = leftNotes;
   currentActivity.AI_JSON.goals = Array.from(selectedGoals);
+  if (!currentActivity.AI_JSON.game || !Array.isArray(currentActivity.AI_JSON.game.stage3Goals) || currentActivity.AI_JSON.game.stage3Goals.length === 0) {
+    const curTpl = document.getElementById("inp-promo-template")?.value || currentActivity.AI_JSON.game?.templateType || "ai_custom";
+    const builtGame = buildPromoTemplateGameData(readFormInputs());
+    builtGame.templateType = curTpl;
+    currentActivity.AI_JSON.game = builtGame;
+  }
   if (currentActivity.Status === "空白草稿") currentActivity.Status = "籌備中";
 
   selectedHistoryId = currentActivity.Activity_ID;
@@ -3516,6 +3654,7 @@ document.getElementById("save-settings-btn").addEventListener("click", async () 
     docxFont: document.getElementById("cfg-docx-font").value
   });
   closeSettingsModal();
+  if (currentActivity) renderActivityPreview(currentActivity);
   fetchActivityListFromGAS();
 });
 
@@ -3553,6 +3692,7 @@ document.getElementById("test-gas-btn").addEventListener("click", async () => {
 function applyLeftHeadersToCurrentPlan() {
   if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
   const p = currentActivity.AI_JSON.plan;
+  const it = currentActivity.AI_JSON.intent || (currentActivity.AI_JSON.intent = {});
   const c = currentActivity.AI_JSON.consent || (currentActivity.AI_JSON.consent = {});
 
   const cat = normalizeClinicalCategory(document.getElementById("inp-category")?.value || currentActivity.AI_JSON.category || "社區適應與生活實境");
@@ -3564,6 +3704,7 @@ function applyLeftHeadersToCurrentPlan() {
     currentActivity.Title = title;
     p.groupName = title;
     p.topic = title;
+    it.title = `${title} 意向書`;
     c.title = title;
     c.slipTitle = title;
   }
@@ -3574,7 +3715,10 @@ function applyLeftHeadersToCurrentPlan() {
   if (fmtDate) currentActivity.Date = fmtDate;
   if (time) currentActivity.Time = time;
   if (fmtDate || time) {
-    p.dateTime = `${fmtDate || currentActivity.Date || ""} ${time || currentActivity.Time || ""}`.trim();
+    const dt = `${fmtDate || currentActivity.Date || ""} ${time || currentActivity.Time || ""}`.trim();
+    p.dateTime = dt;
+    it.dateTime = dt;
+    c.time = dt;
   }
 
   const loc = document.getElementById("inp-location")?.value.trim();
@@ -3584,13 +3728,119 @@ function applyLeftHeadersToCurrentPlan() {
     c.location = loc;
   }
 
+  const cost = document.getElementById("inp-cost")?.value.trim();
+  if (cost) {
+    currentActivity.Cost_Info = cost;
+    it.cost = cost;
+    c.cost = cost;
+  }
+
+  const trans = document.getElementById("inp-transport")?.value.trim();
+  if (trans) {
+    currentActivity.Transport = trans;
+    it.transport = trans;
+  }
+
   const leader = document.getElementById("inp-leader")?.value.trim();
   if (leader) {
     p.leaders = leader;
   }
 
+  currentActivity.AI_JSON.goals = Array.from(selectedGoals);
+
   if (currentActivity.Status === "空白草稿") {
     currentActivity.Status = "籌備中";
+  }
+}
+
+function syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank = false } = {}) {
+  if (!currentActivity) currentActivity = buildBlankDraftActivity(`act_${Date.now()}`);
+  const ai = currentActivity.AI_JSON;
+  const p = ai.plan || (ai.plan = {});
+  const it = ai.intent || (ai.intent = {});
+  const c = ai.consent || (ai.consent = {});
+  const sv = ai.survey || (ai.survey = {});
+
+  const normCat = normalizeClinicalCategory(
+    document.getElementById("inp-category")?.value || ai.category || "社區適應與生活實境"
+  );
+  ai.category = normCat;
+  c.category = normCat;
+  ai.goals = Array.from(selectedGoals);
+
+  const isIndoor = isIndoorCategory(normCat);
+  const leftTitle = document.getElementById("inp-title")?.value.trim() || currentActivity.Title || "";
+  const rawDate = document.getElementById("inp-date")?.value.trim() || currentActivity.Date || "";
+  const fmtDate = formatROCDate(rawDate);
+  const timeStr = document.getElementById("inp-time")?.value.trim() || currentActivity.Time || "";
+  const locVal = document.getElementById("inp-location")?.value.trim() || currentActivity.Location || "";
+  const costVal = document.getElementById("inp-cost")?.value.trim() || currentActivity.Cost_Info || "";
+  const transVal = document.getElementById("inp-transport")?.value.trim() || currentActivity.Transport || "";
+  const inferred = inferLocationAndTransport(leftTitle || normCat, normCat);
+
+  let wd = "";
+  if (fmtDate) {
+    const parsed = parseActivityDate(fmtDate);
+    if (!Number.isNaN(parsed.getTime())) wd = getWeekdayZh(parsed);
+  }
+  const dtLabel = fmtDate
+    ? `${fmtDate}${wd ? `（${wd}）` : ""}${timeStr}`
+    : (timeStr || p.dateTime || "");
+
+  // 1) 同步 2. 意向書（活動內容＝進行方式摘要，行程說明＝活動流程重點）
+  it.title = `${leftTitle || "＿＿＿＿＿＿＿＿"} 意向書`;
+  if (dtLabel) it.dateTime = dtLabel;
+  it.cost = costVal || it.cost || (isIndoor ? "免費參加" : "依實支付 / 愛心卡");
+  it.transport = transVal || it.transport || inferred.transport;
+
+  const methodLines = splitNumberedListLines(p.method || "")
+    .map((l) => l.replace(/^\d+[\.、]\s*/, "").replace(/^【[^】]+】\s*/, "").trim())
+    .filter(Boolean);
+  if (methodLines.length > 0) {
+    it.content = `${leftTitle ? `辦理「${leftTitle}」，` : ""}${methodLines.join("；")}`;
+  } else if (leftTitle) {
+    it.content = `辦理「${leftTitle}」職能治療團體活動。`;
+  }
+
+  const timelineSummary = (p.timeline || [])
+    .filter((r) => (r.stage || "").trim() || (r.steps || "").trim())
+    .map((r) => {
+      const m = (r.minutes || "").trim();
+      const s = (r.stage || "").trim();
+      const st = (r.steps || "").trim();
+      return `${m ? m + " " : ""}${s}${st ? "：" + st : ""}`.trim();
+    })
+    .join(" ➔ ");
+  if (timelineSummary) {
+    it.itinerary = timelineSummary;
+  }
+
+  if (!it.precautions || it.precautions === DEFAULT_INTENT_PRECAUTIONS || it.precautions === DEFAULT_INDOOR_PRECAUTIONS) {
+    it.precautions = isIndoor ? DEFAULT_INDOOR_PRECAUTIONS : DEFAULT_INTENT_PRECAUTIONS;
+  }
+
+  // 2) 同步 3. 家屬同意書（活動目的＝企劃書活動目的 1. 2. 3.）
+  c.title = leftTitle || "＿＿＿＿＿＿＿＿";
+  c.slipTitle = leftTitle || "＿＿＿＿＿＿＿＿";
+  if ((p.purpose || "").replace(/[\d\.\s]/g, "").length > 0) {
+    c.purpose = p.purpose;
+  }
+  if (dtLabel) c.time = dtLabel;
+  c.location = locVal || c.location || inferred.location;
+  c.cost = costVal || c.cost || it.cost;
+
+  // 3) 同步 4. 活動滿意度調查表（表頭活動名稱 ＋ 5大類別完整標準題庫）
+  sv.greeting = `您好，感謝您參加職能治療師 ${fmtDate ? `${fmtDate}${wd ? `(${wd})` : ""} ` : ""}${timeStr ? `${timeStr} ` : ""}帶領的「${leftTitle || "＿＿＿＿＿＿＿＿"}」活動，為幫助未來活動安排能更符合大家的需求，請您撥幾分鐘的時間給我們一些回饋與建議。`;
+
+  const hasExistingSurveyItems = (sv.resourceItems || []).some((x) => String(x || "").trim().length > 0);
+  if (applyFullSurveyBank || !hasExistingSurveyItems) {
+    const bank = CATEGORY_SURVEY_BANK[normCat] || CATEGORY_SURVEY_BANK["社區適應與生活實境"];
+    sv.importanceExample = bank.importanceExample;
+    sv.engagementExample = bank.engagementExample;
+    sv.resourceItems = [...bank.resourceItems];
+    const extraCustomQs = (sv.openQuestions || []).slice(5);
+    sv.openQuestions = [...normalizeOpenQuestions(bank.openQuestions), ...extraCustomQs];
+    sv.benefitExamples = { ...bank.benefitExamples };
   }
 }
 
@@ -3605,8 +3855,8 @@ function applyPurposeBlocksToPlan() {
     .filter(Boolean);
   currentActivity.AI_JSON.plan.purpose = lines.length ? lines.join("\n") : "1. \n2. \n3. ";
   applyLeftHeadersToCurrentPlan();
+  syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank: false });
   renderActivityPreview(currentActivity);
-  if (activeTab !== "plan") switchTab("plan");
   renderClinicalBuildingBlocks();
 }
 
@@ -3626,6 +3876,7 @@ function applyCategoryMatrixToPlan(catKey, shouldSwitchTab = true) {
   }
 
   applyLeftHeadersToCurrentPlan();
+  syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank: true });
   renderActivityPreview(currentActivity);
   if (shouldSwitchTab && activeTab !== "plan") switchTab("plan");
   renderClinicalBuildingBlocks();
@@ -3679,8 +3930,8 @@ function applyCategoryPresetBundle(catKey) {
   }
 
   applyLeftHeadersToCurrentPlan();
+  syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank: true });
   renderActivityPreview(currentActivity);
-  if (activeTab !== "plan") switchTab("plan");
   renderClinicalBuildingBlocks();
 }
 
@@ -3693,8 +3944,8 @@ function applyMethodBlocksToPlan() {
     ? chosen.map((m, idx) => `${idx + 1}. ${m.text}`).join("\n")
     : "1. \n2. \n3. ";
   applyLeftHeadersToCurrentPlan();
+  syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank: false });
   renderActivityPreview(currentActivity);
-  if (activeTab !== "plan") switchTab("plan");
   renderClinicalBuildingBlocks();
 }
 
@@ -3706,8 +3957,8 @@ function applyTimelinePresetToPlan(presetId) {
   selectedTimelinePresetId = preset.id;
   currentActivity.AI_JSON.plan.timeline = preset.rows.map((r) => ({ ...r }));
   applyLeftHeadersToCurrentPlan();
+  syncAllDocsFromBlocksAndCategory({ applyFullSurveyBank: false });
   renderActivityPreview(currentActivity);
-  if (activeTab !== "plan") switchTab("plan");
   renderClinicalBuildingBlocks();
 }
 
@@ -3727,18 +3978,22 @@ function setTemplateSyncStatus(message, tone = "info") {
 }
 
 async function saveTemplateToGASAndLocal(record) {
-  const nextList = [...cloudTemplates];
-  const idx = nextList.findIndex((t) => t.Template_ID === record.Template_ID);
+  const normalizedRec = normalizeTemplateRecord(record) || record;
+  const tempId = normalizedRec.Template_ID;
+
+  // 先即時更新前端狀態、localStorage 並立刻重新渲染按鈕列
+  const nextList = [...customTemplates];
+  const idx = nextList.findIndex((t) => t.Template_ID === tempId);
   if (idx >= 0) {
-    nextList[idx] = record;
+    nextList[idx] = normalizedRec;
   } else {
-    nextList.push(record);
+    nextList.push(normalizedRec);
   }
   saveCustomTemplates(nextList);
   renderClinicalBuildingBlocks();
 
   if (!settings.gasUrl) {
-    setTemplateSyncStatus(`✅ 已將「${record.Short_Name}」儲存於本機（未設定 GAS 時僅本機生效）`, "warn");
+    setTemplateSyncStatus(`✅ 已將「${normalizedRec.Short_Name}」儲存於本機（未設定 GAS 時僅本機生效）`, "warn");
     return;
   }
 
@@ -3747,17 +4002,36 @@ async function saveTemplateToGASAndLocal(record) {
     const res = await fetch(settings.gasUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "saveTemplate", template: record })
+      body: JSON.stringify({ action: "saveTemplate", template: normalizedRec })
     });
     const data = await res.json();
     if (!(data.ok === true || data.status === "ok")) {
       throw new Error(data.error || "GAS 儲存積木失敗");
     }
-    if (Array.isArray(data.templates)) {
-      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
-      renderClinicalBuildingBlocks();
+
+    // 取得 GAS 回傳的 id 並立即將新積木寫入 customTemplates、localStorage 與畫面按鈕列
+    const returnedId = String(
+      data.id || data.Template_ID || data.template?.Template_ID || data.template?.id || tempId
+    ).trim();
+    const finalRecord = { ...normalizedRec, Template_ID: returnedId };
+
+    let syncedList = Array.isArray(data.templates)
+      ? data.templates.map(normalizeTemplateRecord).filter(Boolean)
+      : [...customTemplates];
+
+    if (returnedId !== tempId) {
+      syncedList = syncedList.filter((t) => t.Template_ID !== tempId);
     }
-    setTemplateSyncStatus(`✅ 已儲存「${record.Short_Name}」並同步至雲端 OT_Templates`);
+    const existingFinalIdx = syncedList.findIndex((t) => t.Template_ID === finalRecord.Template_ID);
+    if (existingFinalIdx >= 0) {
+      syncedList[existingFinalIdx] = finalRecord;
+    } else {
+      syncedList.push(finalRecord);
+    }
+
+    saveCustomTemplates(syncedList);
+    renderClinicalBuildingBlocks();
+    setTemplateSyncStatus(`✅ 已儲存「${finalRecord.Short_Name}」並同步至雲端 OT_Templates（免重整已顯示於抽屜）`);
   } catch (err) {
     setTemplateSyncStatus(`⚠️ 已儲存於本機，雲端同步失敗（請確認 GAS 已更新部署）：${err.message}`, "warn");
   }
@@ -3767,7 +4041,7 @@ async function deleteTemplateFromGASAndLocal(blockMeta) {
   const ok = window.confirm(`確定要移除「${blockMeta.shortName}」積木嗎？`);
   if (!ok) return;
 
-  const nextList = [...cloudTemplates];
+  const nextList = [...customTemplates];
   const idx = nextList.findIndex((t) => t.Template_ID === blockMeta.id);
   if (blockMeta.isBuiltin) {
     const tombstone = {
@@ -3812,7 +4086,7 @@ async function deleteTemplateFromGASAndLocal(blockMeta) {
       throw new Error(data.error || "GAS 刪除積木失敗");
     }
     if (Array.isArray(data.templates)) {
-      saveCustomTemplates(data.templates.filter((t) => t && t.Template_ID));
+      saveCustomTemplates(data.templates.map(normalizeTemplateRecord).filter(Boolean));
       renderClinicalBuildingBlocks();
     }
     setTemplateSyncStatus(`✅ 已從雲端移除「${blockMeta.shortName}」`);
